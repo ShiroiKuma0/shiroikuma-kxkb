@@ -1,5 +1,9 @@
 # shiroikuma-kxkb — development hand-off
 
+> **Historical (state of 2026-06-23) — kept as a record, not as instructions.** Its build, delivery,
+> versioning and “Push” wording is superseded: see `CLAUDE.md`, `docs/STATUS.md`, and the global
+> skills “up”, “c”, “p”.
+
 This document is the starting point for development on the `shiroikuma-kxkb` keyboard. Read it, then
 `CLAUDE.md` (conventions) and `docs/PLAN.md` (the phased roadmap). Everything below is set up and ready.
 
