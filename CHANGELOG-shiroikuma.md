@@ -7,6 +7,8 @@ digits, which rises with every build and starts again at `+000` on each new upst
 
 ## Unreleased
 
+## 0.23.1-beta+389 — 2026-12-08
+
 ### 白い熊 kxkb
 
 - **The built-in number pad can be edited.** A layout without a number pad page of its own shows the
@@ -40,6 +42,13 @@ digits, which rises with every build and starts again at `+000` on each new upst
   - The hint a long-press shows on a bar icon is drawn in the toast colours instead of the system's grey.
 - **Japanese: the whole app is translated.** Some 690 strings of the fork that were still English are
   translated; the English and the Japanese key sets match.
+- **The version keeps Urik's own name.** It is now `0.23.1-beta+389` — upstream's version verbatim, with
+  our build counter in three digits — and the version code is a plain number that rises by one with every
+  build (`640389`). A build never overwrites an older APK. Builds `+385` to `+388` were not released.
+
+### Upstream Urik
+
+Nothing new: the base is still `v0.23.1-beta`.
 
 ## 0.23.1+384 — 2026-11-28
 
