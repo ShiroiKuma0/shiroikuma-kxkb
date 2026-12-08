@@ -1,10 +1,21 @@
 # Changelog
 
 Everything **白い熊 kxkb** adds on top of stock [Urik](https://github.com/urikdev/Urik). The fork’s
-version is `<urik-version>+<our-build-number>`; the build number increments on every release and
-resets to 1 on each new upstream Urik version.
+version is `<urik-version>+<NNN>`: Urik’s own version verbatim, and our build counter in three
+digits, which rises with every build and starts again at `+000` on each new upstream Urik version.
+(Up to `0.23.1+384` the name dropped Urik’s `-beta` and the counter was unpadded.)
 
-## 0.23.1+384 — current
+## Unreleased
+
+### 白い熊 kxkb
+
+- **The version name is Urik’s own, verbatim.** It keeps upstream’s `-beta` and carries our build
+  counter in three digits: `0.23.1-beta+385` follows `0.23.1+384`.
+- **The version code is a plain running number** (`640385` onwards), one higher with every build
+  and no longer computed from Urik’s code and the counter.
+- **A build never overwrites an older APK**: the build stops if its file exists already.
+
+## 0.23.1+384 — 2026-11-28
 
 Built on Urik `0.23.1-beta`.
 

@@ -239,5 +239,5 @@ Requirements: JDK 21, Android SDK 36, minSdk 26 (Android 8.0+). No NDK.
 
 ## Changelog
 
-See **[CHANGELOG.md](CHANGELOG.md)** for the full, specific list of everything this fork adds on top
+See **[CHANGELOG-shiroikuma.md](CHANGELOG-shiroikuma.md)** for the full, specific list of everything this fork adds on top
 of stock Urik.
