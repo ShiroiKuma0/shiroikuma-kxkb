@@ -7,6 +7,14 @@ digits, which rises with every build and starts again at `+000` on each new upst
 
 ## Unreleased
 
+### 白い熊 kxkb
+
+- **Fold and rotation are read more reliably** (upstream Urik #843, not yet in an upstream release, ported
+  onto our fold detection). The keyboard re-reads the screen size every time it is shown; a rotation, a
+  font-size change or a fold event no longer forgets the hinge position on phones that report one, so the
+  split layout stays split; and portrait or landscape is told from the screen's width and height, the same
+  numbers the size comes from.
+
 ## 0.23.1-beta+389 — 2026-12-08
 
 ### 白い熊 kxkb

@@ -82,8 +82,9 @@ class PostureDetector(private val context: Context, private val scope: Coroutine
                 if (value == lastHallValue) return
                 lastHallValue = value
                 // The fold changed — re-emit posture immediately so the geometry follows live, even if
-                // the IME never receives an onConfigurationChanged for the fold.
-                _postureInfo.value = getCurrentPostureInfo()
+                // the IME never receives an onConfigurationChanged for the fold. Through refresh(), so
+                // what only the fold tracker knows (posture, hinge bounds) is not wiped by a HALL event.
+                refresh()
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -187,8 +188,23 @@ class PostureDetector(private val context: Context, private val scope: Coroutine
             }
     }
 
+    /**
+     * Re-reads metrics-derived fields from current resources, correcting any stale cached value —
+     * the fold state included, which is classified from the HALL sensor or the screen area.
+     * Tracker-derived fields (posture, hingeBounds) are preserved; only WindowInfoTracker
+     * emissions update them. (Upstream Urik #843, ported onto our fold detection.)
+     */
+    fun refresh() {
+        val current = _postureInfo.value
+        _postureInfo.value =
+            getCurrentPostureInfo().copy(
+                posture = current.posture,
+                hingeBounds = current.hingeBounds
+            )
+    }
+
     fun onConfigurationChanged() {
-        _postureInfo.value = getCurrentPostureInfo()
+        refresh()
     }
 
     fun stop() {
@@ -249,7 +265,7 @@ class PostureDetector(private val context: Context, private val scope: Coroutine
                 screenWidthPx = widthPx,
                 screenHeightPx = heightPx,
                 isTablet = isTablet,
-                orientation = effectiveContext.resources.configuration.orientation,
+                orientation = orientationFromMetrics(widthPx, heightPx),
                 foldState = classifyFold(widthDp, heightDp)
             )
     }
@@ -280,10 +296,13 @@ class PostureDetector(private val context: Context, private val scope: Coroutine
             screenWidthPx = widthPx,
             screenHeightPx = heightPx,
             isTablet = isTablet,
-            orientation = ctx.resources.configuration.orientation,
+            orientation = orientationFromMetrics(widthPx, heightPx),
             foldState = classifyFold(widthDp, heightDp)
         )
     }
+
+    private fun orientationFromMetrics(widthPx: Int, heightPx: Int): Int =
+        if (heightPx >= widthPx) Configuration.ORIENTATION_PORTRAIT else Configuration.ORIENTATION_LANDSCAPE
 
     private companion object {
         const val DEBOUNCE_MS = 150L

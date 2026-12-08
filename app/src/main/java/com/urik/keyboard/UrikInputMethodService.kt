@@ -2570,6 +2570,9 @@ open class UrikInputMethodService :
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        // The screen may have turned or folded while the keyboard was hidden (upstream Urik #843).
+        postureDetector?.refresh()
+
         // A field change invalidates whatever word the edit overlay was correcting.
         if (!restarting) swipeKeyboardView?.hideEditWordOverlay()
         voiceReview.onFieldShown()
