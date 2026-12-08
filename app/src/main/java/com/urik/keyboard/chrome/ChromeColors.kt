@@ -3,41 +3,30 @@ package com.urik.keyboard.chrome
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Color
-import com.urik.keyboard.R
 
 /**
  * The colour ROLES of the app's own pages (settings, Library, editor, dialogs, menus) — never the keyboard,
- * which is themed per combo through the look knobs. Every role is settable on the kxkb UI page and none is
- * a constant in a page: the accent of a frame, the dim gold of a note, the dim yellow of a switch that is
- * off, the red of something that deletes, and the colours an icon takes from what its row does.
+ * which is themed per combo through the look knobs. Every item has a role of its own ([ChromeRole]), each
+ * settable on the kxkb UI page in the section of its item; no page holds a colour constant. A role that was
+ * never set follows the roles its default is derived from, so changing the accent still moves everything
+ * that has no colour of its own.
  *
  * Stored in DEVICE-PROTECTED preferences, like the lock-screen layout pick: the keyboard process reads the
  * roles too (its dialogs), and before first unlock nothing else is readable. Every accessor is total — an
  * unreadable store answers the defaults.
  */
 object ChromeColors {
-    enum class Role(val key: String, val default: Int, val labelRes: Int) {
-        ACCENT("accent", 0xFFFFFF00.toInt(), R.string.chrome_role_accent),
-        BACKGROUND("background", 0xFF000000.toInt(), R.string.chrome_role_background),
-        TEXT("text", 0xFFFFFF00.toInt(), R.string.chrome_role_text),
-        NOTE("note", 0xFFC8C800.toInt(), R.string.chrome_role_note),
-        SWITCH_OFF("switch_off", 0xFF8C8C00.toInt(), R.string.chrome_role_switch_off),
-        CONNECT("icon_connect", 0xFF00FF00.toInt(), R.string.chrome_role_connect),
-        MESSAGE("icon_message", 0xFF4D94FF.toInt(), R.string.chrome_role_message),
-        CONTACT("icon_contact", 0xFF00FFFF.toInt(), R.string.chrome_role_contact),
-        SHARE("icon_share", 0xFFFF8000.toInt(), R.string.chrome_role_share),
-        BLOCK("icon_block", 0xFFFF00FF.toInt(), R.string.chrome_role_block),
-        DELETE("delete", 0xFFFF0000.toInt(), R.string.chrome_role_delete),
-        APPLY("apply", 0xFF0000FF.toInt(), R.string.chrome_role_apply)
-    }
-
     const val PREFS_NAME = "kxkb_chrome"
     private const val PREFIX = "role_"
 
-    @Volatile private var values: IntArray = IntArray(Role.entries.size) { Role.entries[it].default }
+    @Volatile private var values: IntArray = resolve { null }
 
-    /** True once any role differs from its default — pages skip the recolouring passes while it is false. */
+    /** True once any role is stored — pages skip the recolouring passes while it is false. */
     @Volatile var customised: Boolean = false
+        private set
+
+    /** Raised by every change, so a page built on older colours can tell and rebuild. */
+    @Volatile var generation: Int = 0
         private set
 
     fun prefs(context: Context): SharedPreferences? = try {
@@ -47,28 +36,41 @@ object ChromeColors {
         null
     }
 
+    /** Every role's value: the stored one where [stored] has it, otherwise its default over the others. */
+    private fun resolve(stored: (ChromeRole) -> Int?): IntArray {
+        val out = IntArray(ChromeRole.entries.size)
+        val read: (ChromeRole) -> Int = { out[it.ordinal] }
+        for (role in ChromeRole.RESOLUTION_ORDER) out[role.ordinal] = stored(role) ?: role.default(read)
+        return out
+    }
+
     /** Load the stored roles. Called once per process, and again after a role or a restore changed them. */
     fun load(context: Context) {
         val p = prefs(context)
-        val next = IntArray(Role.entries.size) { i ->
-            val role = Role.entries[i]
+        var any = false
+        values = resolve { role ->
             try {
-                if (p != null && p.contains(PREFIX + role.key)) p.getInt(PREFIX + role.key, role.default) else role.default
+                if (p != null && p.contains(PREFIX + role.key)) p.getInt(PREFIX + role.key, 0).also { any = true } else null
             } catch (_: Throwable) {
-                role.default
+                null
             }
         }
-        values = next
-        customised = Role.entries.indices.any { next[it] != Role.entries[it].default }
+        customised = any
+        generation++
     }
 
-    operator fun get(role: Role): Int = values[role.ordinal]
+    operator fun get(role: ChromeRole): Int = values[role.ordinal]
 
-    fun isSet(context: Context, role: Role): Boolean =
+    private val defaults: IntArray by lazy { resolve { null } }
+
+    /** What [role] is on a fresh install — every role at its default. */
+    fun defaultOf(role: ChromeRole): Int = defaults[role.ordinal]
+
+    fun isSet(context: Context, role: ChromeRole): Boolean =
         try { prefs(context)?.contains(PREFIX + role.key) == true } catch (_: Throwable) { false }
 
-    /** Store [color] for [role]; null puts the default back. */
-    fun set(context: Context, role: Role, color: Int?) {
+    /** Store [color] for [role]; null puts its default back. */
+    fun set(context: Context, role: ChromeRole, color: Int?) {
         try {
             val e = prefs(context)?.edit() ?: return
             if (color == null) e.remove(PREFIX + role.key) else e.putInt(PREFIX + role.key, color)
@@ -78,15 +80,38 @@ object ChromeColors {
         load(context)
     }
 
-    val accent: Int get() = this[Role.ACCENT]
-    val background: Int get() = this[Role.BACKGROUND]
-    val text: Int get() = this[Role.TEXT]
-    val note: Int get() = this[Role.NOTE]
-    val switchOff: Int get() = this[Role.SWITCH_OFF]
-    val delete: Int get() = this[Role.DELETE]
+    /** Every role back to its default. */
+    fun resetAll(context: Context) {
+        try {
+            val e = prefs(context)?.edit() ?: return
+            ChromeRole.entries.forEach { e.remove(PREFIX + it.key) }
+            e.commit()
+        } catch (_: Throwable) {
+        }
+        load(context)
+    }
 
-    /** The clear line between groups: 70 % of the way from the background to the accent, opaque. */
-    val divider: Int get() = blend(background, accent, 0.7f)
+    /** Colour resource id → the role's present value, for [ChromePalette]. */
+    fun resourceColors(): Map<Int, Int> =
+        ChromeRole.entries.filter { it.colorRes != 0 }.associate { it.colorRes to this[it] }
+
+    val accent: Int get() = this[ChromeRole.ACCENT]
+    val background: Int get() = this[ChromeRole.BACKGROUND]
+    val surface: Int get() = this[ChromeRole.SURFACE]
+    val frame: Int get() = this[ChromeRole.FRAME]
+    val text: Int get() = this[ChromeRole.TEXT]
+    val note: Int get() = this[ChromeRole.NOTE]
+    val heading: Int get() = this[ChromeRole.HEADING]
+    val headingRule: Int get() = this[ChromeRole.HEADING_RULE]
+    val switchOff: Int get() = this[ChromeRole.SWITCH_OFF]
+    val delete: Int get() = this[ChromeRole.DELETE]
+    val buttonText: Int get() = this[ChromeRole.BUTTON_TEXT]
+    val buttonFrame: Int get() = this[ChromeRole.BUTTON_FRAME]
+    val listPrimary: Int get() = this[ChromeRole.LIST_PRIMARY]
+    val listSecondary: Int get() = this[ChromeRole.LIST_SECONDARY]
+
+    /** The clear line between groups. */
+    val divider: Int get() = this[ChromeRole.DIVIDER]
 
     /** [color] as a disabled control shows it (38 %). */
     fun disabled(color: Int): Int = withAlpha(color, 0.38f)

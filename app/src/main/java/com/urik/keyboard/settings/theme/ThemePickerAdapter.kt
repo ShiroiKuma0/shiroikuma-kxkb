@@ -1,6 +1,7 @@
 package com.urik.keyboard.settings.theme
 
 import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeRole
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -206,10 +207,10 @@ class ThemePickerAdapter(
             private const val VIEW_ID_FAVORITE_INDICATOR = 1005
             private const val CARD_MARGIN_DP = 12
 
-            private val ICON_COLOR: Int get() = ChromeColors.accent
+            private val ICON_COLOR: Int get() = ChromeColors[ChromeRole.ICON_VIEW]
             private val TEXT_COLOR: Int get() = ChromeColors.text
-            private val CARD_BG_COLOR: Int get() = ChromeColors.background
-            private val STROKE_COLOR: Int get() = ChromeColors.accent
+            private val CARD_BG_COLOR: Int get() = ChromeColors.surface
+            private val STROKE_COLOR: Int get() = ChromeColors.frame
 
             fun create(parent: ViewGroup): ThemeViewHolder {
                 val context = parent.context

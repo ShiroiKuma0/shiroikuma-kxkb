@@ -54,7 +54,7 @@ class PillMenuItemView @JvmOverloads constructor(
             contentHeight = it.layoutParams.height
         }
         findViewById<View>(androidx.appcompat.R.id.group_divider)?.let { d ->
-            d.setBackgroundColor(ChromeColors.divider)
+            d.setBackgroundColor(ChromeColors[ChromeRole.MENU_DIVIDER])
             (d.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
                 lp.leftMargin = dp(8)
                 lp.rightMargin = dp(8)
@@ -77,7 +77,7 @@ class PillMenuItemView @JvmOverloads constructor(
         super.onAttachedToWindow()
         (parent as? AbsListView)?.let { list ->
             if (list.selector !is ColorDrawable) list.selector = ColorDrawable(Color.TRANSPARENT)
-            list.setBackgroundColor(ChromeColors.background)
+            list.setBackgroundColor(ChromeColors[ChromeRole.MENU_GROUND])
         }
     }
 
@@ -88,7 +88,7 @@ class PillMenuItemView @JvmOverloads constructor(
         val header = !item.isEnabled && !item.hasSubMenu() && item.icon == null && MenuPills.isHeader(item.itemId)
         val pill = !checkable && !header
         val destructive = pill && MenuPills.isDestructive(item.itemId)
-        var color = if (destructive) ChromeColors.delete else ChromeColors.accent
+        var color = if (destructive) ChromeColors.delete else ChromeColors[ChromeRole.MENU_FRAME]
         if (!item.isEnabled && !header) color = ChromeColors.disabled(color)
 
         (content.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
@@ -103,7 +103,8 @@ class PillMenuItemView @JvmOverloads constructor(
         }
         content.background = if (pill) Pills.background(context, color, main = false) else null
         content.setPaddingRelative(padStart, padTop, if (checkable) 0 else padEnd, padBottom)
-        title.setTextColor(if (destructive) color else if (item.isEnabled || header) ChromeColors.text else color)
+        val label = ChromeColors[ChromeRole.MENU_LABEL]
+        title.setTextColor(if (destructive) color else if (item.isEnabled || header) label else ChromeColors.disabled(label))
 
         arrow?.let { a ->
             val text = item.title?.toString()?.trim().orEmpty()

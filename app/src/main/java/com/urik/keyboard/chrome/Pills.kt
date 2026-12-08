@@ -36,11 +36,11 @@ object Pills {
     )
 
     /** The unfilled round frame of a pill with its ripple. [selected] is the one fill: a chosen segment. */
-    fun background(context: Context, color: Int = ChromeColors.accent, main: Boolean = false, selected: Boolean = false): Drawable {
+    fun background(context: Context, color: Int = ChromeColors.buttonFrame, main: Boolean = false, selected: Boolean = false): Drawable {
         val radius = dp(context, 100f).toFloat()
         val frame = GradientDrawable().apply {
             cornerRadius = radius
-            setColor(if (selected) ChromeColors.withAlpha(color, 0.22f) else Color.TRANSPARENT)
+            setColor(if (selected) ChromeColors.withAlpha(color, 0.22f) else ChromeColors[ChromeRole.BUTTON_GROUND])
             setStroke(maxOf(1, dp(context, if (main) MAIN_DP else REGULAR_DP)), stateColors(color))
         }
         val mask = GradientDrawable().apply { cornerRadius = radius; setColor(Color.WHITE) }
@@ -48,13 +48,17 @@ object Pills {
     }
 
     /** Turn any text view or button into a pill. [small] is the dense variant for a row of controls. */
-    fun style(view: TextView, main: Boolean = false, color: Int = ChromeColors.accent, small: Boolean = false) {
+    /**
+     * [color] null is the ordinary pill, whose frame and label each have a role of their own; a colour given
+     * (the red of something that deletes, the Apply blue) is lent to both.
+     */
+    fun style(view: TextView, main: Boolean = false, color: Int? = null, small: Boolean = false) {
         if (view is MaterialButton) {
             styleMaterial(view, main, color)
             return
         }
-        view.background = background(view.context, color, main)
-        view.setTextColor(stateColors(color))
+        view.background = background(view.context, color ?: ChromeColors.buttonFrame, main)
+        view.setTextColor(stateColors(color ?: ChromeColors.buttonText))
         view.setTypeface(null, if (main) Typeface.BOLD else Typeface.NORMAL)
         view.isAllCaps = false
         view.stateListAnimator = null
@@ -72,15 +76,17 @@ object Pills {
         }
     }
 
-    private fun styleMaterial(b: MaterialButton, main: Boolean, color: Int) {
+    private fun styleMaterial(b: MaterialButton, main: Boolean, given: Int?, frame: Int? = null, ink: Int? = null) {
         val c = b.context
-        b.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+        val color = given ?: frame ?: ChromeColors.buttonFrame
+        val label = given ?: ink ?: ChromeColors.buttonText
+        b.backgroundTintList = ColorStateList.valueOf(ChromeColors[ChromeRole.BUTTON_GROUND])
         b.strokeColor = stateColors(color)
         b.strokeWidth = maxOf(1, dp(c, if (main) MAIN_DP else REGULAR_DP))
         b.cornerRadius = dp(c, 100f)
         b.rippleColor = ColorStateList.valueOf(ChromeColors.ripple(color))
-        b.setTextColor(stateColors(color))
-        b.iconTint = stateColors(color)
+        b.setTextColor(stateColors(label))
+        b.iconTint = stateColors(label)
         b.setTypeface(null, if (main) Typeface.BOLD else Typeface.NORMAL)
         b.isAllCaps = false
         b.stateListAnimator = null
@@ -91,7 +97,7 @@ object Pills {
         context: Context,
         text: CharSequence,
         main: Boolean = false,
-        color: Int = ChromeColors.accent,
+        color: Int? = null,
         small: Boolean = false,
         icon: ChromeIcons.Icon? = null,
         does: ChromeIcons.Does = ChromeIcons.Does.VIEW,
@@ -101,7 +107,7 @@ object Pills {
         style(this, main, color, small)
         // The icon at the pill's left takes the colour of what the pill does; a red pill is red throughout.
         if (icon != null) {
-            val tint = if (color == ChromeColors.delete) color else ChromeIcons.color(does)
+            val tint = if (color != null && color == ChromeColors.delete) color else ChromeIcons.color(does)
             setCompoundDrawablesRelativeWithIntrinsicBounds(
                 ChromeIcons.drawable(context, icon, tint, if (small) 14f else 18f), null, null, null
             )
@@ -119,17 +125,18 @@ object Pills {
         context: Context,
         text: CharSequence,
         icon: ChromeIcons.Icon?,
-        iconColor: Int = ChromeColors.accent,
+        iconColor: Int = ChromeColors[ChromeRole.ICON_VIEW],
         main: Boolean = false,
-        color: Int = ChromeColors.accent,
+        given: Int? = null,
         opens: Boolean = false,
         fullWidth: Boolean = false,
         selected: Boolean = false,
         onClick: () -> Unit
     ): LinearLayout = LinearLayout(context).apply {
+        val color = given ?: ChromeColors.buttonText
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = background(context, color, main, selected)
+        background = background(context, given ?: ChromeColors.buttonFrame, main, selected)
         isClickable = true
         isFocusable = true
         setPadding(dp(context, 14f), dp(context, 8f), dp(context, 14f), dp(context, 8f))
@@ -155,23 +162,37 @@ object Pills {
         setOnClickListener { onClick() }
     }
 
-    /** A small outlined chip (the section index of a UI page). */
-    fun chip(context: Context, text: CharSequence, color: Int = ChromeColors.accent): TextView = TextView(context).apply {
+    /**
+     * A small outlined chip (the section index of a UI page): as wide as its icon, its label and its padding.
+     * [icon] stands at the left of the label in [iconColor], sized by the label's text line.
+     */
+    fun chip(
+        context: Context,
+        text: CharSequence,
+        icon: ChromeIcons.Icon? = null,
+        iconColor: Int = ChromeColors[ChromeRole.ICON_VIEW]
+    ): TextView = TextView(context).apply {
         this.text = text
-        setTextColor(color)
+        setTextColor(ChromeColors[ChromeRole.CHIP_TEXT])
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
         isSingleLine = true
         gravity = Gravity.CENTER
-        setPadding(dp(context, 12f), dp(context, 5f), dp(context, 12f), dp(context, 5f))
-        background = background(context, color, main = false)
+        setPadding(dp(context, if (icon != null) 9f else 12f), dp(context, 5f), dp(context, 12f), dp(context, 5f))
+        if (icon != null) {
+            setCompoundDrawablesRelativeWithIntrinsicBounds(ChromeIcons.drawable(context, icon, iconColor, 15f), null, null, null)
+            compoundDrawablePadding = dp(context, 5f)
+        }
+        background = background(context, ChromeColors[ChromeRole.CHIP_FRAME], main = false)
         isClickable = true
         isFocusable = true
     }
 
     /** The pill of a dialog button: buttons in a bar touch, so the frame sits inside a small inset. */
-    fun styleDialogButton(b: Button, main: Boolean, color: Int = ChromeColors.accent) {
+    fun styleDialogButton(b: Button, main: Boolean, color: Int? = null) {
+        val frame = color ?: ChromeColors[ChromeRole.DIALOG_BUTTON_FRAME]
+        val ink = color ?: ChromeColors[ChromeRole.DIALOG_BUTTON_TEXT]
         if (b is MaterialButton) {
-            styleMaterial(b, main, color)
+            styleMaterial(b, main, color, frame, ink)
             b.insetTop = dp(b.context, 5f)
             b.insetBottom = dp(b.context, 5f)
             b.minimumWidth = dp(b.context, 64f)
@@ -188,7 +209,8 @@ object Pills {
             })
         } else {
             style(b, main, color)
-            b.background = InsetDrawable(background(b.context, color, main), dp(b.context, 4f), dp(b.context, 5f), dp(b.context, 4f), dp(b.context, 5f))
+            b.setTextColor(stateColors(ink))
+            b.background = InsetDrawable(background(b.context, frame, main), dp(b.context, 4f), dp(b.context, 5f), dp(b.context, 4f), dp(b.context, 5f))
         }
     }
 

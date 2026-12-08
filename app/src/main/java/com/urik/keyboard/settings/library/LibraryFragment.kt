@@ -4,6 +4,7 @@ import com.urik.keyboard.chrome.ChromeDialogs
 import com.urik.keyboard.chrome.ChromeIcons
 import com.urik.keyboard.chrome.Pills
 import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeRole
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Paint
@@ -143,7 +144,7 @@ class LibraryFragment : Fragment() {
             setPadding(dp(16), dp(10), dp(16), dp(10))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(ChromeColors.background)
-                setStroke(dp(2), ChromeColors.accent)
+                setStroke(dp(2), ChromeColors.frame)
                 cornerRadius = dp(8).toFloat()
             }
             alpha = 0f
@@ -954,7 +955,7 @@ class LibraryFragment : Fragment() {
         val px = dp(7)
         setPadding(px, dp(1), px, dp(1))
         background = Pills.background(
-            requireContext(), if (inSwitcher) ChromeColors.accent else ChromeColors.switchOff,
+            requireContext(), if (inSwitcher) ChromeColors[ChromeRole.LIST_SELECTED] else ChromeColors.switchOff,
             main = inSwitcher, selected = inSwitcher
         )
         setTextColor(if (inSwitcher) ChromeColors.text else ChromeColors.note)
@@ -1031,7 +1032,7 @@ class LibraryFragment : Fragment() {
         background = android.graphics.drawable.GradientDrawable().apply {
             cornerRadius = dp(4).toFloat()
             setColor(Color.TRANSPARENT)
-            setStroke(dp(1), if (isCustom) ChromeColors.accent else ChromeColors.switchOff)
+            setStroke(dp(1), if (isCustom) ChromeColors.frame else ChromeColors.switchOff)
         }
         setTextColor(if (isCustom) ChromeColors.text else ChromeColors.note)
         setTypeface(null, if (isCustom) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
@@ -1157,7 +1158,7 @@ class LibraryFragment : Fragment() {
     private fun pillButton(
         label: String,
         main: Boolean = false,
-        color: Int = ChromeColors.accent,
+        color: Int? = null,
         icon: ChromeIcons.Icon? = null,
         does: ChromeIcons.Does = ChromeIcons.Does.VIEW,
         onClick: () -> Unit

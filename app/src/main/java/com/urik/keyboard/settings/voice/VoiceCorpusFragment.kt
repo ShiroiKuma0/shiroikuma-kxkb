@@ -205,7 +205,7 @@ class VoiceCorpusFragment : Fragment() {
     private fun pill(
         label: String,
         main: Boolean = false,
-        color: Int = ChromeColors.accent,
+        color: Int? = null,
         onClick: () -> Unit
     ): Button = Pills.button(requireContext(), label, main = main, color = color, onClick = onClick).apply {
         layoutParams = LinearLayout.LayoutParams(

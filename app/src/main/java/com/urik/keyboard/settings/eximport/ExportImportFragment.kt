@@ -106,7 +106,7 @@ class ExportImportFragment : Fragment() {
                 clipChildren = false
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(ChromeColors.background)
-                    setStroke(dp(2), ChromeColors.accent)
+                    setStroke(dp(2), ChromeColors.frame)
                     cornerRadius = dp(16).toFloat()
                 }
             }
@@ -155,7 +155,7 @@ class ExportImportFragment : Fragment() {
         setPadding(dp(12), dp(10), dp(12), dp(10))
         background = android.graphics.drawable.GradientDrawable().apply {
             setColor(ChromeColors.background)
-            setStroke(dp(2), ChromeColors.accent)
+            setStroke(dp(2), ChromeColors.frame)
             cornerRadius = dp(10).toFloat()
         }
         setOnClickListener { editDir(path) }
@@ -207,7 +207,7 @@ class ExportImportFragment : Fragment() {
     private fun divider(topGap: Int = 0): View = View(requireContext()).apply {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
             .apply { topMargin = dp(topGap) }
-        setBackgroundColor(ChromeColors.accent)
+        setBackgroundColor(ChromeColors.divider)
         alpha = 0.4f
     }
 

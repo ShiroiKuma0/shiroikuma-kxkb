@@ -2,6 +2,7 @@ package com.urik.keyboard
 
 import com.urik.keyboard.chrome.Pills
 import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeRole
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -207,8 +208,8 @@ class MainActivity : AppCompatActivity() {
         com.google.android.material.floatingactionbutton.FloatingActionButton(this).apply {
             size = com.google.android.material.floatingactionbutton.FloatingActionButton.SIZE_MINI
             setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_info))
-            imageTintList = android.content.res.ColorStateList.valueOf(ChromeColors.accent)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(ChromeColors.background)
+            imageTintList = android.content.res.ColorStateList.valueOf(ChromeColors[ChromeRole.BAR_ICON])
+            backgroundTintList = android.content.res.ColorStateList.valueOf(ChromeColors[ChromeRole.BAR_GROUND])
 
             layoutParams =
                 android.widget.FrameLayout

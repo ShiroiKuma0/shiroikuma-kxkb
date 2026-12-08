@@ -11,6 +11,6 @@
     android:paddingTop="8dp"
     android:paddingBottom="8dp"
     android:text="@string/automation_token_regenerate"
-    android:textColor="@color/kxkb_yellow"
+    android:tag="ink:button_text"
     android:textSize="14sp"
     android:textStyle="bold" />

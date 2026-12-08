@@ -13,4 +13,5 @@
     <item name="key_label_offset_listener" type="id" />
     <item name="suggestion_text" type="id" />
     <item name="action_delete_word" type="id" />
+    <item name="kxkb_tooltip_text" type="id" />
 </resources>

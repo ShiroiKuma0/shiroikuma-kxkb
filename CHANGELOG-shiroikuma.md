@@ -9,11 +9,37 @@ digits, which rises with every build and starts again at `+000` on each new upst
 
 ### 白い熊 kxkb
 
+- **The built-in number pad can be edited.** A layout without a number pad page of its own shows the
+  shared built-in one on its `alt3` layer, and the layout editor could not show that page at all. It now
+  has a “Number pad” pill on every layout, marked “built-in”; the first change made there gives the
+  layout its own copy, and “Reset to built-in” in “Alt pages” puts the shared one back. A layout that
+  never changes it stores nothing and keeps following the built-in design.
+- **The editor’s page pills name the layer** a key reaches the page by — “Numbers · alt0”,
+  “Symbols · alt1”, “Number pad · alt3” — and the row scrolls sideways when it outgrows the screen.
 - **The version name is Urik’s own, verbatim.** It keeps upstream’s `-beta` and carries our build
   counter in three digits: `0.23.1-beta+385` follows `0.23.1+384`.
 - **The version code is a plain running number** (`640385` onwards), one higher with every build
   and no longer computed from Urik’s code and the counter.
 - **A build never overwrites an older APK**: the build stops if its file exists already.
+- **The black-yellow theme, applied in full to the app's own pages.**
+  - Every item has a colour of its own (61 roles): button label, frame and inside; dialog ground, frame,
+    title, text and buttons; switch on and off; selection marks; menu ground, label, frame, divider and
+    icons; list text, divider and selection; headings, text fields, sliders, bars, toasts. Each is set in
+    the section of its item on the kxkb UI page, with "Default" in the picker and "Reset all colours" in
+    Maintenance. A role never set follows the two primaries, `#FFFF00` and `#000000`.
+  - No colour is pinned in XML any more. The fork's own layouts and shapes carry none and are painted from
+    the roles in code; upstream's layouts and the theme name role colour resources, which the stored
+    roles are laid over at run time (Android 11 and later; the app's pages only, never the keyboard).
+  - "App language" is the first section and the first chip: 日本語 and English on top, then the other
+    languages the app is translated into, each with its flag, in its own language, with its tag. The
+    choice is kept by the app and put back after an update.
+  - "About this app" under the chip index: package, versions, installation times, running time, origin,
+    licence, and a pill to the source code.
+  - Every section heading and every chip carries an icon in one of seven colours by what the section is;
+    the seven are settable.
+  - The hint a long-press shows on a bar icon is drawn in the toast colours instead of the system's grey.
+- **Japanese: the whole app is translated.** Some 690 strings of the fork that were still English are
+  translated; the English and the Japanese key sets match.
 
 ## 0.23.1+384 — 2026-11-28
 

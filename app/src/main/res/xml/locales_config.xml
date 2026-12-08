@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The SHORT list of app languages, written once by the fork: Japanese and English, and the languages
+     in which the app's upstream strings are fully or mostly translated (four fifths or more) — one row per
+     language. The picker on the kxkb UI page reads this file, so the two cannot drift apart. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="ar"/>
+    <locale android:name="bg"/>
     <locale android:name="ca"/>
     <locale android:name="cs"/>
     <locale android:name="de"/>

@@ -24,7 +24,8 @@ object ColorPicker {
     private const val KEY_RECENT = "recent"
     private const val MAX_RECENT = 8
 
-    fun show(context: Context, initial: Int, onColor: (Int) -> Unit) {
+    /** [onDefault], where given, adds a "Default" button that puts the colour's own default back. */
+    fun show(context: Context, initial: Int, onDefault: (() -> Unit)? = null, onColor: (Int) -> Unit) {
         val density = context.resources.displayMetrics.density
         val yellow = ChromeColors.text
 
@@ -101,7 +102,7 @@ object ColorPicker {
                 layoutParams = LinearLayout.LayoutParams(sizePx, sizePx).apply { marginEnd = gap }
                 background = GradientDrawable().apply {
                     setColor(sw)
-                    setStroke((1.5f * density).toInt(), ChromeColors.accent)
+                    setStroke((1.5f * density).toInt(), ChromeColors.frame)
                     cornerRadius = 4f * density
                 }
                 setOnClickListener { setFrom(sw) }
@@ -130,7 +131,7 @@ object ColorPicker {
         }
         refresh(apply = false)
 
-        AlertDialog.Builder(context, R.style.Theme_Urik_Dialog)
+        val builder = AlertDialog.Builder(context, R.style.Theme_Urik_Dialog)
             .setTitle(R.string.keyboard_ui_pick_colour)
             .setView(layout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
@@ -140,7 +141,8 @@ object ColorPicker {
             }
             .setNegativeButton(android.R.string.cancel) { _, _ -> onColor(initial) }
             .setOnCancelListener { onColor(initial) }
-            .show()
+        if (onDefault != null) builder.setNeutralButton(R.string.chrome_color_default) { _, _ -> onDefault() }
+        builder.show()
     }
 
     private fun recent(context: Context): List<Int> {

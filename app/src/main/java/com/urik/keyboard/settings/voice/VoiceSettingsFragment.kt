@@ -4,6 +4,7 @@ import com.urik.keyboard.chrome.ChromeDialogs
 import com.urik.keyboard.chrome.ChromeIcons
 import com.urik.keyboard.chrome.Pills
 import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeRole
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -59,7 +60,7 @@ class VoiceSettingsFragment : Fragment() {
     private val yellow: Int get() = ChromeColors.text
     private val dim: Int get() = ChromeColors.note
     private val red: Int get() = ChromeColors.delete
-    private val green: Int get() = ChromeColors[ChromeColors.Role.CONNECT]
+    private val green: Int get() = ChromeColors[ChromeRole.CONNECT]
 
     private val micPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -634,8 +635,8 @@ class VoiceSettingsFragment : Fragment() {
         addView(android.widget.SeekBar(requireContext()).apply {
             this.max = (max - min) / step
             progress = (current.coerceIn(min, max) - min) / step
-            progressTintList = android.content.res.ColorStateList.valueOf(ChromeColors.accent)
-            thumbTintList = android.content.res.ColorStateList.valueOf(ChromeColors.accent)
+            progressTintList = android.content.res.ColorStateList.valueOf(ChromeColors[ChromeRole.SLIDER_ACTIVE])
+            thumbTintList = android.content.res.ColorStateList.valueOf(ChromeColors[ChromeRole.SLIDER_ACTIVE])
             setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: android.widget.SeekBar, p: Int, fromUser: Boolean) {
                     valueView.text = format(min + p * step)
@@ -674,7 +675,7 @@ class VoiceSettingsFragment : Fragment() {
     private fun pillButton(
         text: String,
         main: Boolean = false,
-        color: Int = ChromeColors.accent,
+        color: Int? = null,
         onClick: () -> Unit
     ): Button = Pills.button(requireContext(), text, main = main, color = color, onClick = onClick).apply {
         layoutParams = LinearLayout.LayoutParams(

@@ -34,11 +34,12 @@ object ChromeActivities : Application.ActivityLifecycleCallbacks {
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
         (activity as? FragmentActivity)?.supportFragmentManager
             ?.registerFragmentLifecycleCallbacks(preferencePages, true)
+        ChromeTooltips.watch(activity)
         if (!ChromeColors.customised) return
         try {
             activity.window.setBackgroundDrawable(ColorDrawable(ChromeColors.background))
-            activity.window.statusBarColor = ChromeColors.background
-            activity.window.navigationBarColor = ChromeColors.background
+            activity.window.statusBarColor = ChromeColors[ChromeRole.STATUS_BAR]
+            activity.window.navigationBarColor = ChromeColors[ChromeRole.NAV_BAR]
         } catch (_: Throwable) {
         }
     }
@@ -53,10 +54,10 @@ object ChromeActivities : Application.ActivityLifecycleCallbacks {
 
     private fun tint(v: View) {
         if (v is Toolbar) {
-            v.setTitleTextColor(ChromeColors.text)
-            v.navigationIcon?.setTint(ChromeColors.accent)
-            v.overflowIcon?.setTint(ChromeColors.accent)
-            v.setBackgroundColor(ChromeColors.background)
+            v.setTitleTextColor(ChromeColors[ChromeRole.BAR_TEXT])
+            v.navigationIcon?.setTint(ChromeColors[ChromeRole.BAR_ICON])
+            v.overflowIcon?.setTint(ChromeColors[ChromeRole.BAR_ICON])
+            v.setBackgroundColor(ChromeColors[ChromeRole.BAR_GROUND])
         }
         if (v is ViewGroup) for (i in 0 until v.childCount) tint(v.getChildAt(i))
     }

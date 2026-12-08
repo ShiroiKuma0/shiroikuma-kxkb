@@ -58,3 +58,10 @@
 
 # Named only by the theme's viewInflaterClass string, which R8 cannot see.
 -keep class com.urik.keyboard.chrome.KxkbViewInflater { <init>(); }
+
+# Fork: the colour-role loader bridge lives in Material's package to reach its package-private
+# colour-table creator; the two shape classes are named only from drawable XML (<drawable class="…">).
+-keep class com.google.android.material.color.KxkbColorLoaderBridge { *; }
+-keep class com.google.android.material.color.ColorResourcesLoaderCreator { *; }
+-keep class com.urik.keyboard.chrome.ChromeDialogPanel { <init>(); }
+-keep class com.urik.keyboard.chrome.ChromeTagOutline { <init>(); }

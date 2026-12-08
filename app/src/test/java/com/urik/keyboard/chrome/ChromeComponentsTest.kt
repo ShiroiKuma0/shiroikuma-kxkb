@@ -52,21 +52,44 @@ class ChromeComponentsTest {
 
     @Test
     fun `every role has a colour and the defaults are the settled ones`() {
-        assertEquals(0xFFFFFF00.toInt(), ChromeColors.Role.ACCENT.default)
-        assertEquals(0xFFC8C800.toInt(), ChromeColors.Role.NOTE.default)
-        assertEquals(0xFF8C8C00.toInt(), ChromeColors.Role.SWITCH_OFF.default)
+        assertEquals(0xFFFFFF00.toInt(), ChromeColors.defaultOf(ChromeRole.ACCENT))
+        assertEquals(0xFFC8C800.toInt(), ChromeColors.defaultOf(ChromeRole.NOTE))
+        assertEquals(0xFF8C8C00.toInt(), ChromeColors.defaultOf(ChromeRole.SWITCH_OFF))
         // Apply on the pending-change bar is pure blue (白い熊, 2026-11-20).
-        assertEquals(0xFF0000FF.toInt(), ChromeColors.Role.APPLY.default)
+        assertEquals(0xFF0000FF.toInt(), ChromeColors.defaultOf(ChromeRole.APPLY))
         assertEquals(0xFFB3B300.toInt(), ChromeColors.blend(0xFF000000.toInt(), 0xFFFFFF00.toInt(), 0.7f))
         for (does in ChromeIcons.Does.entries) assertTrue(ChromeIcons.color(does) != 0)
     }
 
     @Test
+    fun `an item role follows the base role until it is set itself`() {
+        ChromeColors.set(app, ChromeRole.ACCENT, 0xFF00FF00.toInt())
+        assertEquals(0xFF00FF00.toInt(), ChromeColors[ChromeRole.BUTTON_FRAME])
+        assertEquals(0xFF00FF00.toInt(), ChromeColors[ChromeRole.DIALOG_BUTTON_TEXT])
+        ChromeColors.set(app, ChromeRole.BUTTON_FRAME, 0xFF112233.toInt())
+        assertEquals(0xFF112233.toInt(), ChromeColors[ChromeRole.BUTTON_FRAME])
+        assertTrue(ChromeColors.isSet(app, ChromeRole.BUTTON_FRAME))
+        assertEquals(0xFF112233.toInt(), ChromeColors.resourceColors()[com.urik.keyboard.R.color.kxr_button_frame])
+        ChromeColors.resetAll(app)
+        assertEquals(0xFFFFFF00.toInt(), ChromeColors[ChromeRole.BUTTON_FRAME])
+        assertFalse(ChromeColors.customised)
+    }
+
+    @Test
+    fun `every role is resolved after the roles its default reads and keys are unique`() {
+        assertEquals(ChromeRole.entries.size, ChromeRole.RESOLUTION_ORDER.toSet().size)
+        assertEquals(ChromeRole.entries.size, ChromeRole.entries.map { it.key }.toSet().size)
+        // The seven section-icon colours have their settled defaults.
+        assertEquals(0xFF00B0FF.toInt(), ChromeColors.defaultOf(ChromeRole.SEC_WORDS))
+        assertEquals(0xFFFF3D7F.toInt(), ChromeColors.defaultOf(ChromeRole.SEC_FLASH))
+    }
+
+    @Test
     fun `a role set is read back and reset to its default`() {
-        ChromeColors.set(app, ChromeColors.Role.ACCENT, 0xFF00FF00.toInt())
+        ChromeColors.set(app, ChromeRole.ACCENT, 0xFF00FF00.toInt())
         assertEquals(0xFF00FF00.toInt(), ChromeColors.accent)
         assertTrue(ChromeColors.customised)
-        ChromeColors.set(app, ChromeColors.Role.ACCENT, null)
+        ChromeColors.set(app, ChromeRole.ACCENT, null)
         assertEquals(0xFFFFFF00.toInt(), ChromeColors.accent)
         assertFalse(ChromeColors.customised)
     }
@@ -100,7 +123,7 @@ class ChromeComponentsTest {
 
     @Test
     fun `the section index wraps its chips and keeps their order`() {
-        val items = (1..12).map { SectionIndex.Item("k$it", "Section $it") }
+        val items = (1..12).map { SectionIndex.Item("k$it", "Section $it", ChromeIcons.Icon.LIST, ChromeColors[ChromeRole.SEC_BASE]) }
         val flow = SectionIndex.build(themed, items, object : SectionIndex.Listener {
             override fun onJump(key: String) {}
             override fun onReordered(order: List<String>) {}

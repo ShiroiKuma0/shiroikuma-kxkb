@@ -2,7 +2,7 @@
 <!-- 白い熊 kxkb test field: black fill with a yellow border. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/kxkb_black" />
-    <stroke android:width="1.5dp" android:color="@color/kxkb_yellow" />
+    <solid android:color="@color/kxr_background" />
+    <stroke android:width="1.5dp" android:color="@color/kxr_frame" />
     <corners android:radius="4dp" />
 </shape>

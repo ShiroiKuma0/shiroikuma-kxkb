@@ -1,6 +1,7 @@
 package com.urik.keyboard.utils
 
 import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeRole
 import android.content.Context
 import android.util.TypedValue
 import android.view.Gravity
@@ -24,7 +25,7 @@ object KxkbToast {
         val tv =
             TextView(context).apply {
                 text = message
-                setTextColor(ChromeColors.text)
+                setTextColor(ChromeColors[ChromeRole.TOAST_TEXT])
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
                 gravity = Gravity.CENTER
                 setPadding(dp(20), dp(12), dp(20), dp(12))
@@ -32,8 +33,8 @@ object KxkbToast {
                     GradientDrawable().apply {
                         shape = GradientDrawable.RECTANGLE
                         cornerRadius = dp(18).toFloat()
-                        setColor(ChromeColors.background)
-                        setStroke(dp(2), ChromeColors.accent)
+                        setColor(ChromeColors[ChromeRole.TOAST_GROUND])
+                        setStroke(dp(2), ChromeColors[ChromeRole.TOAST_FRAME])
                     }
             }
         @Suppress("DEPRECATION")

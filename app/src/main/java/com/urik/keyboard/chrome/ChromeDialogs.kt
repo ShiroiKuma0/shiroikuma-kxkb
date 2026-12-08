@@ -39,10 +39,10 @@ object ChromeDialogs {
         if (cancelText != null) builder.setNegativeButton(cancelText, null)
         val dialog = builder.create()
         rows.forEachIndexed { i, row ->
-            val color = if (row.destructive) ChromeColors.delete else ChromeColors.accent
+            val color = if (row.destructive) ChromeColors.delete else null
             val iconColor = if (row.destructive) ChromeColors.delete else ChromeIcons.color(row.does)
             column.addView(
-                Pills.iconPill(context, row.label, row.icon, iconColor, main = false, color = color, opens = row.opens, fullWidth = true) {
+                Pills.iconPill(context, row.label, row.icon, iconColor, main = false, given = color, opens = row.opens, fullWidth = true) {
                     dialog.dismiss()
                     onPick(i)
                 },

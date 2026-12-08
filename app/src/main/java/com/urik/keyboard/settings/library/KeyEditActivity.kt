@@ -24,6 +24,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.MaterialToolbar
 import com.urik.keyboard.R
 import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeRole
 import com.urik.keyboard.chrome.ChromeDialogs
 import com.urik.keyboard.chrome.ChromeIcons
 import com.urik.keyboard.chrome.KxkbSwitch
@@ -124,8 +125,8 @@ class KeyEditActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = ChromeColors.background
-        window.navigationBarColor = ChromeColors.background
+        window.statusBarColor = ChromeColors[ChromeRole.STATUS_BAR]
+        window.navigationBarColor = ChromeColors[ChromeRole.NAV_BAR]
         entry = LayoutEntry(
             id = intent.getStringExtra(EXTRA_ID) ?: run { finish(); return },
             lang = intent.getStringExtra(EXTRA_LANG) ?: "",
@@ -136,7 +137,7 @@ class KeyEditActivity : AppCompatActivity() {
         path = intent.getStringArrayExtra(EXTRA_PATH)?.toList() ?: run { finish(); return }
         val loaded = CustomLayoutStore.rawJson(this, entry.id)
         if (loaded == null || !loaded.has("modes")) { finish(); return }
-        working = loaded
+        working = EditorPages.withBuiltIns(loaded)
         keyObj = resolveKey() ?: run { finish(); return }
         currentType = editorType(keyObj)
 
@@ -435,7 +436,7 @@ class KeyEditActivity : AppCompatActivity() {
             act(R.string.keyedit_duplicate, ChromeIcons.Icon.COPY, ChromeIcons.Does.SHARE) { duplicateKey() },
             Pills.iconPill(
                 this, getString(R.string.keyedit_delete), ChromeIcons.Icon.DELETE, ChromeColors.delete,
-                color = ChromeColors.delete, opens = true, fullWidth = true
+                given = ChromeColors.delete, opens = true, fullWidth = true
             ) { deleteKey() }
         ))
         fieldsContainer.addView(grid)
@@ -1194,7 +1195,7 @@ class KeyEditActivity : AppCompatActivity() {
     }
 
     private fun saveWorking() {
-        CustomLayoutStore.saveLayout(this, entry, working)
+        CustomLayoutStore.saveLayout(this, entry, EditorPages.forStore(working))
         keyboardRepository.invalidateLayoutCache()
         // What is on disk is the new reference: nothing is waiting any more.
         baseline = EditorChrome.canonical(keyObj)
@@ -1258,7 +1259,7 @@ class KeyEditActivity : AppCompatActivity() {
     /** Re-read the layout, rebuild the page on it and take the result as the new [baseline]. */
     private fun reloadFromStore() {
         val reloaded = CustomLayoutStore.rawJson(this, entry.id) ?: return
-        working = reloaded
+        working = EditorPages.withBuiltIns(reloaded)
         val resolved = resolveKey()
         if (resolved == null) { finish(); return }
         keyObj = resolved

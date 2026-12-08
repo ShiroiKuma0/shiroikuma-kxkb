@@ -40,10 +40,10 @@ class KxkbActionPreference(
             isFocusable = false
             background = null
         }
-        val color = if (destructive) ChromeColors.delete else ChromeColors.accent
+        val color = if (destructive) ChromeColors.delete else ChromeColors.buttonFrame
         (holder.findViewById(android.R.id.title) as? TextView)?.apply {
             setTypeface(null, if (main) Typeface.BOLD else Typeface.NORMAL)
-            setTextColor(if (destructive) color else ChromeColors.text)
+            setTextColor(if (destructive) color else ChromeColors.buttonText)
         }
         (holder.findViewById(android.R.id.summary) as? TextView)?.setTextColor(ChromeColors.note)
         (holder.findViewById(R.id.kxkb_action_chevron) as? TextView)?.apply {

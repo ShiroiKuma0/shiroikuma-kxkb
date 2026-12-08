@@ -98,3 +98,6 @@ _work/
 # Dictionary build tooling
 buildSrc/
 raw_dicts
+
+# Work files of ours worth keeping with the project (generators), never built.
+.scratch/

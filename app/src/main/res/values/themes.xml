@@ -1,38 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 白い熊 kxkb app shell: black background, yellow text, yellow accents/borders everywhere
+    <!-- Every colour here names a ROLE resource (@color/kxr_…, see colors.xml), never a value.
+         白い熊 kxkb app shell: black background, yellow text, yellow accents/borders everywhere
          (Settings, menus, dialogs). The keyboard itself is themed separately via HighContrastYellow. -->
     <style name="Theme.Urik" parent="Theme.Material3.Dark">
-        <item name="colorPrimary">@color/kxkb_yellow</item>
-        <item name="colorOnPrimary">@color/kxkb_black</item>
-        <item name="colorPrimaryContainer">@color/kxkb_surface_dark</item>
-        <item name="colorOnPrimaryContainer">@color/kxkb_yellow</item>
+        <item name="colorPrimary">@color/kxr_accent</item>
+        <item name="colorOnPrimary">@color/kxr_background</item>
+        <item name="colorPrimaryContainer">@color/kxr_surface</item>
+        <item name="colorOnPrimaryContainer">@color/kxr_text</item>
 
-        <item name="colorSecondary">@color/kxkb_yellow</item>
-        <item name="colorOnSecondary">@color/kxkb_black</item>
-        <item name="colorSecondaryContainer">@color/kxkb_surface_dark</item>
-        <item name="colorOnSecondaryContainer">@color/kxkb_yellow</item>
+        <item name="colorSecondary">@color/kxr_accent</item>
+        <item name="colorOnSecondary">@color/kxr_background</item>
+        <item name="colorSecondaryContainer">@color/kxr_surface</item>
+        <item name="colorOnSecondaryContainer">@color/kxr_text</item>
 
-        <item name="colorTertiary">@color/kxkb_yellow</item>
-        <item name="colorOnTertiary">@color/kxkb_black</item>
+        <item name="colorTertiary">@color/kxr_accent</item>
+        <item name="colorOnTertiary">@color/kxr_background</item>
 
-        <item name="colorSurface">@color/kxkb_black</item>
-        <item name="colorOnSurface">@color/kxkb_yellow</item>
-        <item name="colorSurfaceVariant">@color/kxkb_surface_dark</item>
-        <item name="colorOnSurfaceVariant">@color/kxkb_yellow_dim</item>
-        <item name="colorSurfaceContainer">@color/kxkb_black</item>
-        <item name="colorSurfaceContainerHigh">@color/kxkb_surface_dark</item>
-        <item name="colorSurfaceContainerHighest">@color/kxkb_surface_dark</item>
+        <item name="colorSurface">@color/kxr_background</item>
+        <item name="colorOnSurface">@color/kxr_list_primary</item>
+        <item name="colorSurfaceVariant">@color/kxr_surface</item>
+        <item name="colorOnSurfaceVariant">@color/kxr_list_secondary</item>
+        <item name="colorSurfaceContainer">@color/kxr_background</item>
+        <item name="colorSurfaceContainerHigh">@color/kxr_surface</item>
+        <item name="colorSurfaceContainerHighest">@color/kxr_surface</item>
 
-        <item name="colorOutline">@color/kxkb_yellow</item>
-        <item name="colorOutlineVariant">@color/kxkb_yellow_dim</item>
-        <item name="colorControlNormal">@color/kxkb_yellow</item>
+        <item name="colorOutline">@color/kxr_frame</item>
+        <item name="colorOutlineVariant">@color/kxr_note</item>
+        <item name="colorControlNormal">@color/kxr_bar_icon</item>
 
-        <item name="android:windowBackground">@color/kxkb_black</item>
-        <item name="android:colorBackground">@color/kxkb_black</item>
-        <item name="android:textColorPrimary">@color/kxkb_yellow</item>
-        <item name="android:textColorSecondary">@color/kxkb_yellow_dim</item>
-        <item name="android:textColorTertiary">@color/kxkb_yellow_dim</item>
+        <item name="android:windowBackground">@color/kxr_background</item>
+        <item name="android:colorBackground">@color/kxr_background</item>
+        <item name="android:textColorPrimary">@color/kxr_text</item>
+        <item name="android:textColorSecondary">@color/kxr_note</item>
+        <item name="android:textColorTertiary">@color/kxr_note</item>
 
         <!-- Route EVERY AlertDialog spawned from a Settings activity (ListPreference pickers, plain
              AlertDialog.Builder(this), etc.) through our black/yellow dialog, so none falls back to the
@@ -51,22 +52,22 @@
 
     <!-- Black/yellow dialog: black fill, yellow border, yellow title/text, yellow outlined buttons. -->
     <style name="Theme.Urik.Dialog" parent="Theme.Material3.Dark.Dialog.Alert">
-        <item name="colorPrimary">@color/kxkb_yellow</item>
-        <item name="colorSurface">@color/kxkb_black</item>
-        <item name="colorOnSurface">@color/kxkb_yellow</item>
-        <item name="colorOnSurfaceVariant">@color/kxkb_yellow</item>
-        <item name="colorSurfaceContainerHigh">@color/kxkb_black</item>
-        <item name="android:textColorPrimary">@color/kxkb_yellow</item>
-        <item name="android:textColorSecondary">@color/kxkb_yellow</item>
+        <item name="colorPrimary">@color/kxr_accent</item>
+        <item name="colorSurface">@color/kxr_dialog_ground</item>
+        <item name="colorOnSurface">@color/kxr_dialog_text</item>
+        <item name="colorOnSurfaceVariant">@color/kxr_dialog_text</item>
+        <item name="colorSurfaceContainerHigh">@color/kxr_dialog_ground</item>
+        <item name="android:textColorPrimary">@color/kxr_dialog_title</item>
+        <item name="android:textColorSecondary">@color/kxr_dialog_text</item>
         <!-- The single-/multi-choice list items + their radio/check indicator: yellow text, yellow circle.
              AppCompat's select_dialog_singlechoice layout colours its text from the NON-android
              ?attr/textColorAlertDialogListItem, so set both the AppCompat and the framework attr. -->
-        <item name="textColorAlertDialogListItem">@color/kxkb_yellow</item>
-        <item name="android:textColorAlertDialogListItem">@color/kxkb_yellow</item>
-        <item name="colorControlNormal">@color/kxkb_yellow</item>
-        <item name="colorControlActivated">@color/kxkb_yellow</item>
-        <item name="android:colorControlNormal">@color/kxkb_yellow</item>
-        <item name="android:colorControlActivated">@color/kxkb_yellow</item>
+        <item name="textColorAlertDialogListItem">@color/kxr_dialog_text</item>
+        <item name="android:textColorAlertDialogListItem">@color/kxr_dialog_text</item>
+        <item name="colorControlNormal">@color/kxr_accent</item>
+        <item name="colorControlActivated">@color/kxr_accent</item>
+        <item name="android:colorControlNormal">@color/kxr_accent</item>
+        <item name="android:colorControlActivated">@color/kxr_accent</item>
         <item name="android:windowBackground">@drawable/kxkb_dialog_bg</item>
         <item name="viewInflaterClass">com.urik.keyboard.chrome.KxkbViewInflater</item>
         <item name="buttonBarPositiveButtonStyle">@style/Theme.Urik.Dialog.Button</item>
@@ -75,9 +76,9 @@
     </style>
 
     <style name="Theme.Urik.Dialog.Button" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="android:textColor">@color/kxkb_yellow</item>
-        <item name="strokeColor">@color/kxkb_yellow</item>
+        <item name="android:textColor">@color/kxr_button_text</item>
+        <item name="strokeColor">@color/kxr_button_frame</item>
         <item name="strokeWidth">1.5dp</item>
-        <item name="rippleColor">@color/kxkb_yellow_dim</item>
+        <item name="rippleColor">@color/kxr_note</item>
     </style>
 </resources>

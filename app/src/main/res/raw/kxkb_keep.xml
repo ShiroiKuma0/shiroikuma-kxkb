@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The flags of the App language dialog are bundled images; kept by name so that resource shrinking
+     can never drop one. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/sk_flag_*" />

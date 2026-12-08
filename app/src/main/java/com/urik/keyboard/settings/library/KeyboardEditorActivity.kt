@@ -28,6 +28,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.MaterialToolbar
 import com.urik.keyboard.R
 import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeRole
 import com.urik.keyboard.chrome.ChromeDialogs
 import com.urik.keyboard.chrome.ChromeIcons
 import com.urik.keyboard.chrome.KxkbSwitch
@@ -139,8 +140,8 @@ class KeyboardEditorActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = ChromeColors.background
-        window.navigationBarColor = ChromeColors.background
+        window.statusBarColor = ChromeColors[ChromeRole.STATUS_BAR]
+        window.navigationBarColor = ChromeColors[ChromeRole.NAV_BAR]
         restoredInstance = savedInstanceState != null
         createdFrom = savedInstanceState?.getString(STATE_CREATED_FROM)
         if (intent.getBooleanExtra(EXTRA_EDIT_ACTIVE, false)) {
@@ -210,7 +211,7 @@ class KeyboardEditorActivity : AppCompatActivity() {
         entry = target
         val loaded = CustomLayoutStore.rawJson(this, entry.id)
         if (loaded == null || !loaded.has("modes")) return false
-        working = loaded
+        working = EditorPages.withBuiltIns(loaded)
         mode = modesPresent().firstOrNull() ?: "letters"
         val kept = if (restoredInstance) runCatching { baselineFile().readText() }.getOrNull() else null
         if (kept != null && runCatching { JSONObject(kept).has("modes") }.getOrDefault(false)) {
@@ -234,7 +235,7 @@ class KeyboardEditorActivity : AppCompatActivity() {
         super.onResume()
         if (!built) return
         val reloaded = CustomLayoutStore.rawJson(this, entry.id) ?: return
-        working = reloaded
+        working = EditorPages.withBuiltIns(reloaded)
         if (mode !in modesPresent()) mode = modesPresent().firstOrNull() ?: "letters"
         renderAll()
     }
@@ -423,7 +424,14 @@ class KeyboardEditorActivity : AppCompatActivity() {
             // change waits, then the layout's actions — and Apply alone at the right end, always the rightmost
             // (白い熊, 2026-11-20). Cancel and Apply are there only while a change is waiting.
             addView(buildActionRow())
-            addView(modeTabs)
+            // The page pills carry the layer name too ("Numbers · alt0"), so five of them outgrow a folded
+            // screen: the row scrolls sideways instead of clipping the last ones.
+            addView(
+                android.widget.HorizontalScrollView(this@KeyboardEditorActivity).apply {
+                    isHorizontalScrollBarEnabled = false
+                    addView(modeTabs)
+                }
+            )
             addView(scroll)
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
@@ -471,9 +479,9 @@ class KeyboardEditorActivity : AppCompatActivity() {
             val selected = m == mode
             modeTabs.addView(
                 Button(this).apply {
-                    text = modeLabel(m)
+                    text = pageLabel(m)
                     Pills.style(this, main = selected, small = true)
-                    background = Pills.background(this@KeyboardEditorActivity, ChromeColors.accent, main = selected, selected = selected)
+                    background = Pills.background(this@KeyboardEditorActivity, ChromeColors[ChromeRole.CHIP_FRAME], main = selected, selected = selected)
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { marginEnd = dp(6) }
@@ -789,7 +797,7 @@ class KeyboardEditorActivity : AppCompatActivity() {
     private fun addKey(r: Int) {
         val arr = rowsArray().getJSONArray(r)
         arr.put(JSONObject().put("type", "character").put("char", "x").put("keyType", "letter"))
-        CustomLayoutStore.saveLayout(this, entry, working)
+        CustomLayoutStore.saveLayout(this, entry, EditorPages.forStore(working))
         keyboardRepository.invalidateLayoutCache()
         editKey(r, arr.length() - 1)
     }
@@ -806,13 +814,19 @@ class KeyboardEditorActivity : AppCompatActivity() {
                 setPadding(0, dp(3), 0, dp(3))
             }
             row.addView(TextView(this).apply {
-                text = modeLabel(m)
+                text = pageLabel(m)
                 setTextColor(YELLOW)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
             // "letters" is the base page and always stays; alt pages can be removed.
-            if (m != "letters" && present.size > 1) {
+            // The Number pad is never absent: without a page of its own the layout shows the built-in one,
+            // so its own page is reset to that rather than removed.
+            if (m == EditorPages.NUMPAD) {
+                if (!EditorPages.numpadIsBuiltIn(working)) {
+                    row.addView(smallPill(getString(R.string.editor_alt_page_reset), RED) { confirmResetNumpad() })
+                }
+            } else if (m != "letters" && present.size > 1) {
                 row.addView(smallPill(getString(R.string.editor_alt_page_remove, modeLabel(m)), RED) { confirmRemoveAltPage(m) })
             }
             altPagesContainer.addView(row)
@@ -823,6 +837,7 @@ class KeyboardEditorActivity : AppCompatActivity() {
             altPagesContainer.addView(pill(getString(R.string.editor_alt_page_add)) { addAltPageMenu(addable) }
                 .apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(6) })
         }
+        altPagesContainer.addView(captionView(getString(R.string.editor_alt_page_numpad_note)))
         // Append-from-another-layout is a later step (simple add/remove is enough now).
         altPagesContainer.addView(captionView(getString(R.string.editor_alt_page_append_note)))
     }
@@ -849,6 +864,20 @@ class KeyboardEditorActivity : AppCompatActivity() {
             .setTitle(getString(R.string.editor_alt_page_remove, modeLabel(m)))
             .setMessage(getString(R.string.editor_remove_page_confirm, modeLabel(m)))
             .setPositiveButton(getString(R.string.editor_alt_page_remove, modeLabel(m))) { _, _ -> removeAltPage(m) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+            .also { Pills.destructive(it) }
+    }
+
+    /** The layout's own Number pad goes back to the built-in one — its keys are lost, so it asks first. */
+    private fun confirmResetNumpad() {
+        AlertDialog.Builder(this, R.style.Theme_Urik_Dialog)
+            .setTitle(getString(R.string.editor_alt_page_reset))
+            .setMessage(getString(R.string.editor_reset_numpad_confirm))
+            .setPositiveButton(getString(R.string.editor_alt_page_reset)) { _, _ ->
+                EditorPages.resetNumpad(working)
+                commit()
+            }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
             .also { Pills.destructive(it) }
@@ -925,7 +954,7 @@ class KeyboardEditorActivity : AppCompatActivity() {
     private fun commitTopBar() {
         readTopBarIntoWorking()
         topBarPending = false
-        CustomLayoutStore.saveLayout(this, entry, working)
+        CustomLayoutStore.saveLayout(this, entry, EditorPages.forStore(working))
         keyboardRepository.invalidateLayoutCache()
         updateDirty()
     }
@@ -1022,7 +1051,7 @@ class KeyboardEditorActivity : AppCompatActivity() {
     private fun exportYaml() {
         commitTopBar()
         val yaml = try {
-            KeyboardYamlEmitter.emit(working)
+            KeyboardYamlEmitter.emit(EditorPages.forStore(working))
         } catch (e: Exception) {
             flash(getString(R.string.editor_export_failed, e.message ?: ""))
             return
@@ -1080,7 +1109,7 @@ class KeyboardEditorActivity : AppCompatActivity() {
         val newId = CustomLayoutStore.freshId(this, entry.id)
         // A stand-alone copy (shown separately, not shadowing any stock).
         val newEntry = entry.copy(id = newId, name = "${entry.name} copy", derivedFrom = null)
-        val copy = JSONObject(working.toString())
+        val copy = JSONObject(EditorPages.forStore(working).toString())
         CustomLayoutStore.saveLayout(this, newEntry, copy)
         flash(getString(R.string.editor_applied_new_toast, newEntry.name))
     }
@@ -1089,7 +1118,7 @@ class KeyboardEditorActivity : AppCompatActivity() {
 
     /** Auto-save the working JSON to the custom store, drop stale caches, and re-render everything. */
     private fun commit() {
-        CustomLayoutStore.saveLayout(this, entry, working)
+        CustomLayoutStore.saveLayout(this, entry, EditorPages.forStore(working))
         keyboardRepository.invalidateLayoutCache()
         renderAll()
     }
@@ -1142,6 +1171,18 @@ class KeyboardEditorActivity : AppCompatActivity() {
         "next_candidate" -> "▶"; "commit_candidate" -> "確"
         "dynamic_action", "enter" -> "↵"
         else -> a.ifEmpty { "↵" }
+    }
+
+    /**
+     * A page as the tabs and the Alt pages list name it: its name, the layer a key reaches it by ("alt0"),
+     * and "built-in" while the Number pad is still the shared one.
+     */
+    private fun pageLabel(m: String): String = buildString {
+        append(modeLabel(m))
+        EditorPages.layerOf(m)?.let { append(" · ").append(it) }
+        if (m == EditorPages.NUMPAD && EditorPages.numpadIsBuiltIn(working)) {
+            append(" · ").append(getString(R.string.editor_page_built_in))
+        }
     }
 
     private fun modeLabel(m: String): String = when (m) {

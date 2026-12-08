@@ -16,6 +16,11 @@ import com.urik.keyboard.utils.KxkbToast
 import com.urik.keyboard.chrome.ChromeColors
 import com.urik.keyboard.chrome.ChromeIcons
 import com.urik.keyboard.chrome.ChromePageState
+import android.widget.LinearLayout
+import com.urik.keyboard.chrome.Pills
+import com.urik.keyboard.chrome.LanguagePicker
+import com.urik.keyboard.chrome.ChromeArea
+import com.urik.keyboard.chrome.ChromeRole
 import com.urik.keyboard.chrome.SectionIndex
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
@@ -66,7 +71,6 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
 
     private lateinit var applyEverywherePref: SwitchPreferenceCompat
     private lateinit var geometryPref: ListPreference
-    private lateinit var localePref: ListPreference
     private lateinit var modePref: ListPreference
     private lateinit var resetPref: Preference
     private lateinit var heightPref: SeekBarPreference
@@ -176,7 +180,7 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
         object : PreferenceGroupAdapter(preferenceScreen) {
             override fun onBindViewHolder(holder: PreferenceViewHolder, position: Int) {
                 super.onBindViewHolder(holder, position)
-                holder.findViewById(R.id.kxkb_underline)?.setBackgroundColor(ChromeColors.accent)
+                holder.findViewById(R.id.kxkb_underline)?.setBackgroundColor(ChromeColors.headingRule)
                 val rule = holder.findViewById(R.id.kxkb_rule) ?: return
                 val summary = holder.findViewById(android.R.id.summary) as? TextView
                 val explained = summary != null && summary.visibility == View.VISIBLE && !summary.text.isNullOrEmpty()
@@ -230,8 +234,25 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
                 }
             }
         indexPref = SectionIndexPreference(context).apply { key = "kb_ui_section_index" }
+        aboutPref = AboutPreference(context).apply { key = "kb_ui_about" }
         screen.addPreference(linkPref!!)
         screen.addPreference(indexPref!!)
+        screen.addPreference(aboutPref!!)
+
+        // The first section, and so the first chip: the language of the app's own pages.
+        val languageCategory = section("kb_ui_cat_language", resources.getString(R.string.keyboard_ui_app_language))
+        screen.addPreference(languageCategory)
+        languageCategory.addPreference(
+            KxkbActionPreference(context, main = true, opens = true, icon = ChromeIcons.Icon.GLOBE, does = ChromeIcons.Does.CONTACT).apply {
+                key = "kb_ui_app_language"
+                title = resources.getString(R.string.chrome_language_row, LanguagePicker.currentName(context))
+                summary = resources.getString(R.string.chrome_language_row_summary)
+                setOnPreferenceClickListener {
+                    LanguagePicker.show(requireContext())
+                    true
+                }
+            }
+        )
 
         // Top of the page: the Export / import section (back up & restore colours, layouts, dicts…) — a
         // real heading like Geometry, with the navigation row beneath it.
@@ -387,20 +408,6 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
 
         // --- KEYBOARD: whole-keyboard geometry, background, key spacing (per axis). ---
         val keyboardCategory = sectionCategory("kb_ui_cat_keyboard", R.string.keyboard_ui_section_keyboard)
-        localePref =
-            ListPreference(context).apply {
-                key = "kb_ui_app_locale"
-                isPersistent = false
-                layoutResource = R.layout.preference_item_kxkb
-                title = resources.getString(R.string.keyboard_ui_app_language)
-                entries =
-                    arrayOf(
-                        resources.getString(R.string.keyboard_ui_app_language_system),
-                        "English", "日本語", "Русский", "Čeština"
-                    )
-                entryValues = arrayOf("", "en", "ja", "ru", "cs")
-                summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
-            }
         // Keyboard display mode — Standard / Split / One-handed left / One-handed right. Surfaces the same
         // global mode the one-handed toggle (Layout & input) and the space-slide Actions menu drive.
         modePref =
@@ -535,7 +542,6 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
         geometryCategory.addPreference(geometryPref)
 
         screen.addPreference(keyboardCategory)
-        keyboardCategory.addPreference(localePref)
         keyboardCategory.addPreference(modePref)
         keyboardCategory.addPreference(heightPref)
         keyboardCategory.addPreference(topRowHeightPref)
@@ -680,6 +686,23 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
             }
         )
 
+        maintenanceCategory.addPreference(
+            KxkbActionPreference(
+                context, main = false, opens = false, icon = ChromeIcons.Icon.PALETTE,
+                does = ChromeIcons.Does.DELETE, destructive = true
+            ).apply {
+                key = "chrome_colors_reset"
+                title = resources.getString(R.string.chrome_colors_reset)
+                summary = resources.getString(R.string.chrome_colors_reset_summary)
+                setOnPreferenceClickListener {
+                    ChromeColors.resetAll(requireContext())
+                    KxkbToast.show(requireContext(), getString(R.string.chrome_colors_reset_done))
+                    requireActivity().recreate()
+                    true
+                }
+            }
+        )
+
         // Every section starts folded; the stored order and fold state are applied over the built page.
         applySectionOrder()
         sections.forEach { applyFold(it) }
@@ -724,6 +747,135 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
 
     private var linkPref: Preference? = null
     private var indexPref: SectionIndexPreference? = null
+    private var aboutPref: AboutPreference? = null
+
+    /** A section's icon and the section-icon colour it is drawn in — heading and chip both read this. */
+    private fun lookOf(key: String): Pair<ChromeIcons.Icon, ChromeRole> =
+        SECTION_LOOK[key] ?: (ChromeIcons.Icon.LIST to ChromeRole.SEC_BASE)
+
+    /**
+     * "About this app": one folding block under the chip index, headed by the app's own launcher icon in
+     * its own colours. Not a section — no chip, no place in the order. Everything but author, origin,
+     * licence and address is read from the installed package and the running process.
+     */
+    private inner class AboutPreference(context: Context) : Preference(context) {
+        init {
+            layoutResource = R.layout.preference_section_index_kxkb
+            isPersistent = false
+            isSelectable = false
+        }
+
+        override fun onBindViewHolder(holder: PreferenceViewHolder) {
+            super.onBindViewHolder(holder)
+            val frame = holder.itemView as? ViewGroup ?: return
+            frame.removeAllViews()
+            frame.setPadding(0, 0, 0, 0)
+            val c = context
+            fun dp(v: Float) = Pills.dp(c, v)
+            val open = ChromePageState.isOpen(c, PAGE, ABOUT)
+            val pm = c.packageManager
+            val info = try { pm.getPackageInfo(c.packageName, 0) } catch (_: Throwable) { null }
+            val column = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+            column.addView(View(c).apply { setBackgroundColor(ChromeColors.divider) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
+            // The heading: the app's icon, its label in the look of a section heading, › / ⌄.
+            val heading = LinearLayout(c).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(dp(14f), dp(8f), dp(16f), dp(4f))
+                isClickable = true
+                setOnClickListener {
+                    ChromePageState.setOpen(c, PAGE, ABOUT, !open)
+                    notifyChanged()
+                }
+                addView(android.widget.ImageView(c).apply {
+                    setImageDrawable(try { c.applicationInfo.loadIcon(pm) } catch (_: Throwable) { null })
+                }, LinearLayout.LayoutParams(dp(25f), dp(25f)).apply { marginEnd = dp(9f) })
+                addView(LinearLayout(c).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(TextView(c).apply {
+                        text = try { c.applicationInfo.loadLabel(pm) } catch (_: Throwable) { "" }
+                        setTextColor(ChromeColors.heading)
+                        setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f)
+                        setTypeface(null, Typeface.BOLD)
+                    })
+                    addView(View(c).apply { setBackgroundColor(ChromeColors.headingRule) },
+                        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2.5f)).apply { topMargin = dp(2f) })
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))
+                addView(TextView(c).apply {
+                    text = if (open) "⌄" else "›"
+                    setTextColor(ChromeColors.headingRule)
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
+                    setPadding(dp(10f), 0, dp(4f), 0)
+                })
+            }
+            column.addView(heading)
+            if (open) {
+                val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.ROOT)
+                val versionName = info?.versionName.orEmpty()
+                val started = System.currentTimeMillis() - (android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime())
+                val ran = (System.currentTimeMillis() - started) / 60000
+                val rows = listOfNotNull(
+                    R.string.chrome_about_package to c.packageName,
+                    versionName.takeIf { it.isNotEmpty() }?.let { R.string.chrome_about_version to it },
+                    info?.let { R.string.chrome_about_version_code to androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(it).toString() },
+                    versionName.substringBefore('+').takeIf { it.isNotEmpty() }?.let { R.string.chrome_about_upstream_version to "Urik $it" },
+                    R.string.chrome_about_build to if (c.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) "debug" else "release",
+                    info?.let { R.string.chrome_about_first_installed to stamp.format(java.util.Date(it.firstInstallTime)) },
+                    info?.let { R.string.chrome_about_this_installed to stamp.format(java.util.Date(it.lastUpdateTime)) },
+                    R.string.chrome_about_running_since to stamp.format(java.util.Date(started)) + " (" +
+                        c.getString(R.string.chrome_about_running_for, (ran / 1440).toInt(), ((ran / 60) % 24).toInt(), (ran % 60).toInt()) + ")",
+                    R.string.chrome_about_author to "白い熊",
+                    R.string.chrome_about_based_on to c.getString(R.string.chrome_about_based_on_value),
+                    R.string.chrome_about_licence to "GPL-3.0-or-later"
+                )
+                val table = android.widget.TableLayout(c).apply {
+                    setPadding(dp(48f), dp(4f), dp(16f), dp(6f))
+                    setColumnShrinkable(1, true)
+                }
+                rows.forEach { (label, value) ->
+                    table.addView(android.widget.TableRow(c).apply {
+                        addView(TextView(c).apply {
+                            setText(label)
+                            setTextColor(ChromeColors.note)
+                            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+                            setPadding(0, dp(2f), dp(14f), dp(2f))
+                        })
+                        addView(TextView(c).apply {
+                            text = value
+                            setTextColor(ChromeColors.text)
+                            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
+                            setTextIsSelectable(true)
+                            setPadding(0, dp(2f), 0, dp(2f))
+                        })
+                    })
+                }
+                column.addView(table)
+                val address = c.getString(R.string.chrome_about_repo)
+                column.addView(LinearLayout(c).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(48f), dp(2f), dp(16f), dp(8f))
+                    addView(Pills.iconPill(c, c.getString(R.string.chrome_about_source), ChromeIcons.Icon.EXPORT,
+                        ChromeIcons.color(ChromeIcons.Does.SHARE), opens = true) {
+                        try {
+                            c.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(address))
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                        } catch (_: Throwable) {
+                            KxkbToast.show(c, c.getString(R.string.chrome_about_no_browser))
+                        }
+                    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                    addView(TextView(c).apply {
+                        text = address
+                        setTextColor(ChromeColors.note)
+                        setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+                        setPadding(dp(4f), dp(3f), 0, 0)
+                    })
+                })
+            }
+            frame.addView(column)
+        }
+    }
 
     /**
      * A top-level section: its heading folds and unfolds its rows (› folded, ⌄ open). Folded by default; the
@@ -741,11 +893,15 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
             val open = ChromePageState.isOpen(context, PAGE, key)
             (holder.findViewById(R.id.kxkb_chevron) as? TextView)?.apply {
                 text = if (open) "⌄" else "›"
-                setTextColor(ChromeColors.accent)
+                setTextColor(ChromeColors.headingRule)
             }
-            (holder.findViewById(android.R.id.title) as? TextView)?.setTextColor(ChromeColors.accent)
+            (holder.findViewById(android.R.id.title) as? TextView)?.setTextColor(ChromeColors.heading)
             holder.findViewById(R.id.kxkb_divider)?.setBackgroundColor(ChromeColors.divider)
-            holder.findViewById(R.id.kxkb_underline)?.setBackgroundColor(ChromeColors.accent)
+            holder.findViewById(R.id.kxkb_underline)?.setBackgroundColor(ChromeColors.headingRule)
+            // The same drawable in the same colour as the section's chip (one registry: SECTION_LOOK).
+            val look = lookOf(key)
+            (holder.findViewById(R.id.kxkb_section_icon) as? android.widget.ImageView)
+                ?.setImageDrawable(ChromeIcons.drawable(context, look.first, ChromeColors[look.second], 25f))
             holder.itemView.isClickable = true
             holder.itemView.setOnClickListener { setSectionOpen(this, !ChromePageState.isOpen(context, PAGE, key)) }
         }
@@ -773,7 +929,10 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
             // The row's root view: binding a preference overwrites the root's id, so it cannot be looked up by it.
             val frame = holder.itemView as? ViewGroup ?: return
             frame.removeAllViews()
-            val items = orderedSections().map { SectionIndex.Item(it.key, it.title ?: "") }
+            val items = orderedSections().map {
+                val look = lookOf(it.key)
+                SectionIndex.Item(it.key, it.title ?: "", look.first, ChromeColors[look.second])
+            }
             frame.addView(SectionIndex.build(context, items, object : SectionIndex.Listener {
                 override fun onJump(key: String) {
                     sections.firstOrNull { it.key == key }?.let { jumpToSection(it) }
@@ -799,6 +958,7 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
     private fun applySectionOrder() {
         linkPref?.order = 0
         indexPref?.order = 1
+        aboutPref?.order = 2
         orderedSections().forEachIndexed { i, cat -> cat.order = 10 + i }
         indexPref?.refresh()
     }
@@ -842,7 +1002,6 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
             key.contains("automation") -> ChromeIcons.Icon.EXPORT to ChromeIcons.Does.SHARE
             key == "kb_ui_apply_everywhere" -> ChromeIcons.Icon.COPY to ChromeIcons.Does.SHARE
             key == "kb_ui_geometry" -> ChromeIcons.Icon.DEVICE to ChromeIcons.Does.CONTACT
-            key == "kb_ui_app_locale" -> ChromeIcons.Icon.GLOBE to ChromeIcons.Does.CONTACT
             key == "kb_ui_mode" -> ChromeIcons.Icon.KEYBOARD to ChromeIcons.Does.CONTACT
             key == "kb_ui_key_preview" -> ChromeIcons.Icon.EYE to ChromeIcons.Does.VIEW
             key == "kb_ui_emoji_button" -> ChromeIcons.Icon.STAR to ChromeIcons.Does.VIEW
@@ -860,51 +1019,50 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
         }
     }
 
-    /** The App colours section: one swatch per colour role of the app's own pages, and a reset. */
+    /**
+     * The colour roles, each in the section of its item — Buttons, Dialogs, Switches, … — as a swatch row
+     * with its explanation. A tap opens the picker, whose "Default" button puts the role's default back.
+     */
     private fun buildChromeColorsSection(context: Context, screen: PreferenceScreen) {
-        val cat = section("kb_ui_cat_chrome", resources.getString(R.string.chrome_section_colors))
-        screen.addPreference(cat)
-        cat.addPreference(
-            Preference(context).apply {
-                key = "chrome_colors_note"
-                isPersistent = false
-                isSelectable = false
-                layoutResource = R.layout.preference_item_kxkb
-                summary = resources.getString(R.string.chrome_colors_note)
-            }
-        )
-        ChromeColors.Role.entries.forEach { role ->
-            cat.addPreference(
-                ColorSwatchPreference(context).apply {
-                    key = "chrome_role_${role.key}"
-                    isPersistent = false
-                    title = resources.getString(role.labelRes)
-                    color = ChromeColors[role]
-                    setOnPreferenceClickListener {
-                        ColorPicker.show(requireContext(), ChromeColors[role]) { picked ->
-                            ChromeColors.set(requireContext(), role, picked)
-                            requireActivity().recreate()
-                        }
-                        true
+        COLOUR_AREAS.forEach { (area, titleRes) ->
+            val cat = section(areaKey(area), resources.getString(titleRes))
+            screen.addPreference(cat)
+            if (area == ChromeArea.FOUNDATION) {
+                cat.addPreference(
+                    Preference(context).apply {
+                        key = "chrome_colors_note"
+                        isPersistent = false
+                        isSelectable = false
+                        layoutResource = R.layout.preference_item_kxkb
+                        summary = resources.getString(R.string.chrome_colors_note)
                     }
-                }
-            )
-        }
-        cat.addPreference(
-            KxkbActionPreference(
-                context, main = false, opens = false, icon = ChromeIcons.Icon.RESET,
-                does = ChromeIcons.Does.DELETE, destructive = true
-            ).apply {
-                key = "chrome_colors_reset"
-                title = resources.getString(R.string.chrome_colors_reset)
-                setOnPreferenceClickListener {
-                    ChromeColors.Role.entries.forEach { ChromeColors.set(requireContext(), it, null) }
-                    KxkbToast.show(requireContext(), getString(R.string.chrome_colors_reset_done))
-                    requireActivity().recreate()
-                    true
-                }
+                )
             }
-        )
+            ChromeRole.entries.filter { it.area == area }.forEach { role ->
+                cat.addPreference(
+                    ColorSwatchPreference(context).apply {
+                        key = "chrome_role_${role.key}"
+                        isPersistent = false
+                        title = resources.getString(role.labelRes)
+                        summary = resources.getString(role.noteRes)
+                        color = ChromeColors[role]
+                        setOnPreferenceClickListener {
+                            ColorPicker.show(
+                                requireContext(), ChromeColors[role],
+                                onDefault = {
+                                    ChromeColors.set(requireContext(), role, null)
+                                    requireActivity().recreate()
+                                }
+                            ) { picked ->
+                                ChromeColors.set(requireContext(), role, picked)
+                                requireActivity().recreate()
+                            }
+                            true
+                        }
+                    }
+                )
+            }
+        }
     }
 
     /**
@@ -1083,16 +1241,6 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
                     getString(R.string.keyboard_ui_reset_layout_done, label)
                 }
             KxkbToast.show(requireContext(), msg)
-            true
-        }
-        // App interface language — independent of the phone locale and the keyboard's layout language.
-        localePref.value = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags()
-        localePref.setOnPreferenceChangeListener { _, newValue ->
-            val tag = newValue as String
-            val locales =
-                if (tag.isEmpty()) androidx.core.os.LocaleListCompat.getEmptyLocaleList()
-                else androidx.core.os.LocaleListCompat.forLanguageTags(tag)
-            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(locales)
             true
         }
         modePref.setOnPreferenceChangeListener { _, newValue ->
@@ -1496,3 +1644,53 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
 
 /** The key the kxkb UI page keeps its section order and fold state under. */
 private const val PAGE = "kxkb_ui"
+
+/** The fold key of the "About this app" block, kept with the sections' fold states. */
+private const val ABOUT = "about"
+
+private fun areaKey(area: ChromeArea) = "kb_ui_cat_colours_${area.name.lowercase()}"
+
+/** The colour sections in page order (no two neighbours of one section-icon colour), with their titles. */
+private val COLOUR_AREAS: List<Pair<ChromeArea, Int>> = listOf(
+    ChromeArea.BUTTONS to R.string.chrome_area_buttons,
+    ChromeArea.DIALOGS to R.string.chrome_area_dialogs,
+    ChromeArea.SWITCHES to R.string.chrome_area_switches,
+    ChromeArea.MENUS to R.string.chrome_area_menus,
+    ChromeArea.LISTS to R.string.chrome_area_lists,
+    ChromeArea.TEXT to R.string.chrome_area_text,
+    ChromeArea.BARS to R.string.chrome_area_bars,
+    ChromeArea.FOUNDATION to R.string.chrome_area_foundation,
+    ChromeArea.TOASTS to R.string.chrome_area_toasts,
+    ChromeArea.SECTION_ICONS to R.string.chrome_area_section_icons
+)
+
+/**
+ * The section registry: each section's icon and its colour — one of the seven section-icon roles, by what
+ * kind of thing the section is (base / controls / words / frame / reaches out / warning / a brief flash).
+ * Heading and chip both read it. In the built order no two neighbours share a colour, and rose occurs once.
+ */
+private val SECTION_LOOK: Map<String, Pair<ChromeIcons.Icon, ChromeRole>> = mapOf(
+    "kb_ui_cat_language" to (ChromeIcons.Icon.GLOBE to ChromeRole.SEC_WORDS),
+    "kb_ui_cat_export_import" to (ChromeIcons.Icon.EXPORT to ChromeRole.SEC_REACH),
+    "kb_ui_cat_voice" to (ChromeIcons.Icon.MIC to ChromeRole.SEC_WORDS),
+    "kb_ui_cat_bfu" to (ChromeIcons.Icon.LOCK to ChromeRole.SEC_BASE),
+    "kb_ui_cat_apply_everywhere" to (ChromeIcons.Icon.COPY to ChromeRole.SEC_REACH),
+    "kb_ui_cat_geometry" to (ChromeIcons.Icon.DEVICE to ChromeRole.SEC_FRAME),
+    "kb_ui_cat_keyboard" to (ChromeIcons.Icon.KEYBOARD to ChromeRole.SEC_BASE),
+    "kb_ui_cat_keys" to (ChromeIcons.Icon.KEYCAP to ChromeRole.SEC_CONTROLS),
+    "kb_ui_cat_rows" to (ChromeIcons.Icon.LAYERS to ChromeRole.SEC_FRAME),
+    "kb_ui_cat_compass" to (ChromeIcons.Icon.MOVE to ChromeRole.SEC_CONTROLS),
+    "kb_ui_cat_cluster" to (ChromeIcons.Icon.SPARK to ChromeRole.SEC_WORDS),
+    "kb_ui_library_section" to (ChromeIcons.Icon.BOOK to ChromeRole.SEC_BASE),
+    areaKey(ChromeArea.BUTTONS) to (ChromeIcons.Icon.POINTER to ChromeRole.SEC_CONTROLS),
+    areaKey(ChromeArea.DIALOGS) to (ChromeIcons.Icon.INFO to ChromeRole.SEC_REACH),
+    areaKey(ChromeArea.SWITCHES) to (ChromeIcons.Icon.TOGGLE to ChromeRole.SEC_CONTROLS),
+    areaKey(ChromeArea.MENUS) to (ChromeIcons.Icon.LIST to ChromeRole.SEC_REACH),
+    areaKey(ChromeArea.LISTS) to (ChromeIcons.Icon.CHECK to ChromeRole.SEC_FRAME),
+    areaKey(ChromeArea.TEXT) to (ChromeIcons.Icon.TEXT to ChromeRole.SEC_WORDS),
+    areaKey(ChromeArea.BARS) to (ChromeIcons.Icon.GAUGE to ChromeRole.SEC_FRAME),
+    areaKey(ChromeArea.FOUNDATION) to (ChromeIcons.Icon.PALETTE to ChromeRole.SEC_BASE),
+    areaKey(ChromeArea.TOASTS) to (ChromeIcons.Icon.EYE to ChromeRole.SEC_FLASH),
+    areaKey(ChromeArea.SECTION_ICONS) to (ChromeIcons.Icon.STAR to ChromeRole.SEC_BASE),
+    "kb_ui_cat_maintenance" to (ChromeIcons.Icon.RESET to ChromeRole.SEC_WARNING)
+)

@@ -3,6 +3,7 @@ package com.urik.keyboard.settings.voice
 import com.urik.keyboard.chrome.ChromeIcons
 import com.urik.keyboard.chrome.Pills
 import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeRole
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -385,7 +386,7 @@ class VoiceCaptureFragment : Fragment() {
         setPadding(dp(12), dp(10), dp(12), dp(10))
         background = android.graphics.drawable.GradientDrawable().apply {
             setColor(ChromeColors.background)
-            setStroke(dp(2), ChromeColors.accent)
+            setStroke(dp(2), ChromeColors.frame)
             cornerRadius = dp(10).toFloat()
         }
         val set = recordingDir?.takeIf { it.isNotBlank() }
@@ -627,7 +628,7 @@ class VoiceCaptureFragment : Fragment() {
         addView(if (!row.dropped && entry.isLong) longButtons(row) else buttonRow(row))
         addView(
             View(requireContext()).apply {
-                setBackgroundColor(ChromeColors.withAlpha(ChromeColors.accent, 0.4f))
+                setBackgroundColor(ChromeColors.divider)
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
                     topMargin = dp(8)
                 }
@@ -1173,9 +1174,9 @@ class VoiceCaptureFragment : Fragment() {
         val bar = SeekBar(requireContext()).apply {
             max = duration.toInt().coerceAtLeast(1)
             progress = playFrom[uuid] ?: 0
-            progressTintList = ColorStateList.valueOf(ChromeColors.accent)
-            progressBackgroundTintList = ColorStateList.valueOf(ChromeColors.withAlpha(ChromeColors.accent, 0.4f))
-            thumbTintList = ColorStateList.valueOf(ChromeColors.accent)
+            progressTintList = ColorStateList.valueOf(ChromeColors[ChromeRole.SLIDER_ACTIVE])
+            progressBackgroundTintList = ColorStateList.valueOf(ChromeColors[ChromeRole.SLIDER_REST])
+            thumbTintList = ColorStateList.valueOf(ChromeColors[ChromeRole.SLIDER_ACTIVE])
             setOnSeekBarChangeListener(
                 object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(view: SeekBar, value: Int, fromUser: Boolean) {
@@ -1801,8 +1802,8 @@ class VoiceCaptureFragment : Fragment() {
                 isIndeterminate = false
                 max = total.coerceAtLeast(1)
                 progress = 0
-                progressTintList = ColorStateList.valueOf(ChromeColors.accent)
-                progressBackgroundTintList = ColorStateList.valueOf(ChromeColors.withAlpha(ChromeColors.accent, 0.4f))
+                progressTintList = ColorStateList.valueOf(ChromeColors[ChromeRole.SLIDER_ACTIVE])
+                progressBackgroundTintList = ColorStateList.valueOf(ChromeColors[ChromeRole.SLIDER_REST])
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1939,7 +1940,7 @@ class VoiceCaptureFragment : Fragment() {
     private fun pill(
         label: CharSequence,
         main: Boolean = false,
-        color: Int = ChromeColors.accent,
+        color: Int? = null,
         icon: ChromeIcons.Icon? = null,
         does: ChromeIcons.Does = ChromeIcons.Does.VIEW,
         onClick: () -> Unit

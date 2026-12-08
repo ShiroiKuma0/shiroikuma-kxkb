@@ -1,5 +1,9 @@
 package com.urik.keyboard.chrome
 
+import androidx.appcompat.widget.AppCompatImageView
+import androidx.appcompat.widget.AppCompatImageButton
+import android.widget.TextView
+import android.widget.ImageView
 import android.content.Context
 import android.util.AttributeSet
 import android.view.View
@@ -35,6 +39,7 @@ class KxkbViewInflater : MaterialComponentsViewInflater() {
 
     override fun createTextView(context: Context, attrs: AttributeSet?): AppCompatTextView {
         val t = super.createTextView(context, attrs)
+        if (attrs != null && paintByTag(t, attrs)) return t
         if (ChromeColors.customised) {
             when (t.currentTextColor) {
                 DEFAULT_TEXT -> t.setTextColor(ChromeColors.text)
@@ -44,51 +49,80 @@ class KxkbViewInflater : MaterialComponentsViewInflater() {
         return t
     }
 
-    // The stock controls of the plain settings pages take the accent from the theme; with the roles changed
-    // they are tinted here, so a slider, a text field's line and a tick follow the settable accent too.
+    // The stock controls of the plain settings pages take their colours from the theme; each is given the
+    // roles of its own item here — a slider, a text field, a selection mark — whatever the roles are set to.
     override fun createSeekBar(context: Context, attrs: AttributeSet): AppCompatSeekBar =
         super.createSeekBar(context, attrs).also {
-            if (ChromeColors.customised) {
-                it.progressTintList = ColorStateList.valueOf(ChromeColors.accent)
-                it.thumbTintList = ColorStateList.valueOf(ChromeColors.accent)
-                it.progressBackgroundTintList = ColorStateList.valueOf(ChromeColors.switchOff)
-            }
+            it.progressTintList = ColorStateList.valueOf(ChromeColors[ChromeRole.SLIDER_ACTIVE])
+            it.thumbTintList = ColorStateList.valueOf(ChromeColors[ChromeRole.SLIDER_ACTIVE])
+            it.progressBackgroundTintList = ColorStateList.valueOf(ChromeColors[ChromeRole.SLIDER_REST])
         }
 
     override fun createEditText(context: Context, attrs: AttributeSet): AppCompatEditText =
         super.createEditText(context, attrs).also {
-            if (ChromeColors.customised) {
-                it.setTextColor(ChromeColors.text)
-                it.setHintTextColor(ChromeColors.note)
-                it.backgroundTintList = ColorStateList.valueOf(ChromeColors.accent)
-            }
+            it.setTextColor(ChromeColors[ChromeRole.FIELD_TEXT])
+            it.setHintTextColor(ChromeColors[ChromeRole.FIELD_HINT])
+            it.backgroundTintList = ColorStateList.valueOf(ChromeColors[ChromeRole.FIELD_LINE])
+            it.highlightColor = ChromeColors[ChromeRole.SELECTION]
         }
+
+    /** A selection mark stays a mark (never a switch): chosen and not chosen each have a role. */
+    private fun marks() = ColorStateList(
+        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+        intArrayOf(ChromeColors[ChromeRole.MARK_ON], ChromeColors[ChromeRole.MARK_OFF])
+    )
 
     override fun createCheckBox(context: Context, attrs: AttributeSet): AppCompatCheckBox =
         super.createCheckBox(context, attrs).also {
-            if (ChromeColors.customised) {
-                it.buttonTintList = ColorStateList.valueOf(ChromeColors.accent)
-                it.setTextColor(ChromeColors.text)
-            }
+            it.buttonTintList = marks()
+            it.setTextColor(ChromeColors.text)
         }
 
     override fun createRadioButton(context: Context, attrs: AttributeSet): AppCompatRadioButton =
         super.createRadioButton(context, attrs).also {
-            if (ChromeColors.customised) {
-                it.buttonTintList = ColorStateList.valueOf(ChromeColors.accent)
-                it.setTextColor(ChromeColors.text)
-            }
+            it.buttonTintList = marks()
+            it.setTextColor(ChromeColors.text)
         }
 
     override fun createCheckedTextView(context: Context, attrs: AttributeSet): AppCompatCheckedTextView =
         super.createCheckedTextView(context, attrs).also {
-            if (ChromeColors.customised) {
-                it.checkMarkTintList = ColorStateList.valueOf(ChromeColors.accent)
-                it.setTextColor(ChromeColors.text)
-            }
+            it.checkMarkTintList = marks()
+            it.setTextColor(ChromeColors[ChromeRole.DIALOG_TEXT])
         }
 
+    override fun createImageButton(context: Context, attrs: AttributeSet): AppCompatImageButton =
+        super.createImageButton(context, attrs).also { paintByTag(it, attrs) }
+
+    override fun createImageView(context: Context, attrs: AttributeSet): AppCompatImageView =
+        super.createImageView(context, attrs).also { paintByTag(it, attrs) }
+
+    /**
+     * The fork's own layouts hold no colour: a view names its ROLE in `android:tag` — `ink:<role>` for its
+     * text, `bg:<role>` for its ground, `tint:<role>` for its image — and is painted here, the one place
+     * every inflated view passes through. Returns whether the tag named a role.
+     */
+    private fun paintByTag(view: View, attrs: AttributeSet): Boolean {
+        val tag = attrs.getAttributeValue(ANDROID_NS, "tag") ?: return false
+        val sep = tag.indexOf(':')
+        if (sep <= 0) return false
+        val role = ROLE_BY_KEY[tag.substring(sep + 1)] ?: return false
+        val color = ChromeColors[role]
+        when (tag.substring(0, sep)) {
+            "ink" -> (view as? TextView)?.setTextColor(color) ?: return false
+            "bg" -> view.setBackgroundColor(color)
+            "tint" -> (view as? ImageView)?.imageTintList = ColorStateList.valueOf(color)
+            else -> return false
+        }
+        return true
+    }
+
     override fun createView(context: Context, name: String, attrs: AttributeSet): View? = when (name) {
+        // A bare rule or divider of ours: a plain View whose ground is its role.
+        "View" -> if (attrs.getAttributeValue(ANDROID_NS, "tag")?.startsWith("bg:") == true) {
+            View(context, attrs).also { paintByTag(it, attrs) }
+        } else {
+            null
+        }
         "androidx.appcompat.widget.SwitchCompat",
         "com.google.android.material.switchmaterial.SwitchMaterial" -> KxkbSwitch(context, attrs)
         "com.google.android.material.button.MaterialButton" ->
@@ -101,7 +135,8 @@ class KxkbViewInflater : MaterialComponentsViewInflater() {
 
     private companion object {
         const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
-        const val DEFAULT_TEXT = 0xFFFFFF00.toInt()
-        const val DEFAULT_NOTE = 0xFFC8C800.toInt()
+        val ROLE_BY_KEY: Map<String, ChromeRole> = ChromeRole.entries.associateBy { it.key }
+        val DEFAULT_TEXT: Int get() = ChromeColors.defaultOf(ChromeRole.TEXT)
+        val DEFAULT_NOTE: Int get() = ChromeColors.defaultOf(ChromeRole.NOTE)
     }
 }

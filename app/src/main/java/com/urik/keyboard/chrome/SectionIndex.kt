@@ -12,7 +12,7 @@ import android.view.ViewGroup
  * under the finger, and the sections below take the new order when it is dropped.
  */
 object SectionIndex {
-    data class Item(val key: String, val label: CharSequence)
+    data class Item(val key: String, val label: CharSequence, val icon: ChromeIcons.Icon, val color: Int)
 
     interface Listener {
         fun onJump(key: String)
@@ -23,7 +23,7 @@ object SectionIndex {
         val flow = Flow(context, Pills.dp(context, 6f))
         flow.setPadding(0, Pills.dp(context, 2f), 0, Pills.dp(context, 6f))
         for (item in items) {
-            val chip = Pills.chip(context, item.label)
+            val chip = Pills.chip(context, item.label, item.icon, item.color)
             chip.tag = item.key
             chip.setOnClickListener { listener.onJump(it.tag as String) }
             chip.setOnLongClickListener { v ->

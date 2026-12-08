@@ -24,7 +24,7 @@
         android:layout_width="2dp"
         android:layout_height="match_parent"
         android:layout_marginEnd="10dp"
-        android:background="@color/kxkb_yellow_dim"
+        android:tag="bg:note"
         android:visibility="invisible" />
 
     <LinearLayout
@@ -37,14 +37,14 @@
             android:id="@android:id/title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/kxkb_yellow"
+            android:tag="ink:text"
             android:textSize="16sp" />
 
         <TextView
             android:id="@android:id/summary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/kxkb_yellow_dim"
+            android:tag="ink:note"
             android:textSize="13sp" />
     </LinearLayout>
 

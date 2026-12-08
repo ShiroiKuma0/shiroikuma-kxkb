@@ -24,7 +24,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:textColor="?attr/colorOnSurface" />
+            android:tag="ink:list_primary" />
 
         <TextView
             android:id="@+id/user_dict_secondary"
@@ -33,7 +33,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:tag="ink:list_secondary" />
     </LinearLayout>
 
     <ImageButton
@@ -43,5 +43,5 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/remove_confirm"
         android:src="@drawable/ic_delete"
-        app:tint="?attr/colorOnSurfaceVariant" />
+        android:tag="tint:list_secondary" />
 </LinearLayout>

@@ -1,6 +1,7 @@
 package com.urik.keyboard
 
 import android.app.Application
+import com.urik.keyboard.utils.isUserUnlocked
 import android.database.sqlite.SQLiteDatabaseCorruptException
 import com.urik.keyboard.data.database.DatabaseFiles
 import com.urik.keyboard.data.database.KeyboardDatabase
@@ -46,9 +47,15 @@ class UrikApplication : Application() {
         loadSqlCipher()
         // The colour roles of the app's own pages (device-protected, so readable before first unlock too).
         com.urik.keyboard.chrome.ChromeColors.load(applicationContext)
+        com.urik.keyboard.chrome.ChromePalette.install(this)
         registerActivityLifecycleCallbacks(com.urik.keyboard.chrome.ChromeActivities)
 
         super.onCreate()
+
+        // The app language chosen on the kxkb UI page: EMUI drops the system's per-app locale on a sideload
+        // update, so the stored choice is put back in force. Only once unlocked (the lock-screen keyboard
+        // must not touch anything it does not need).
+        if (isUserUnlocked) com.urik.keyboard.chrome.AppLanguage.reassert(this)
 
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->

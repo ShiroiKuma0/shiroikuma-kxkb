@@ -25,12 +25,12 @@ object ChromeIcons {
     enum class Does { VIEW, CONNECT, MESSAGE, CONTACT, SHARE, BLOCK, DELETE }
 
     fun color(does: Does): Int = when (does) {
-        Does.VIEW -> ChromeColors.accent
-        Does.CONNECT -> ChromeColors[ChromeColors.Role.CONNECT]
-        Does.MESSAGE -> ChromeColors[ChromeColors.Role.MESSAGE]
-        Does.CONTACT -> ChromeColors[ChromeColors.Role.CONTACT]
-        Does.SHARE -> ChromeColors[ChromeColors.Role.SHARE]
-        Does.BLOCK -> ChromeColors[ChromeColors.Role.BLOCK]
+        Does.VIEW -> ChromeColors[ChromeRole.ICON_VIEW]
+        Does.CONNECT -> ChromeColors[ChromeRole.CONNECT]
+        Does.MESSAGE -> ChromeColors[ChromeRole.MESSAGE]
+        Does.CONTACT -> ChromeColors[ChromeRole.CONTACT]
+        Does.SHARE -> ChromeColors[ChromeRole.SHARE]
+        Does.BLOCK -> ChromeColors[ChromeRole.BLOCK]
         Does.DELETE -> ChromeColors.delete
     }
 

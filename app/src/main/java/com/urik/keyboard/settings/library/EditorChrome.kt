@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeRole
 import com.urik.keyboard.chrome.ChromeIcons
 import com.urik.keyboard.chrome.Pills
 import org.json.JSONArray
@@ -28,7 +29,7 @@ import org.json.JSONObject
  */
 internal object EditorChrome {
     /** Apply is blue and Cancel red on the pending-change bar (白い熊, 2026-11-20), from the settable roles. */
-    val BLUE: Int get() = ChromeColors[ChromeColors.Role.APPLY]
+    val BLUE: Int get() = ChromeColors[ChromeRole.APPLY]
     val RED: Int get() = ChromeColors.delete
 
     /** The tag of the value text inside a [valueRow]. */
@@ -138,10 +139,10 @@ internal object EditorChrome {
      * 3 dp frame and bold text, unfilled like every pill.
      */
     fun applyPill(context: Context, text: String, onClick: () -> Unit): LinearLayout =
-        Pills.iconPill(context, text, ChromeIcons.Icon.CHECK, BLUE, main = true, color = BLUE, onClick = onClick)
+        Pills.iconPill(context, text, ChromeIcons.Icon.CHECK, BLUE, main = true, given = BLUE, onClick = onClick)
 
     fun cancelPill(context: Context, text: String, onClick: () -> Unit): LinearLayout =
-        Pills.iconPill(context, text, ChromeIcons.Icon.CLOSE, RED, main = false, color = RED, onClick = onClick)
+        Pills.iconPill(context, text, ChromeIcons.Icon.CLOSE, RED, main = false, given = RED, onClick = onClick)
 
     /** A section heading: bold accent text with a rule beneath it exactly as wide as the words. */
     fun heading(context: Context, text: CharSequence): View = LinearLayout(context).apply {
@@ -151,12 +152,12 @@ internal object EditorChrome {
             orientation = LinearLayout.VERTICAL
             addView(TextView(context).apply {
                 this.text = text
-                setTextColor(ChromeColors.accent)
+                setTextColor(ChromeColors.heading)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
                 setTypeface(null, Typeface.BOLD)
             })
             addView(
-                View(context).apply { setBackgroundColor(ChromeColors.accent) },
+                View(context).apply { setBackgroundColor(ChromeColors.headingRule) },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 2f))
                     .apply { topMargin = dp(context, 1f) }
             )
@@ -175,7 +176,7 @@ internal object EditorChrome {
             setPadding(0, dp(context, 6f), 0, dp(context, 6f))
             isClickable = true
             isFocusable = true
-            background = RippleDrawable(ColorStateList.valueOf(ChromeColors.ripple(ChromeColors.accent)), null, ColorDrawable(Color.WHITE))
+            background = RippleDrawable(ColorStateList.valueOf(ChromeColors.ripple(ChromeColors.buttonFrame)), null, ColorDrawable(Color.WHITE))
             addView(TextView(context).apply {
                 text = label
                 setTextColor(ChromeColors.text)
@@ -190,7 +191,7 @@ internal object EditorChrome {
             })
             addView(TextView(context).apply {
                 text = "▾"
-                setTextColor(ChromeColors.accent)
+                setTextColor(ChromeColors.headingRule)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 setPadding(dp(context, 8f), 0, dp(context, 2f), 0)
             })

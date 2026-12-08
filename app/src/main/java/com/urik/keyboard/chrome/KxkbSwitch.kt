@@ -75,7 +75,7 @@ class KxkbSwitch @JvmOverloads constructor(
         val left = paddingLeft.toFloat()
         val top = (height - trackH) / 2f
         val on = isChecked
-        var color = if (on) ChromeColors.accent else ChromeColors.switchOff
+        var color = if (on) ChromeColors[ChromeRole.SWITCH_ON] else ChromeColors.switchOff
         if (!isEnabled) color = ChromeColors.disabled(color)
         val inset = stroke.strokeWidth / 2f
         rect.set(left + inset, top + inset, left + trackW - inset, top + trackH - inset)
