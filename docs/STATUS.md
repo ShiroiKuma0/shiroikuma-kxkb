@@ -893,3 +893,9 @@ and are painted in `chrome/KxkbViewInflater.kt`; the theme and upstream's layout
 built-in number pad on every layout (`data/BuiltInNumpad.kt`, `settings/library/EditorPages.kt`) and stores a
 copy only when it is changed. Japanese is complete: `values-ja/strings.xml` plus `values-ja/strings_kxkb.xml`.
 Not yet confirmed on the device when this was written. Fork releases: add `+389`.
+
+**0.23.1-beta+390 (2026-12-09) — upstream's posture fix, ported.** Upstream commit `0d3a9ac` (#843) is not in
+any upstream tag yet; it is ported by hand into `service/PostureDetector.kt` (`refresh()`, which our HALL
+listener uses too and which recomputes `foldState`; orientation from the metrics) and
+`UrikInputMethodService.onStartInputView`. When the next upstream beta contains it, the rebase conflicts in
+those two places and our port is kept. Fork releases: add `+390`.
