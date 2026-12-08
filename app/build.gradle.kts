@@ -14,20 +14,17 @@ plugins {
     id("org.jetbrains.kotlinx.kover")
 }
 
-// --- shiroikuma-kxkb fork: signing + versioning (see gradle.properties + build-apk skill) ---
+// --- shiroikuma-kxkb fork: signing + versioning (see gradle.properties) ---
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-val forkVersionName = "${project.property("VERSION_NAME")}+${project.property("BUILD_NUMBER")}"
-val forkVersionCode = project.property("VERSION_CODE").toString().toInt() * 10000 +
-    project.property("BUILD_NUMBER").toString().toInt()
-
-base {
-    archivesName = "shiroikuma-kxkb_${forkVersionName}_arm64-v8a"
-}
+// Fork version: upstream's versionName verbatim + "+NNN" (BUILD_NUMBER, three digits);
+// the version code is the plain FORK_VERSION_CODE. Both are raised by buildApk.
+val forkBuildNumber = project.property("BUILD_NUMBER").toString().toInt()
+val forkVersionCode = project.property("FORK_VERSION_CODE").toString().toInt()
 
 android {
     namespace = project.property("APP_NAMESPACE").toString()
@@ -37,8 +34,11 @@ android {
         applicationId = project.property("APP_ID").toString()
         minSdk = 26
         targetSdk = 36
+        versionCode = 64
+        versionName = "0.23.1-beta"
+        // Fork: our values on top of upstream's literals above (which the rebase brings).
+        versionName = "$versionName+${forkBuildNumber.toString().padStart(3, '0')}"
         versionCode = forkVersionCode
-        versionName = forkVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -209,9 +209,15 @@ kover {
     }
 }
 
-// --- shiroikuma-kxkb fork: build the release APK, copy to ~/tmp, bump BUILD_NUMBER ---
+val forkVersionName = android.defaultConfig.versionName!!
+
+base {
+    archivesName = "shiroikuma-kxkb_${forkVersionName}_arm64-v8a"
+}
+
+// --- shiroikuma-kxkb fork: build the release APK, copy to ~/tmp, raise the counters ---
 tasks.register("buildApk") {
-    description = "Build the release APK, copy it to ~/tmp, and bump BUILD_NUMBER for next time."
+    description = "Build the release APK, copy it to ~/tmp, and raise BUILD_NUMBER and FORK_VERSION_CODE."
     dependsOn("assembleRelease")
     // Capture project state at configuration time so the action is configuration-cache compatible.
     val fvName = forkVersionName
@@ -219,7 +225,7 @@ tasks.register("buildApk") {
     val releaseApkDir = layout.buildDirectory.dir("outputs/apk/release")
     val userHome = providers.systemProperty("user.home")
     val propsFile = rootProject.file("gradle.properties")
-    val currentBuildNumber = project.property("BUILD_NUMBER").toString().toInt()
+    val currentBuildNumber = forkBuildNumber
     doLast {
         val apkName = "shiroikuma-kxkb_${fvName}_arm64-v8a.apk"
         val outputDir = releaseApkDir.get().asFile
@@ -227,20 +233,24 @@ tasks.register("buildApk") {
         targetDir.mkdirs()
         outputDir.listFiles { _, name -> name.endsWith(".apk") }?.firstOrNull()?.let { apk ->
             val targetFile = File(targetDir, apkName)
-            apk.copyTo(targetFile, overwrite = true)
+            // A build never overwrites an older artefact.
+            if (targetFile.exists()) {
+                throw GradleException("${targetFile.absolutePath} exists already — a build never overwrites one.")
+            }
+            apk.copyTo(targetFile, overwrite = false)
             println("[1;36m>>> ${targetFile.absolutePath}[0m")
             println("[1;36m>>> versionCode $fvCode[0m")
         } ?: throw GradleException("No APK found in $outputDir")
 
-        // Auto-increment BUILD_NUMBER for the next build.
+        // Raise both counters for the next build.
         val nextBuildNumber = currentBuildNumber + 1
+        val nextVersionCode = fvCode + 1
         propsFile.writeText(
-            propsFile.readText().replace(
-                "BUILD_NUMBER=$currentBuildNumber",
-                "BUILD_NUMBER=$nextBuildNumber"
-            )
+            propsFile.readText()
+                .replace("BUILD_NUMBER=$currentBuildNumber", "BUILD_NUMBER=$nextBuildNumber")
+                .replace("FORK_VERSION_CODE=$fvCode", "FORK_VERSION_CODE=$nextVersionCode")
         )
-        println("[1;36m>>> BUILD_NUMBER bumped to $nextBuildNumber[0m")
+        println("[1;36m>>> BUILD_NUMBER raised to $nextBuildNumber, FORK_VERSION_CODE to $nextVersionCode[0m")
     }
 }
 
