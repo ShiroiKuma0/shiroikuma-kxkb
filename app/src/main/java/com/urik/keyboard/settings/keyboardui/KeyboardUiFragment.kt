@@ -101,6 +101,10 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
     private lateinit var keyBorderColorPref: ColorSwatchPreference
     private lateinit var capsLockShiftColorPref: ColorSwatchPreference
     private lateinit var keyPreviewPref: SwitchPreferenceCompat
+    private lateinit var charCardPref: SwitchPreferenceCompat
+    private lateinit var charCardBaselinePref: ColorSwatchPreference
+    private lateinit var charCardSizePref: SeekBarPreference
+    private lateinit var charCardCompassPref: SwitchPreferenceCompat
     private lateinit var emojiButtonPref: SwitchPreferenceCompat
     private lateinit var hintTopColorPref: ColorSwatchPreference
     private lateinit var hintTopScalePref: SeekBarPreference
@@ -480,6 +484,26 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
                 summaryOn = resources.getString(R.string.keyboard_ui_key_preview_on)
                 summaryOff = resources.getString(R.string.keyboard_ui_key_preview_off)
             }
+        charCardPref =
+            SwitchPreferenceCompat(context).apply {
+                key = "kb_ui_char_card"
+                isPersistent = false
+                layoutResource = R.layout.preference_item_kxkb_l2
+                title = resources.getString(R.string.keyboard_ui_char_card)
+                summaryOn = resources.getString(R.string.keyboard_ui_char_card_on)
+                summaryOff = resources.getString(R.string.keyboard_ui_char_card_off)
+            }
+        charCardSizePref = seekBar("kb_ui_char_card_size", R.string.keyboard_ui_item_char_card_size, min = 60, max = 150, sub = true)
+        charCardCompassPref =
+            SwitchPreferenceCompat(context).apply {
+                key = "kb_ui_char_card_compass"
+                isPersistent = false
+                layoutResource = R.layout.preference_item_kxkb_l2
+                title = resources.getString(R.string.keyboard_ui_char_card_compass)
+                summaryOn = resources.getString(R.string.keyboard_ui_char_card_compass_on)
+                summaryOff = resources.getString(R.string.keyboard_ui_char_card_compass_off)
+            }
+        charCardBaselinePref = colorPref("kb_ui_char_card_baseline", R.string.keyboard_ui_item_char_card_baseline, sub = true)
         compassFontPref = seekBar("kb_ui_compass_font", R.string.keyboard_ui_item_compass_font, min = 100, max = 400, sub = true)
         stripFontPref = seekBar("kb_ui_strip_font", R.string.keyboard_ui_item_strip_font, min = 100, max = 500, sub = true)
 
@@ -578,6 +602,10 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
         keysCategory.addPreference(keyPreviewPref)
         keysCategory.addPreference(compassFontPref)
         keysCategory.addPreference(stripFontPref)
+        keysCategory.addPreference(charCardPref)
+        keysCategory.addPreference(charCardCompassPref)
+        keysCategory.addPreference(charCardSizePref)
+        keysCategory.addPreference(charCardBaselinePref)
 
         screen.addPreference(rowsCategory)
         rowsCategory.addPreference(subHeader(R.string.keyboard_ui_section_suggestion))
@@ -1004,6 +1032,7 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
             key == "kb_ui_geometry" -> ChromeIcons.Icon.DEVICE to ChromeIcons.Does.CONTACT
             key == "kb_ui_mode" -> ChromeIcons.Icon.KEYBOARD to ChromeIcons.Does.CONTACT
             key == "kb_ui_key_preview" -> ChromeIcons.Icon.EYE to ChromeIcons.Does.VIEW
+            key == "kb_ui_char_card" || key == "kb_ui_char_card_compass" -> ChromeIcons.Icon.INFO to ChromeIcons.Does.VIEW
             key == "kb_ui_emoji_button" -> ChromeIcons.Icon.STAR to ChromeIcons.Does.VIEW
             pref is EditTextPreference -> ChromeIcons.Icon.EDIT to ChromeIcons.Does.MESSAGE
             pref is SeekBarPreference && key.contains("weight") -> ChromeIcons.Icon.TEXT to ChromeIcons.Does.MESSAGE
@@ -1313,6 +1342,24 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
             viewModel.updateKeyPreviewEnabled(newValue as Boolean)
             true
         }
+        charCardPref.setOnPreferenceChangeListener { _, newValue ->
+            viewModel.updateCharInfoCardEnabled(newValue as Boolean)
+            true
+        }
+        charCardSizePref.setOnPreferenceChangeListener { _, newValue ->
+            viewModel.updateCharInfoCardScale(newValue as Int)
+            true
+        }
+        charCardCompassPref.setOnPreferenceChangeListener { _, newValue ->
+            viewModel.updateCharInfoCardOnCompass(newValue as Boolean)
+            true
+        }
+        charCardBaselinePref.setOnPreferenceClickListener {
+            ColorPicker.show(requireContext(), viewModel.charInfoCard.value.second) {
+                viewModel.updateCharInfoCardBaselineColor(it)
+            }
+            true
+        }
         emojiButtonPref.setOnPreferenceChangeListener { _, newValue ->
             viewModel.updateShowEmojiButton(newValue as Boolean)
             true
@@ -1581,6 +1628,19 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
                             val eff = CustomSuggestionDefaults.effective(lang, map)
                             if (pref.text != eff) pref.text = eff
                         }
+                    }
+                }
+                launch {
+                    viewModel.charInfoCard.collect { (enabled, baseline) ->
+                        if (charCardPref.isChecked != enabled) charCardPref.isChecked = enabled
+                        charCardBaselinePref.summary = hex(baseline)
+                        charCardBaselinePref.color = baseline
+                    }
+                }
+                launch {
+                    viewModel.charInfoCardExtras.collect { (percent, onCompass) ->
+                        if (charCardSizePref.value != percent) charCardSizePref.value = percent
+                        if (charCardCompassPref.isChecked != onCompass) charCardCompassPref.isChecked = onCompass
                     }
                 }
                 launch {

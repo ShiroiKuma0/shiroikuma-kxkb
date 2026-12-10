@@ -35,6 +35,9 @@ constructor(
     /**
      * A loaded entry with its diacritic-folded lookup key precomputed. [foldedKey] is what cluster /
      * accent-insensitive matching compares against (e.g. "teď" → "ted"); [value] is the inserted text.
+     * Punctuation inside the key costs no tap — "i.e." is reached by "ie" — so it is folded away too, and
+     * [typedInFull] marks the entries that are offered only once their whole key is typed: a shortcut (what
+     * it stands for says nothing about its prefixes) and an abbreviation ("i" must not offer "i.e.").
      */
     data class Entry(
         val id: Long,
@@ -43,6 +46,7 @@ constructor(
         val matchKey: String,
         val value: String,
         val foldedKey: String,
+        val typedInFull: Boolean,
         val frequency: Int,
         val addedAt: Long,
         val lastUsed: Long
@@ -81,18 +85,44 @@ constructor(
             emptyList()
         }
 
-    private fun UserDictionaryEntry.toEntry(): Entry =
-        Entry(
+    private fun UserDictionaryEntry.toEntry(): Entry {
+        val entryKind = UserDictionaryKind.fromTag(kind) ?: UserDictionaryKind.WORD
+        val accentFolded = normalizer.stripDiacritics(matchKey).lowercase()
+        val folded = foldPunctuation(accentFolded)
+        return Entry(
             id = id,
             languageTag = languageTag,
-            kind = UserDictionaryKind.fromTag(kind) ?: UserDictionaryKind.WORD,
+            kind = entryKind,
             matchKey = matchKey,
             value = value,
-            foldedKey = normalizer.stripDiacritics(matchKey).lowercase(),
+            foldedKey = folded,
+            // "e-mail" and "don't" are words and stay predicted from their first letters; a period or a slash
+            // makes an abbreviation.
+            typedInFull = entryKind == UserDictionaryKind.SHORTCUT || matchKey.any { it == '.' || it == '/' },
             frequency = frequency,
             addedAt = addedAt,
             lastUsed = lastUsed
         )
+    }
+
+    /**
+     * Take the words and shortcuts of [languageTag] that insert [value] out of the dictionary — the bar's
+     * "remove this candidate" on an entry of 白い熊's own. Returns how many went.
+     */
+    suspend fun deleteByValue(languageTag: String, value: String): Int =
+        try {
+            val removed = withContext(ioDispatcher) { dao.deleteByValue(languageTag, value) }
+            if (removed > 0) reload(languageTag)
+            removed
+        } catch (e: Exception) {
+            ErrorLogger.logException(
+                component = "UserDictionaryRepository",
+                severity = ErrorLogger.Severity.HIGH,
+                exception = e,
+                context = mapOf("operation" to "deleteByValue", "language" to languageTag)
+            )
+            0
+        }
 
     /**
      * Add a new entry (or, if an identical one exists, bump its frequency). An explicit add seeds with
@@ -199,8 +229,17 @@ constructor(
             emptyList()
         }
 
-    private companion object {
+    companion object {
         /** Explicitly-added/registered entries seed here — at or above the "≥2 → top candidate" threshold. */
-        const val ADDED_SEED_FREQUENCY = 2
+        private const val ADDED_SEED_FREQUENCY = 2
+
+        /** The punctuation that may stand inside a word or abbreviation and costs no tap of its own. */
+        private const val FOLDED_PUNCTUATION = ".-'\u2019\u2010/"
+
+        /** [text] without the punctuation written inside words; unchanged when nothing else would remain. */
+        fun foldPunctuation(text: String): String {
+            if (text.none { it in FOLDED_PUNCTUATION }) return text
+            return text.filterNot { it in FOLDED_PUNCTUATION }.ifEmpty { text }
+        }
     }
 }

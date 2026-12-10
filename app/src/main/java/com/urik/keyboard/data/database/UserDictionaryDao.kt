@@ -63,6 +63,13 @@ interface UserDictionaryDao {
         lastUsed: Long
     )
 
+    /** Remove the words and shortcuts of [languageTag] that insert [value] — a candidate taken off the bar. */
+    @Query(
+        "DELETE FROM user_dictionary WHERE language_tag = :languageTag AND value = :value " +
+            "AND kind IN ('word', 'shortcut')"
+    )
+    suspend fun deleteByValue(languageTag: String, value: String): Int
+
     @Query("DELETE FROM user_dictionary WHERE id = :id")
     suspend fun deleteById(id: Long): Int
 

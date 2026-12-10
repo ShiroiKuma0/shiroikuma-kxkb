@@ -56,12 +56,17 @@ class FlickPopup(
         height = cellSizePx * 3 + pad * 2
     }
 
+    /** The vertical `showAsDropDown` offset of the last [show] — the character card stacks on it. */
+    var lastYOffset = 0
+        private set
+
     fun show(key: KeyboardKey.FlickKey, anchorView: View) {
         if (!anchorView.isAttachedToWindow) return
         buildGrid(key)
 
         val gap = (4 * density).toInt()
         val verticalOffset = -(anchorView.height + height + gap)
+        lastYOffset = verticalOffset
 
         val anchorLocation = IntArray(2)
         anchorView.getLocationOnScreen(anchorLocation)

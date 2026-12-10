@@ -45,6 +45,9 @@ internal class KeyTouchDispatcher(
     // host (KeyboardLayoutManager) owns the single reusable popup and gates it on the toggle — these are
     // no-ops when the preview is disabled. Reusing the existing press lifecycle avoids a second listener
     // fighting the dispatcher.
+    // A release with the finger pulled up onto the character card: the host holds the card and enters nothing.
+    // Returns true when it took the release.
+    private val tryPinCard: (CharacterVariationPopup?) -> Boolean = { false },
     private val showKeyPreview: (Button) -> Unit = {},
     private val dismissKeyPreview: () -> Unit = {}
 ) {
@@ -149,6 +152,10 @@ internal class KeyTouchDispatcher(
                             elapsed >= getLongPressDuration().durationMs
 
                     if (getPopupSelectionMode() && getVariationPopup()?.isShowing == true) {
+                        if (tryPinCard(getVariationPopup())) {
+                            getCustomMappingLongPressFired().remove(button)
+                            return@OnTouchListener true
+                        }
                         val selectedChar = getVariationPopup()?.getHighlightedCharacter()
                         if (selectedChar != null) {
                             getVariationPopup()?.dismiss()
@@ -245,6 +252,8 @@ internal class KeyTouchDispatcher(
                             pending.handler.removeCallbacks(pending.runnable)
                         }
 
+                        if (tryPinCard(getActivePunctuationPopup())) return@OnTouchListener true
+
                         if (selectedChar != null) {
                             getActivePunctuationPopup()?.dismiss()
                             setActivePunctuationPopup(null)
@@ -320,6 +329,8 @@ internal class KeyTouchDispatcher(
                         getButtonPendingCallbacks().remove(view as Button)?.let { pending ->
                             pending.handler.removeCallbacks(pending.runnable)
                         }
+
+                        if (tryPinCard(getActivePunctuationPopup())) return@OnTouchListener true
 
                         if (selectedChar != null) {
                             getActivePunctuationPopup()?.dismiss()

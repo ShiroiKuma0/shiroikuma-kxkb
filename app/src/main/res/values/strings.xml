@@ -725,6 +725,7 @@
 
     <!-- Edit-word overlay -->
     <string name="edit_word_chip_description">Edit word</string>
+    <string name="edit_word_learned">Remembered: %1$s → %2$s</string>
     <string name="edit_word_commit_description">Commit edited word</string>
     <string name="edit_word_revert_description">Put the recognised word back</string>
     <string name="edit_word_extend_left">Include the previous word</string>
@@ -1265,4 +1266,66 @@
     <string name="chrome_about_no_browser">No browser is installed to open the address.</string>
     <string name="chrome_about_repo" translatable="false">https://github.com/ShiroiKuma0/shiroikuma-kxkb</string>
     <string name="chrome_about_based_on_value" translatable="false">Urik by urikdev</string>
+    <string name="keyboard_ui_char_card">Character card</string>
+    <string name="keyboard_ui_char_card_on">Name and properties of the highlighted character, above the long-press strip</string>
+    <string name="keyboard_ui_char_card_off">No card above the long-press strip</string>
+    <string name="keyboard_ui_item_char_card_baseline">Character card · baseline</string>
+    <string name="unicode_row_width">Width</string>
+    <string name="unicode_row_variant_of">Variant of</string>
+    <string name="unicode_row_variants">Variants</string>
+    <string name="unicode_row_composed_of">Composed of</string>
+    <string name="unicode_row_block">Block</string>
+    <string name="unicode_row_category">Category</string>
+    <string name="unicode_row_script">Script</string>
+    <string name="unicode_row_direction">Direction</string>
+    <string name="unicode_row_since">Since</string>
+    <string name="unicode_since_value">Unicode %1$s</string>
+    <string name="unicode_variant_of">variant of</string>
+    <string name="unicode_its_variants">Its variants</string>
+    <string name="unicode_more_variants">+ %1$d more</string>
+    <string name="unicode_card_hint">Tap: enter · tap a variant: look at it · long-press a text: copy it</string>
+    <string name="unicode_copied">Copied: %1$s</string>
+    <string name="unicode_variants_page">%1$d–%2$d of %3$d</string>
+    <string name="keyboard_ui_item_char_card_size">Character card size (%)</string>
+    <string name="keyboard_ui_char_card_compass">Character card on the compass guide</string>
+    <string name="keyboard_ui_char_card_compass_on">A held compass key shows the card of the highlighted direction</string>
+    <string name="keyboard_ui_char_card_compass_off">The compass guide has no card</string>
+    <string name="space_menu_char_info">Character info</string>
+    <string name="unicode_row_lookalikes">Lookalikes</string>
+    <string name="unicode_row_case">Case</string>
+    <string name="unicode_add_to_key">Add to this key</string>
+    <string name="unicode_lookalikes_pill">Lookalikes (%1$d)</string>
+    <string name="unicode_lookalikes_of">Looks like %1$s</string>
+    <string name="unicode_copy_code_as">Copy the code as</string>
+    <string name="unicode_card_hint_inspect">Tap a variant: look at it · long-press a text: copy it</string>
+    <string name="unicode_added_to_key">Added %1$s to the key’s long-press list</string>
+    <string name="unicode_add_failed">This key’s long-press list is not stored in the layout</string>
+    <string name="unicode_no_character">No character before the cursor</string>
+    <string name="unicode_em">%1$s em</string>
+    <string name="unicode_invisible">invisible</string>
+    <string name="unicode_code_points">%1$d code points</string>
+    <string name="unicode_kanji_on">On</string>
+    <string name="unicode_kanji_kun">Kun</string>
+    <string-array name="unicode_width_classes">
+        <item>Neutral</item><item>Ambiguous</item><item>Halfwidth</item><item>Fullwidth</item><item>Narrow</item><item>Wide</item>
+    </string-array>
+    <string-array name="unicode_categories">
+        <item>Unassigned</item><item>Uppercase letter</item><item>Lowercase letter</item><item>Titlecase letter</item>
+        <item>Modifier letter</item><item>Other letter</item><item>Non-spacing mark</item><item>Enclosing mark</item>
+        <item>Spacing mark</item><item>Decimal digit</item><item>Letter number</item><item>Other number</item>
+        <item>Space</item><item>Line separator</item><item>Paragraph separator</item><item>Control</item>
+        <item>Format</item><item>Private use</item><item>Surrogate</item><item>Dash punctuation</item>
+        <item>Opening punctuation</item><item>Closing punctuation</item><item>Connector punctuation</item>
+        <item>Other punctuation</item><item>Math symbol</item><item>Currency symbol</item><item>Modifier symbol</item>
+        <item>Other symbol</item><item>Opening quotation mark</item><item>Closing quotation mark</item>
+    </string-array>
+    <string-array name="unicode_directions">
+        <item>Left to right</item><item>Right to left</item><item>Number</item><item>Neutral</item><item>Follows its surroundings</item>
+    </string-array>
+    <string-array name="unicode_variant_kinds">
+        <item>None</item><item>Canonical</item><item>Compatibility form</item><item>Circled</item><item>Final form</item>
+        <item>Font variant</item><item>Fraction</item><item>Initial form</item><item>Isolated form</item>
+        <item>Medial form</item><item>Halfwidth</item><item>No-break</item><item>Small</item><item>Squared</item>
+        <item>Subscript</item><item>Superscript</item><item>Vertical</item><item>Fullwidth</item>
+    </string-array>
 </resources>

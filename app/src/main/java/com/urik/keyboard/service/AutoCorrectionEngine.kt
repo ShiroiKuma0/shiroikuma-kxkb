@@ -17,8 +17,11 @@ sealed class AutocorrectDecision {
 class AutoCorrectionEngine
 @Inject
 constructor(private val textInputProcessor: TextInputProcessor) {
+    // An entry of the user dictionary is OFFERED, never forced on Space: a correction 白い熊 made once
+    // ("ie" → "i.e.") must not take the plain word away for good (白い熊, 2026-12-10).
     private fun isSafeForAutocorrect(suggestion: SpellingSuggestion): Boolean =
-        suggestion.word.all { it.isLetter() || it == '\'' || it == '-' }
+        suggestion.source != "userdict" && suggestion.source != "abbreviation" &&
+            suggestion.word.all { it.isLetter() || it == '\'' || it == '-' }
 
     suspend fun decide(
         buffer: String,

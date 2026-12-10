@@ -375,6 +375,7 @@
     <string name="numpad_mode_description">テンキーに切替</string>
     <string name="action_tab">Tabキー</string>
     <string name="edit_word_chip_description">単語を編集</string>
+    <string name="edit_word_learned">記憶しました：%1$s → %2$s</string>
     <string name="edit_word_commit_description">編集した単語を確定</string>
     <string name="edit_word_revert_description">認識された単語に戻す</string>
     <string name="edit_word_extend_left">前の単語を含める</string>
@@ -671,4 +672,66 @@
     <string name="editor_section_actions">このレイアウト</string>
     <string name="editor_delete_row_confirm">%1$d 行目とそのキーを削除しますか？</string>
     <string name="editor_remove_page_confirm">ページ「%1$s」とそのキーを削除しますか？</string>
+    <string name="keyboard_ui_char_card">文字情報カード</string>
+    <string name="keyboard_ui_char_card_on">長押しキー列の上に、選択中の文字の名前と属性を表示</string>
+    <string name="keyboard_ui_char_card_off">長押しキー列の上にカードを表示しない</string>
+    <string name="keyboard_ui_item_char_card_baseline">文字情報カード · 基準線</string>
+    <string name="unicode_row_width">文字幅</string>
+    <string name="unicode_row_variant_of">元の文字</string>
+    <string name="unicode_row_variants">異体</string>
+    <string name="unicode_row_composed_of">構成</string>
+    <string name="unicode_row_block">ブロック</string>
+    <string name="unicode_row_category">種別</string>
+    <string name="unicode_row_script">用字系</string>
+    <string name="unicode_row_direction">書字方向</string>
+    <string name="unicode_row_since">収録</string>
+    <string name="unicode_since_value">Unicode %1$s</string>
+    <string name="unicode_variant_of">元の文字</string>
+    <string name="unicode_its_variants">この文字の異体</string>
+    <string name="unicode_more_variants">ほか %1$d 字</string>
+    <string name="unicode_card_hint">タップで入力 · 異体をタップで表示 · 文字列を長押しでコピー</string>
+    <string name="unicode_copied">コピーしました: %1$s</string>
+    <string name="unicode_variants_page">%3$d 字中 %1$d–%2$d</string>
+    <string name="keyboard_ui_item_char_card_size">文字情報カードの大きさ（%）</string>
+    <string name="keyboard_ui_char_card_compass">コンパスガイドにも文字情報カード</string>
+    <string name="keyboard_ui_char_card_compass_on">コンパスキーを押し続けると、選択中の方向の文字のカードを表示</string>
+    <string name="keyboard_ui_char_card_compass_off">コンパスガイドにはカードを表示しない</string>
+    <string name="space_menu_char_info">文字情報</string>
+    <string name="unicode_row_lookalikes">似た文字</string>
+    <string name="unicode_row_case">大文字・小文字</string>
+    <string name="unicode_add_to_key">このキーに追加</string>
+    <string name="unicode_lookalikes_pill">似た文字（%1$d）</string>
+    <string name="unicode_lookalikes_of">%1$s に似た文字</string>
+    <string name="unicode_copy_code_as">符号の書き方を選んでコピー</string>
+    <string name="unicode_card_hint_inspect">異体をタップで表示 · 文字列を長押しでコピー</string>
+    <string name="unicode_added_to_key">%1$s をキーの長押しキー列に追加しました</string>
+    <string name="unicode_add_failed">このキーの長押しキー列はレイアウトに保存されていません</string>
+    <string name="unicode_no_character">カーソルの前に文字がありません</string>
+    <string name="unicode_em">%1$s em</string>
+    <string name="unicode_invisible">不可視</string>
+    <string name="unicode_code_points">符号位置 %1$d 個</string>
+    <string name="unicode_kanji_on">音</string>
+    <string name="unicode_kanji_kun">訓</string>
+    <string-array name="unicode_width_classes">
+        <item>中立</item><item>曖昧</item><item>半角</item><item>全角</item><item>狭い</item><item>広い</item>
+    </string-array>
+    <string-array name="unicode_categories">
+        <item>未割り当て</item><item>大文字</item><item>小文字</item><item>タイトル文字</item>
+        <item>修飾文字</item><item>その他の文字</item><item>結合文字（幅なし）</item><item>囲み結合文字</item>
+        <item>結合文字（幅あり）</item><item>十進数字</item><item>文字数字</item><item>その他の数字</item>
+        <item>空白</item><item>行区切り</item><item>段落区切り</item><item>制御文字</item>
+        <item>書式文字</item><item>私用文字</item><item>サロゲート</item><item>ダッシュ</item>
+        <item>開き括弧</item><item>閉じ括弧</item><item>連結用句読点</item>
+        <item>その他の句読点</item><item>数学記号</item><item>通貨記号</item><item>修飾記号</item>
+        <item>その他の記号</item><item>開き引用符</item><item>閉じ引用符</item>
+    </string-array>
+    <string-array name="unicode_directions">
+        <item>左から右</item><item>右から左</item><item>数字</item><item>中立</item><item>周囲に従う</item>
+    </string-array>
+    <string-array name="unicode_variant_kinds">
+        <item>なし</item><item>正準</item><item>互換形</item><item>丸囲み</item><item>語末形</item>
+        <item>字形の異体</item><item>分数</item><item>語頭形</item><item>独立形</item>
+        <item>語中形</item><item>半角</item><item>改行禁止</item><item>小字形</item><item>組文字</item>
+        <item>下付き</item><item>上付き</item><item>縦書き用</item><item>全角</item>
+    </string-array>
 </resources>

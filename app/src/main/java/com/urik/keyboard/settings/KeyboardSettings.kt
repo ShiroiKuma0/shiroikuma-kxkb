@@ -109,6 +109,14 @@ data class KeyboardSettings(
     val keyPressHighlightEnabled: Boolean = true,
     /** Magnified key-preview bubble above a pressed character key. Default ON. */
     val keyPreviewEnabled: Boolean = true,
+    /** The character card above a long-press (XK) strip: name and properties of the highlighted character. */
+    val charInfoCardEnabled: Boolean = true,
+    /** Colour (ARGB) of the baseline in the character card's glyph cells. */
+    val charInfoCardBaselineColor: Int = com.urik.keyboard.ui.keyboard.components.CharInfoCardPopup.DEFAULT_BASELINE_COLOR,
+    /** Size of the character card in per cent of its designed size. */
+    val charInfoCardScalePercent: Int = 100,
+    /** The character card above the compass guide too (the 3×3 grid a held compass key raises). */
+    val charInfoCardOnCompass: Boolean = true,
     /** The 😊 emoji button at the right end of the suggestion bar (the picker stays reachable via an emoji key). */
     val showEmojiButton: Boolean = false,
     /**

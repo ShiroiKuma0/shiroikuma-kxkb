@@ -29,6 +29,28 @@ class CharacterVariationPopup(private val context: Context, private val themeMan
     private val characterButtons = mutableListOf<Button>()
     private var highlightedButton: Button? = null
     private var baseCharButton: Button? = null
+
+    /** Told whenever the rolling highlight lands on another glyph (null = on none) — feeds the character card. */
+    var onHighlightChanged: ((String?) -> Unit)? = null
+
+    /** Set by the host while a character card is up: only then does sliding up past the popup mean "hold". */
+    var pinEnabled = false
+
+    /** The finger is above the popup, on the card: a release now holds the card instead of entering. */
+    var pinRequested = false
+        private set
+
+    /** Told when [pinRequested] changes. */
+    var onPinArmed: ((Boolean) -> Unit)? = null
+    private val pinThresholdPx = 24f * context.resources.displayMetrics.density
+
+    /** Told once the popup is gone, however it went. */
+    var onDismissed: (() -> Unit)? = null
+
+    /** Where the character card hangs: the `showAsDropDown` offset of this popup's top edge, or of the anchor's
+     *  top when the popup had to open below it. */
+    var cardYOffset = 0
+        private set
     private val density = context.resources.displayMetrics.density
 
     /** Glyph size in px; the host sets the compass strip's own size (14 × its font scale × density). */
@@ -81,6 +103,10 @@ class CharacterVariationPopup(private val context: Context, private val themeMan
         inputMethodMode = INPUT_METHOD_NOT_NEEDED
 
         setOnDismissListener {
+            onDismissed?.invoke()
+            onDismissed = null
+            onHighlightChanged = null
+            onPinArmed = null
             onVariationSelected = null
             variationContainer.removeAllViews()
             characterButtons.clear()
@@ -245,6 +271,8 @@ class CharacterVariationPopup(private val context: Context, private val themeMan
                 gap
             }
 
+        cardYOffset = if (showAbove) verticalOffset else -anchorHeight
+
         var horizontalOffset = (anchorWidth - width) / 2
 
         val popupLeft = anchorX + horizontalOffset
@@ -295,6 +323,12 @@ class CharacterVariationPopup(private val context: Context, private val themeMan
         if (!isShowing) return null
         val location = IntArray(2)
         variationContainer.getLocationOnScreen(location)
+        val wantsPin = pinEnabled && highlightedButton != null && rawY < location[1] - pinThresholdPx
+        if (wantsPin != pinRequested) {
+            pinRequested = wantsPin
+            onPinArmed?.invoke(wantsPin)
+        }
+        if (wantsPin) return getHighlightedCharacter() // frozen while the finger is on the card
         return findButtonAt(rawX - location[0], rawY - location[1])?.text?.toString()
     }
 
@@ -316,6 +350,7 @@ class CharacterVariationPopup(private val context: Context, private val themeMan
                 button.invalidate()
             }
         }
+        onHighlightChanged?.invoke(highlightedButton?.text?.toString())
     }
 
     fun getHighlightedCharacter(): String? = highlightedButton?.text?.toString()

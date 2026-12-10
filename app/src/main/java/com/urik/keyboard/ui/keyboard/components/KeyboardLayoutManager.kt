@@ -88,6 +88,21 @@ class KeyboardLayoutManager(
     private var hasMultipleImes = false
     private var pressHighlightEnabled = true
     private var keyPreviewEnabled = true
+    private var charCardEnabled = true
+    private var charCardBaselineColor = CharInfoCardPopup.DEFAULT_BASELINE_COLOR
+    private var charCardScale = 1f
+    private var charCardOnCompass = true
+
+    /**
+     * Appends a character to a key's long-press list in the stored layout: (layout id, the key's own
+     * character, its list as it stands, the character to add). Set by the service, which owns the stores.
+     */
+    var onAddToLongPressList: ((String, String, List<String>, String) -> Unit)? = null
+    private var charCard: CharInfoCardPopup? = null
+
+    /** A card held on screen by the swipe-up: its strip is gone, it takes taps, and it closes by itself. */
+    private var pinnedCard: CharInfoCardPopup? = null
+    private val unicodeJa by lazy { com.urik.keyboard.unicode.UnicodeJa(context) }
 
     var effectiveLayout: KeyboardLayout? = null
         private set
@@ -158,8 +173,10 @@ class KeyboardLayoutManager(
                 direction: FlickGestureDetector.FlickDirection
             ) {
                 flickPopup?.updateHighlight(direction)
+                if (flickPopup != null) charCard?.setText(guideCharacter(key, direction))
             }
             override fun onFlickCommit(key: KeyboardKey.FlickKey, direction: FlickGestureDetector.FlickDirection) {
+                if (flickPopup != null) dismissCharCard()
                 flickPopup?.dismiss()
                 flickPopup = null
                 // A tap on a cycle key steps through its entries (a flick in a direction falls through to the
@@ -182,6 +199,7 @@ class KeyboardLayoutManager(
                 onKeyClick(KeyboardKey.Character(char, key.type))
             }
             override fun onFlickCancel() {
+                if (flickPopup != null) dismissCharCard()
                 flickPopup?.dismiss()
                 flickPopup = null
             }
@@ -630,6 +648,7 @@ class KeyboardLayoutManager(
         setSwipePopupActive = { active -> swipeKeyboardView?.setPopupActive(active) },
         getCurrentVariationKeyType = { currentVariationKeyType },
         accessibilityManager = accessibilityManager,
+        tryPinCard = { popup -> pinVariationCard(popup) },
         showKeyPreview = { button -> showKeyPreview(button) },
         dismissKeyPreview = { keyPreviewPopup?.hide() }
     )
@@ -711,6 +730,17 @@ class KeyboardLayoutManager(
         val popup = FlickPopup(context, themeManager, 18f * (adaptiveDimensions?.compassFontScale ?: 2f))
         flickPopup = popup
         popup.show(key, view)
+        if (charCardOnCompass && popup.isShowing) {
+            showCharCard(view, popup.lastYOffset, flickFace(key, lastKeyboardState).center)
+        }
+    }
+
+    /** What the compass guide's highlighted direction would enter — null for a chord, a layer or an action. */
+    private fun guideCharacter(key: KeyboardKey.FlickKey, direction: FlickGestureDetector.FlickDirection): String? {
+        val pos = effectiveFlickPosition(key, direction)
+        if (key.bindings[pos] != null) return null
+        val face = flickFace(key, lastKeyboardState)
+        return flickCharAt(face, pos) ?: face.center
     }
 
     // --- Arrow-key hold repeat ---------------------------------------------------------------------------
@@ -805,6 +835,8 @@ class KeyboardLayoutManager(
             onSelected = characterVariationCallback
         )
         popup.showAboveCompass(view, 0)
+        showCharCard(view, popup.lastYOffset, face.center, face.center, face.longPressExtraKeys)
+        popup.pinEnabled = charCard?.isShowing == true
         flickStripLastChar = face.center
         flickStripActive = true
         popupSelectionMode = true
@@ -820,6 +852,11 @@ class KeyboardLayoutManager(
         val char = extraStripPopup?.moveTo(rawX, rawY)
         if (char != flickStripLastChar) {
             flickStripLastChar = char
+            // The lock and the cancel zone answer with a sentinel that starts with NUL: no character there.
+            // Pulled up into the hold zone, the card keeps its character and shows that a release holds it.
+            val holding = char == ExtraKeyStripPopup.PIN_SENTINEL
+            charCard?.setArmed(holding)
+            if (!holding) charCard?.setText(char?.takeIf { it.isNotEmpty() && it[0] != '\u0000' })
             if (char != null) performContextualHaptic(null)
         }
     }
@@ -833,6 +870,7 @@ class KeyboardLayoutManager(
      *  outside to close). The gesture is over, but the strip stays modal until it's dismissed. */
     private fun lockFlickStrip() {
         flickStripActive = false
+        dismissCharCard() // locked, the strip is tapped, not slid along: there is no highlight to describe
         flickPopup?.dismiss()
         flickPopup = null
         extraStripPopup?.enterLockMode(
@@ -846,6 +884,7 @@ class KeyboardLayoutManager(
     private fun resetFlickStripState() {
         flickStripActive = false
         flickStripLastChar = null
+        dismissCharCard()
         extraStripPopup = null
         popupSelectionMode = false
         swipeKeyboardView?.setPopupActive(false)
@@ -854,6 +893,7 @@ class KeyboardLayoutManager(
     private fun dismissFlickStrip() {
         flickStripActive = false
         flickStripLastChar = null
+        dismissCharCard()
         flickPopup?.dismiss()
         flickPopup = null
         extraStripPopup?.dismiss()
@@ -917,6 +957,7 @@ class KeyboardLayoutManager(
     fun dismissVariationPopup() {
         variationPopup?.dismiss()
         variationPopup = null
+        dismissPinnedCard()
     }
 
     fun updateLongPressDuration(duration: LongPressDuration) {
@@ -994,6 +1035,122 @@ class KeyboardLayoutManager(
     fun updateKeyPreview(enabled: Boolean) {
         keyPreviewEnabled = enabled
         if (!enabled) keyPreviewPopup?.hide()
+    }
+
+    /**
+     * The character card above a long-press strip: on or off, the colour of its baseline, its size in per cent,
+     * and whether the compass guide gets one too.
+     */
+    fun updateCharInfoCard(enabled: Boolean, baselineColor: Int, scalePercent: Int, onCompass: Boolean) {
+        charCardEnabled = enabled
+        charCardBaselineColor = baselineColor
+        charCardScale = scalePercent.coerceIn(50, 200) / 100f
+        charCardOnCompass = onCompass
+        if (enabled) unicodeJa.warmUp() else { dismissCharCard(); dismissPinnedCard() }
+    }
+
+    /**
+     * Raise the card above a strip hanging from [anchor] at [stripYOffset], describing [text]. [keyOwn] and
+     * [keyExtras] name the key and its long-press list when the strip shows exactly that list — a held card
+     * can then add a character to it.
+     */
+    private fun showCharCard(
+        anchor: View, stripYOffset: Int, text: String?, keyOwn: String? = null, keyExtras: List<String>? = null
+    ) {
+        dismissCharCard()
+        dismissPinnedCard()
+        if (!charCardEnabled || text.isNullOrEmpty()) return
+        charCard = newCharCard(keyOwn, keyExtras).apply { showAbove(anchor, stripYOffset, text) }
+    }
+
+    private fun newCharCard(keyOwn: String? = null, keyExtras: List<String>? = null): CharInfoCardPopup =
+        CharInfoCardPopup(context, themeManager, unicodeJa).apply {
+            baselineColor = charCardBaselineColor
+            userScale = charCardScale
+            val layoutId = effectiveLayout?.id.orEmpty()
+            val add = onAddToLongPressList
+            if (keyOwn != null && keyExtras != null && layoutId.isNotEmpty() && add != null) {
+                keyList = listOf(keyOwn) + keyExtras
+                onAddToKey = { addition -> add(layoutId, keyOwn, keyExtras, addition) }
+            }
+        }
+
+    /**
+     * A held card for a character that is already typed — raised above the whole keyboard from [anchor], not
+     * from a strip. A tap on it enters nothing; it is for looking, following variants and copying.
+     */
+    fun inspectCharacter(text: String, anchor: View) {
+        dismissCharCard()
+        dismissPinnedCard()
+        if (text.isEmpty()) return
+        val card = newCharCard()
+        card.showAbove(anchor, -anchor.height, text, held = true)
+        if (!card.isShowing) return
+        pinnedCard = card
+        card.pin(onEnter = null, onClosed = { onPinnedCardClosed(card) })
+    }
+
+    private fun dismissCharCard() {
+        charCard?.let { if (it.isShowing) it.dismiss() }
+        charCard = null
+    }
+
+    private fun dismissPinnedCard() {
+        val card = pinnedCard
+        pinnedCard = null // first: a card closed from here must not take a newly raised strip with it
+        card?.let { if (it.isShowing) it.dismiss() }
+    }
+
+    /**
+     * The held card went by itself — used, closed with its cross, or touched outside. Whatever long-press row
+     * is still up goes with it (白い熊, 2026-12-10): no row stays behind a card that is gone.
+     */
+    private fun onPinnedCardClosed(card: CharInfoCardPopup) {
+        if (pinnedCard !== card) return
+        pinnedCard = null
+        if (extraStripPopup != null || flickStripActive) dismissFlickStrip()
+        variationPopup?.dismiss()
+        variationPopup = null
+        activePunctuationPopup?.dismiss()
+        activePunctuationPopup = null
+        popupSelectionMode = false
+        swipeKeyboardView?.setPopupActive(false)
+    }
+
+    /**
+     * Hold the card that is up: it leaves the strip's life cycle, takes taps (enter, look at a variant, copy)
+     * and stays until it is used, closed, or touched outside. [enter] is what a tap on it commits through.
+     */
+    private fun pinCard(enter: (String) -> Unit): Boolean {
+        val card = charCard?.takeIf { it.isShowing } ?: return false
+        charCard = null
+        pinnedCard = card
+        card.pin(
+            onEnter = { text -> enter(text) },
+            onClosed = { onPinnedCardClosed(card) }
+        )
+        performContextualHaptic(null)
+        return true
+    }
+
+    /** A compass strip released in its hold zone: the strip goes, the card stays. */
+    private fun pinFlickCard() {
+        pinCard(characterVariationCallback)
+        dismissFlickStrip()
+    }
+
+    /** A flat key's popup released with the finger up on the card. True when the card was held. */
+    private fun pinVariationCard(popup: CharacterVariationPopup?): Boolean {
+        if (popup == null || !popup.pinRequested) return false
+        val enter = if (popup === activePunctuationPopup) punctuationVariationCallback else characterVariationCallback
+        popup.onDismissed = null // the card outlives its popup
+        if (!pinCard(enter)) return false
+        popup.dismiss()
+        if (variationPopup === popup) variationPopup = null
+        if (activePunctuationPopup === popup) activePunctuationPopup = null
+        popupSelectionMode = false
+        swipeKeyboardView?.setPopupActive(false)
+        return true
     }
 
     fun updateCustomKeyMappings(mappings: Map<String, List<String>>) {
@@ -2006,6 +2163,7 @@ class KeyboardLayoutManager(
                     performContextualHaptic(key)
                     // The FlickPopup is this key's own (richer) preview — never stack the plain bubble on top.
                     keyPreviewPopup?.hide()
+                    if (flickPopup != null) dismissCharCard()
                     flickPopup?.dismiss()
                     flickPopup = null
                     flickStripActive = false
@@ -2061,6 +2219,7 @@ class KeyboardLayoutManager(
                         when (extraStripPopup?.releaseAction()) {
                             ExtraKeyStripPopup.Release.LOCK -> lockFlickStrip()
                             ExtraKeyStripPopup.Release.CANCEL -> dismissFlickStrip()
+                            ExtraKeyStripPopup.Release.PIN -> pinFlickCard()
                             else -> commitFlickStrip()
                         }
                         flickGestureDetector.cancel()
@@ -2115,6 +2274,7 @@ class KeyboardLayoutManager(
 
     private fun returnActiveButtonsToPool() {
         variationPopup?.dismiss()
+        dismissPinnedCard()
         languagePickerPopup?.dismiss()
         keyPreviewPopup?.hide()
         cancelArrowRepeat() // the held key is going away with its buttons — don't keep firing its action
@@ -2201,6 +2361,7 @@ class KeyboardLayoutManager(
                 SpaceMenuItem(context.getString(R.string.space_menu_mode), false) { onMenuAction("mode") },
                 SpaceMenuItem(context.getString(R.string.space_menu_user_dictionary), false) { onMenuAction("user_dictionary") },
                 SpaceMenuItem(context.getString(R.string.space_menu_learned_words), false) { onMenuAction("learned_words") },
+                SpaceMenuItem(context.getString(R.string.space_menu_char_info), false) { onMenuAction("char_info") },
                 SpaceMenuItem(context.getString(R.string.space_menu_all_settings), false) { onMenuAction("settings") },
                 SpaceMenuItem(context.getString(R.string.space_menu_export_import), false) { onMenuAction("export_import") }
             )
@@ -2616,6 +2777,7 @@ class KeyboardLayoutManager(
                 setCharacterVariations("", punctuationList, punctuationVariationCallback)
                 showAboveAnchor(anchorView)
             }
+        attachCharCard(popup, anchorView, null)
 
         variationPopup = popup
         activePunctuationPopup = popup
@@ -2695,6 +2857,19 @@ class KeyboardLayoutManager(
         return result
     }
 
+    /** A flat key's long-press popup gets the same card as the compass strip, following its highlight. */
+    private fun attachCharCard(popup: CharacterVariationPopup, anchorView: View, key: KeyboardKey.Character?) {
+        if (!popup.isShowing) return
+        showCharCard(
+            anchorView, popup.cardYOffset, popup.getHighlightedCharacter(), key?.value, key?.longPressExtraKeys
+        )
+        val card = charCard ?: return
+        popup.pinEnabled = card.isShowing
+        popup.onPinArmed = { armed -> card.setArmed(armed) }
+        popup.onHighlightChanged = { text -> card.setText(text) }
+        popup.onDismissed = { if (charCard === card) dismissCharCard() }
+    }
+
     private fun showCharacterVariationPopup(key: KeyboardKey.Character, anchorView: View, variations: List<String>) {
         if (!anchorView.isAttachedToWindow || anchorView.windowToken == null) {
             return
@@ -2713,6 +2888,9 @@ class KeyboardLayoutManager(
                 textSizePx = extraStripTextSizePx()
                 setCharacterVariations("", variations, characterVariationCallback)
                 showAboveAnchor(anchorView)
+            }.also {
+                // Only the layout's own list can be added to; the language's default variations are not stored.
+                attachCharCard(it, anchorView, key.takeIf { variations === key.longPressExtraKeys })
             }
 
         popupSelectionMode = true
@@ -3005,6 +3183,7 @@ class KeyboardLayoutManager(
         backspaceController.cleanup()
         variationPopup?.dismiss()
         variationPopup = null
+        dismissPinnedCard()
         languagePickerPopup?.dismiss()
         languagePickerPopup = null
         keyPreviewPopup?.hide()

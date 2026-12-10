@@ -1076,9 +1076,14 @@ open class UrikInputMethodService :
                 setOnEditWordCommitListener { edited ->
                     val coreStart = inputState.composingRegionStart
                     val core = inputState.displayBuffer
+                    // What was typed is what will be typed again: the composing buffer; without one (a word
+                    // picked up at the cursor), the word the overlay was opened on.
+                    val typed = core.ifEmpty { swipeKeyboardView?.editWordCommittedOriginal.orEmpty() }
+                    val learn = swipeKeyboardView?.editWordCommitLearns != false
                     serviceScope.launch {
                         suggestionPipeline.commitEditedWord(edited, ::checkAutoCapitalization)
                         voiceReview.onEditCommitted(coreStart, core, edited)
+                        if (learn) learnCorrection(typed, edited)
                     }
                 }
                 setOnEditWordExtendListener { direction -> voiceReview.extendCorrection(direction) }
@@ -1295,6 +1300,73 @@ open class UrikInputMethodService :
         }
     }
 
+    /**
+     * The character card for text that is already in the field: the first character of the selection, else the
+     * character before the cursor. Held above the keyboard; a tap on it enters nothing.
+     */
+    private fun inspectCharacterAtCursor() {
+        val connection = currentInputConnection
+        val selected = runCatching { connection?.getSelectedText(0)?.toString() }.getOrNull()
+        val before = runCatching { connection?.getTextBeforeCursor(16, 0)?.toString() }.getOrNull()
+        val text = when {
+            !selected.isNullOrEmpty() -> selected.substring(0, selected.offsetByCodePoints(0, 1))
+            !before.isNullOrEmpty() -> before.substring(before.offsetByCodePoints(before.length, -1))
+            else -> null
+        }
+        val anchor = swipeKeyboardView
+        if (text == null || anchor == null) {
+            android.widget.Toast.makeText(this, R.string.unicode_no_character, android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        layoutManager.inspectCharacter(text, anchor)
+    }
+
+    /**
+     * The held character card's "Add to this key": append [addition] to the long-press list of the key whose
+     * own character is [own] and whose list is [list], in the layout [layoutId]. A bundled layout is first
+     * copied into an editable one that shadows it, exactly as the keyboard editor does; then the keyboard
+     * reloads so that the next long-press shows the longer list.
+     */
+    private fun addToLongPressList(layoutId: String, own: String, list: List<String>, addition: String) {
+        serviceScope.launch {
+            val language = languageManager.currentLayoutLanguage.value
+            val savedAs = withContext(Dispatchers.IO) {
+                runCatching {
+                    val context = this@UrikInputMethodService
+                    val raw = com.urik.keyboard.data.CustomLayoutStore.rawJson(context, layoutId) ?: return@runCatching null
+                    if (com.urik.keyboard.data.LongPressListEditor.append(raw, own, list, addition) == 0) {
+                        return@runCatching null
+                    }
+                    val registry = com.urik.keyboard.data.LayoutRegistry.load(context)
+                    val entry = registry.entries.find { it.id == layoutId }
+                        ?: com.urik.keyboard.data.LayoutEntry(
+                            id = layoutId, lang = language, name = layoutId, kind = "", width = ""
+                        )
+                    if (com.urik.keyboard.data.CustomLayoutStore.hasLayout(context, layoutId)) {
+                        com.urik.keyboard.data.CustomLayoutStore.saveLayout(context, entry, raw)
+                        layoutId
+                    } else {
+                        val newId = com.urik.keyboard.data.CustomLayoutStore.freshId(context, layoutId)
+                        com.urik.keyboard.data.CustomLayoutStore.saveLayout(
+                            context, entry.copy(id = newId, derivedFrom = layoutId), raw
+                        )
+                        newId
+                    }
+                }.getOrNull()
+            }
+            val message = if (savedAs != null) {
+                getString(R.string.unicode_added_to_key, addition)
+            } else {
+                getString(R.string.unicode_add_failed)
+            }
+            android.widget.Toast.makeText(this@UrikInputMethodService, message, android.widget.Toast.LENGTH_SHORT).show()
+            if (savedAs != null) {
+                repository.invalidateLayoutCache()
+                switchToLayout(language, savedAs)
+            }
+        }
+    }
+
     /** Space-menu actions column: open a settings page, or the system IME chooser. */
     private fun handleSpaceMenuAction(action: String) {
         if (action == "ime_picker") {
@@ -1306,6 +1378,10 @@ open class UrikInputMethodService :
                 .intentForActiveLayout(this, languageManager.currentLayoutLanguage.value)
             editorIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(editorIntent)
+            return
+        }
+        if (action == "char_info") {
+            inspectCharacterAtCursor()
             return
         }
         if (action == "mode") {
@@ -1846,6 +1922,12 @@ open class UrikInputMethodService :
                         layoutManager.updateNumberHints(newSettings.showNumberHints)
                         layoutManager.updatePressHighlight(newSettings.keyPressHighlightEnabled)
                         layoutManager.updateKeyPreview(newSettings.keyPreviewEnabled)
+                        layoutManager.updateCharInfoCard(
+                            newSettings.charInfoCardEnabled,
+                            newSettings.charInfoCardBaselineColor,
+                            newSettings.charInfoCardScalePercent,
+                            newSettings.charInfoCardOnCompass
+                        )
                         swipeKeyboardView?.setEmojiButtonEnabled(newSettings.showEmojiButton)
 
                         if (layoutChanged) {
@@ -2593,6 +2675,15 @@ open class UrikInputMethodService :
         layoutManager.updateNumberHints(currentSettings.showNumberHints)
         layoutManager.updatePressHighlight(currentSettings.keyPressHighlightEnabled)
         layoutManager.updateKeyPreview(currentSettings.keyPreviewEnabled)
+        layoutManager.updateCharInfoCard(
+            currentSettings.charInfoCardEnabled,
+            currentSettings.charInfoCardBaselineColor,
+            currentSettings.charInfoCardScalePercent,
+            currentSettings.charInfoCardOnCompass
+        )
+        layoutManager.onAddToLongPressList = { layoutId, own, list, addition ->
+            addToLongPressList(layoutId, own, list, addition)
+        }
         swipeKeyboardView?.setEmojiButtonEnabled(currentSettings.showEmojiButton)
 
         if (serviceJob.isCancelled) {
@@ -3114,10 +3205,29 @@ open class UrikInputMethodService :
         }
     }
 
+    /**
+     * The word-edit overlay's ✓ changed [typed] into [edited]: remember it, so that the same taps offer the
+     * correction from now on. Not for Japanese (its own registration) nor where nothing is predicted (GNU).
+     */
+    private suspend fun learnCorrection(typed: String, edited: String) {
+        val language = languageManager.currentLayoutLanguage.value
+        if (inputState.isSuggestionsDisabled || language == "ja" || language == "gnu") return
+        if (!spellCheckManager.learnCorrection(language, typed, edited)) return
+        textInputProcessor.clearCaches()
+        android.widget.Toast.makeText(
+            this, getString(R.string.edit_word_learned, typed.trim(), edited.trim()), android.widget.Toast.LENGTH_SHORT
+        ).show()
+    }
+
     private fun handleSuggestionRemoval(suggestion: String) {
         serviceScope.launch {
             try {
-                textInputProcessor.removeSuggestion(suggestion)
+                // An entry of the user dictionary (a learned correction, a shortcut, an own word) simply goes;
+                // only a word that is not 白い熊's own is struck from prediction.
+                val own = spellCheckManager.forgetUserDictionaryValue(
+                    languageManager.currentLayoutLanguage.value, suggestion
+                )
+                if (own) textInputProcessor.clearCaches() else textInputProcessor.removeSuggestion(suggestion)
 
                 withContext(Dispatchers.Main) {
                     val currentSuggestions = inputState.removeSuggestionFromState(suggestion)

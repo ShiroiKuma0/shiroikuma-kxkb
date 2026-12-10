@@ -946,7 +946,8 @@ constructor(
         if (normalizedWord.isEmpty()) return emptyList()
         return try {
             val entries = repo.matchesFor(languageCode)
-            if (entries.isEmpty()) return emptyList()
+            val starters = com.urik.keyboard.data.AbbreviationDefaults.forLanguage(languageCode)
+            if (entries.isEmpty() && starters.isEmpty()) return emptyList()
             val bufFolded = foldClusterBuffer(normalizedWord)
             if (bufFolded.isEmpty()) return emptyList()
             val bands = clusterBands
@@ -957,12 +958,16 @@ constructor(
             val split = if (bands.isEmpty()) null else apostropheSplit(bufFolded, languageCode)?.takeIf {
                 it.possessive
             }
-            val matchBuffer = split?.head ?: bufFolded
+            // Punctuation inside a word costs no tap: the entry keys come folded, so the buffer is folded too.
+            val matchBuffer = split?.head
+                ?: com.urik.keyboard.data.UserDictionaryRepository.foldPunctuation(bufFolded)
             val result = mutableListOf<SpellingSuggestion>()
             entries
                 .asSequence()
                 .filter { it.kind != com.urik.keyboard.data.database.UserDictionaryKind.JAPANESE }
-                .filter { matchesTypedBuffer(it.foldedKey, matchBuffer, bands, exactLength = split != null) }
+                .filter {
+                    matchesTypedBuffer(it.foldedKey, matchBuffer, bands, exactLength = split != null || it.typedInFull)
+                }
                 .sortedByDescending { it.frequency }
                 .forEach { entry ->
                     val surface = if (split == null) entry.value else apostropheForm(entry.value, split)
@@ -979,6 +984,28 @@ constructor(
                         )
                     )
                 }
+            // The starter abbreviations ("i.e." off "ie"): offered once their letters are typed in full, at a
+            // modest rank — until the first use moves one into the dictionary (see recordUserDictionaryUse).
+            if (split == null) {
+                for (abbreviation in starters) {
+                    val key = com.urik.keyboard.data.UserDictionaryRepository.foldPunctuation(
+                        wordNormalizer.stripDiacritics(abbreviation).lowercase()
+                    )
+                    if (!matchesTypedBuffer(key, matchBuffer, bands, exactLength = true)) continue
+                    val dedupeKey = abbreviation.lowercase()
+                    if (dedupeKey in seenWords || isWordBlacklisted(abbreviation)) continue
+                    seenWords.add(dedupeKey)
+                    result.add(
+                        SpellingSuggestion(
+                            word = abbreviation,
+                            confidence = STARTER_ABBREVIATION_CONFIDENCE,
+                            ranking = 0,
+                            source = "abbreviation",
+                            preserveCase = true
+                        )
+                    )
+                }
+            }
             result
         } catch (e: Exception) {
             ErrorLogger.logException(
@@ -1070,7 +1097,48 @@ constructor(
 
     /** Promote a just-committed word in the user dictionary of [languageTag] (its use count climbs). */
     fun recordUserDictionaryUse(languageTag: String, word: String) {
-        userDictionaryRepository?.recordUse(languageTag, word)
+        val repo = userDictionaryRepository ?: return
+        val starter = word.trim()
+        if (com.urik.keyboard.data.AbbreviationDefaults.contains(languageTag, starter) &&
+            repo.cachedMatchesFor(languageTag).none { it.value == starter }
+        ) {
+            // A starter abbreviation used for the first time becomes an entry of 白い熊's own.
+            adoptScope.launch {
+                repo.add(languageTag, com.urik.keyboard.data.database.UserDictionaryKind.WORD, starter, starter, 1)
+                suggestionCache.invalidateAll()
+            }
+            return
+        }
+        repo.recordUse(languageTag, word)
+    }
+
+    private val adoptScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default
+    )
+
+    /**
+     * 白い熊 corrected [typed] to [corrected] in the word-edit overlay: from now on the same taps offer the
+     * correction (白い熊, 2026-12-10: "ie" → "i.e."). Stored as an ordinary shortcut of [languageTag], to be
+     * seen, edited and deleted on the User dictionary page. False when nothing was stored.
+     */
+    suspend fun learnCorrection(languageTag: String, typed: String, corrected: String): Boolean {
+        val repo = userDictionaryRepository ?: return false
+        val key = typed.trim()
+        val value = corrected.trim()
+        if (key.isEmpty() || value.isEmpty() || key == value) return false
+        if (key.any { it.isWhitespace() } || key.length > MAX_CORRECTION_LENGTH || value.length > MAX_CORRECTION_LENGTH) {
+            return false
+        }
+        val added = repo.add(languageTag, com.urik.keyboard.data.database.UserDictionaryKind.SHORTCUT, key, value)
+        if (added) suggestionCache.invalidateAll()
+        return added
+    }
+
+    /** Take [word] out of the user dictionary of [languageTag]. True when an entry went. */
+    suspend fun forgetUserDictionaryValue(languageTag: String, word: String): Boolean {
+        val removed = (userDictionaryRepository?.deleteByValue(languageTag, word.trim()) ?: 0) > 0
+        if (removed) suggestionCache.invalidateAll()
+        return removed
     }
 
     /**
@@ -2179,6 +2247,8 @@ constructor(
         // User-dictionary ranking (queryUserDictionarySuggestions): freq 1 sits just under an exact dict hit;
         // freq ≥ 2 sits ABOVE the exact-match ceiling so the user's own word is the #1 candidate, ordered by
         // frequency within that top band (base + step·min(freq,cap), capped at 1.0 → never runs away).
+        const val STARTER_ABBREVIATION_CONFIDENCE = 0.90
+        const val MAX_CORRECTION_LENGTH = 64
         const val USER_DICT_TOP_BASE_CONFIDENCE = 0.9995
         const val USER_DICT_FREQ_STEP = 0.00001
         const val USER_DICT_FREQ_CAP = 50

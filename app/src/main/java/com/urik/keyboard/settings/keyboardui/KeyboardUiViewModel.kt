@@ -361,6 +361,57 @@ constructor(private val settingsRepository: SettingsRepository) : ViewModel() {
         }
     }
 
+    // The character card above a long-press strip (global, in Keys → Popups): its switch and baseline colour.
+    val charInfoCard: StateFlow<Pair<Boolean, Int>> =
+        settingsRepository.settings
+            .map { it.charInfoCardEnabled to it.charInfoCardBaselineColor }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = true to com.urik.keyboard.ui.keyboard.components.CharInfoCardPopup.DEFAULT_BASELINE_COLOR
+            )
+
+    val charInfoCardExtras: StateFlow<Pair<Int, Boolean>> =
+        settingsRepository.settings
+            .map { it.charInfoCardScalePercent to it.charInfoCardOnCompass }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = 100 to true
+            )
+
+    fun updateCharInfoCardScale(percent: Int) {
+        viewModelScope.launch {
+            settingsRepository
+                .updateCharInfoCardScale(percent)
+                .onFailure { _events.emit(SettingsEvent.Error.KeyboardUiUpdateFailed) }
+        }
+    }
+
+    fun updateCharInfoCardOnCompass(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository
+                .updateCharInfoCardOnCompass(enabled)
+                .onFailure { _events.emit(SettingsEvent.Error.KeyboardUiUpdateFailed) }
+        }
+    }
+
+    fun updateCharInfoCardEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository
+                .updateCharInfoCardEnabled(enabled)
+                .onFailure { _events.emit(SettingsEvent.Error.KeyboardUiUpdateFailed) }
+        }
+    }
+
+    fun updateCharInfoCardBaselineColor(color: Int) {
+        viewModelScope.launch {
+            settingsRepository
+                .updateCharInfoCardBaselineColor(color)
+                .onFailure { _events.emit(SettingsEvent.Error.KeyboardUiUpdateFailed) }
+        }
+    }
+
     fun updateKeyPreviewEnabled(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepository

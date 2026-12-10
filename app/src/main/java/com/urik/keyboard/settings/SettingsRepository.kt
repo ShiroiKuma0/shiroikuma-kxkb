@@ -141,6 +141,10 @@ constructor(
         val RESET_TO_LETTERS_ON_DISMISS = booleanPreferencesKey("reset_to_letters_on_dismiss")
         val PRESS_HIGHLIGHT_ENABLED = booleanPreferencesKey("press_highlight_enabled")
         val KEY_PREVIEW_ENABLED = booleanPreferencesKey("key_preview_enabled")
+        val CHAR_INFO_CARD_ENABLED = booleanPreferencesKey("char_info_card_enabled")
+        val CHAR_INFO_CARD_BASELINE_COLOR = intPreferencesKey("char_info_card_baseline_color")
+        val CHAR_INFO_CARD_SCALE = intPreferencesKey("char_info_card_scale")
+        val CHAR_INFO_CARD_ON_COMPASS = booleanPreferencesKey("char_info_card_on_compass")
         val CUSTOM_SUGGESTIONS = stringPreferencesKey("custom_suggestions")
         val CUSTOM_SUGGESTIONS_BY_LANG = stringPreferencesKey("custom_suggestions_by_lang")
         val VOICE_USE_ALTERNATE = booleanPreferencesKey("voice_use_alternate")
@@ -318,6 +322,12 @@ constructor(
                     resetToLettersOnDismiss = preferences[PreferenceKeys.RESET_TO_LETTERS_ON_DISMISS] ?: true,
                     keyPressHighlightEnabled = preferences[PreferenceKeys.PRESS_HIGHLIGHT_ENABLED] ?: true,
                     keyPreviewEnabled = preferences[PreferenceKeys.KEY_PREVIEW_ENABLED] ?: true,
+                    charInfoCardEnabled = preferences[PreferenceKeys.CHAR_INFO_CARD_ENABLED] ?: true,
+                    charInfoCardScalePercent = preferences[PreferenceKeys.CHAR_INFO_CARD_SCALE] ?: 100,
+                    charInfoCardOnCompass = preferences[PreferenceKeys.CHAR_INFO_CARD_ON_COMPASS] ?: true,
+                    charInfoCardBaselineColor =
+                        preferences[PreferenceKeys.CHAR_INFO_CARD_BASELINE_COLOR]
+                            ?: com.urik.keyboard.ui.keyboard.components.CharInfoCardPopup.DEFAULT_BASELINE_COLOR,
                     showEmojiButton = preferences[PreferenceKeys.SHOW_EMOJI_BUTTON] ?: false,
                     customSuggestions =
                         preferences[PreferenceKeys.CUSTOM_SUGGESTIONS]?.takeIf { it.isNotBlank() }
@@ -1513,6 +1523,34 @@ constructor(
 
     suspend fun updateKeyPreviewEnabled(enabled: Boolean): Result<Unit> = try {
         dataStore.edit { it[PreferenceKeys.KEY_PREVIEW_ENABLED] = enabled }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun updateCharInfoCardEnabled(enabled: Boolean): Result<Unit> = try {
+        dataStore.edit { it[PreferenceKeys.CHAR_INFO_CARD_ENABLED] = enabled }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun updateCharInfoCardScale(percent: Int): Result<Unit> = try {
+        dataStore.edit { it[PreferenceKeys.CHAR_INFO_CARD_SCALE] = percent }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun updateCharInfoCardOnCompass(enabled: Boolean): Result<Unit> = try {
+        dataStore.edit { it[PreferenceKeys.CHAR_INFO_CARD_ON_COMPASS] = enabled }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun updateCharInfoCardBaselineColor(color: Int): Result<Unit> = try {
+        dataStore.edit { it[PreferenceKeys.CHAR_INFO_CARD_BASELINE_COLOR] = color }
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)

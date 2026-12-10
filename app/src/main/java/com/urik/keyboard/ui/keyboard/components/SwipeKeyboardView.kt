@@ -162,6 +162,13 @@ constructor(
     private var editChipWordProvider: (() -> String?)? = null
     private var onEditWordCommitListener: ((String) -> Unit)? = null
 
+    /** The word the overlay was opened on, and whether its ✓ asked to remember the correction — both as of
+     *  the last commit, read by the commit listener. A long-press on ✓ commits without remembering. */
+    var editWordCommittedOriginal: String? = null
+        private set
+    var editWordCommitLearns: Boolean = true
+        private set
+
     /** The dictation review strip's content; null = no review (the bar behaves as always). */
     private var voiceReview: VoiceReview? = null
     private var onVoiceReviewActionListener: ((VoiceReviewAction) -> Unit)? = null
@@ -1695,7 +1702,9 @@ constructor(
                 setPadding(pad, 0, pad, 0)
                 setOnTouchListener { v, ev ->
                     if (ev.actionMasked == MotionEvent.ACTION_UP) {
-                        moveEditWordCursorTo(ev.x)
+                        // Held on a character: show what it is (the character card), and leave the caret alone.
+                        val held = ev.eventTime - ev.downTime >= android.view.ViewConfiguration.getLongPressTimeout()
+                        if (!held || !inspectEditWordCharacterAt(ev.x)) moveEditWordCursorTo(ev.x)
                         v.performClick()
                     }
                     true
@@ -1729,7 +1738,14 @@ constructor(
             }
 
             addView(
-                overlayButton("✓", R.string.edit_word_commit_description, accent) { editWordCommit() },
+                overlayButton("✓", R.string.edit_word_commit_description, accent) { editWordCommit() }.apply {
+                    setOnLongClickListener {
+                        if (isDestroyed) return@setOnLongClickListener false
+                        keyboardLayoutManager?.triggerHapticFeedback()
+                        editWordCommit(learn = false)
+                        true
+                    }
+                },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT)
             )
         }
@@ -1768,9 +1784,11 @@ constructor(
         renderEditWordText()
     }
 
-    fun editWordCommit() {
+    fun editWordCommit(learn: Boolean = true) {
         if (editWordOverlay == null) return
         val edited = editWordBuffer.toString()
+        editWordCommittedOriginal = editWordOriginal
+        editWordCommitLearns = learn
         hideEditWordOverlay()
         if (edited.isNotEmpty() && !isDestroyed) {
             onEditWordCommitListener?.invoke(edited)
@@ -1846,6 +1864,23 @@ constructor(
         editWordCursor = (if (offset > editWordCursor) offset - 1 else offset)
             .coerceIn(0, editWordBuffer.length)
         renderEditWordText()
+    }
+
+    /** Raise the held character card for the character of the edited word under [x]. False = none there. */
+    private fun inspectEditWordCharacterAt(x: Float): Boolean {
+        val tv = editWordTextView ?: return false
+        val layout = tv.layout ?: return false
+        val manager = keyboardLayoutManager ?: return false
+        if (editWordBuffer.isEmpty()) return false
+        val offset = layout.getOffsetForHorizontal(0, x - tv.totalPaddingLeft + tv.scrollX)
+        // The rendered string contains the caret glyph at [editWordCursor]; offsets past it are shifted by 1.
+        val index = (if (offset > editWordCursor) offset - 1 else offset).coerceIn(0, editWordBuffer.length - 1)
+        val word = editWordBuffer.toString()
+        val start = if (Character.isLowSurrogate(word[index]) && index > 0) index - 1 else index
+        val text = word.substring(start, word.offsetByCodePoints(start, 1))
+        manager.triggerHapticFeedback()
+        manager.inspectCharacter(text, this)
+        return true
     }
 
     private fun isTouchInEditWordOverlay(x: Float, y: Float): Boolean {
