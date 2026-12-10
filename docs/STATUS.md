@@ -899,3 +899,21 @@ any upstream tag yet; it is ported by hand into `service/PostureDetector.kt` (`r
 listener uses too and which recomputes `foldState`; orientation from the metrics) and
 `UrikInputMethodService.onStartInputView`. When the next upstream beta contains it, the rebase conflicts in
 those two places and our port is kept. Fork releases: add `+390`.
+
+**0.23.1-beta+394 (2026-12-10) — the character card, and corrections that are remembered.** The card is
+`ui/keyboard/components/CharInfoCardPopup.kt`, a canvas-drawn popup of its own: not touchable while a row is
+up, touchable once held (hit regions recorded while drawing, pages for the lookalikes and the notations).
+`unicode/UnicodeInfo.kt` reads everything from the platform ICU; `unicode/UnicodeJa.kt` loads the generated
+tables in `assets/unicode/` off the main thread (`tools/unicode_ja/build_names.py` writes them; its sources
+are downloaded, not tracked). Both long-press rows feed it: `ExtraKeyStripPopup` (hold zone above the row,
+`Release.PIN`, `PIN_SENTINEL`) and `CharacterVariationPopup` (`pinRequested`, checked by
+`KeyTouchDispatcher.tryPinCard`); `KeyboardLayoutManager` owns `charCard` and `pinnedCard`.
+`ExtraKeyStripPopup.kt` holds NUL bytes in its sentinel strings — grep treats it as binary.
+`data/LongPressListEditor.kt` appends to a key's `longPressKeys` in the raw layout JSON, finding the key by
+its own character and its exact list. Corrections: the overlay's ✓ calls `SpellCheckManager.learnCorrection`
+(a user-dictionary SHORTCUT keyed by the composing buffer); `UserDictionaryRepository.Entry.foldedKey` has
+punctuation folded away and `typedInFull` closes shortcuts and abbreviations to exact length;
+`data/AbbreviationDefaults.kt` is the starter set, adopted on first use in `recordUserDictionaryUse`;
+`AutoCorrectionEngine` never forces a `userdict` or `abbreviation` candidate. `CharInfoCardRenderTest` writes
+real card pictures to `app/build/char-card/`. +391 was confirmed on the device; the hold gesture (+392), the
+additions of +393 and the corrections of +394 were not yet when this was written. Fork releases: add `+394`.

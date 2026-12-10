@@ -15,7 +15,7 @@ candidate line, and walk capture — sentences spoken outside with the screen of
 Installs **side-by-side** with the official Urik and with any other keyboard (package
 `shiroikuma.kxkb`).
 
-**📥 Latest release: [`0.23.1-beta+390`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
+**📥 Latest release: [`0.23.1-beta+394`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
 
 </div>
 
@@ -191,6 +191,14 @@ that cannot be read is set aside under a dated name rather than wiped, whatever 
 merged back the moment it can be read again, and a backup taken while the real database is not
 available refuses the dictionary parts instead of exporting them empty. (Upstream keyed every
 database with thirty-two zero bytes; this fork re-encrypts it with a real passphrase on first sight.)
+
+---
+
+## 🔎 Know every character — the Unicode card
+Slide along a key’s long-press row and a card tells you exactly what you are about to type: the Unicode
+name and code point, the Japanese name, the character in its cell, its width class, variants, case forms
+and lookalikes. Slide up to hold it — then tap to enter, open a variant, copy the code in six notations,
+or add the character to that key’s row for good. “＠” and “@” are never confused again.
 
 ---
 
