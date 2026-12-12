@@ -917,3 +917,20 @@ punctuation folded away and `typedInFull` closes shortcuts and abbreviations to 
 `AutoCorrectionEngine` never forces a `userdict` or `abbreviation` candidate. `CharInfoCardRenderTest` writes
 real card pictures to `app/build/char-card/`. +391 was confirmed on the device; the hold gesture (+392), the
 additions of +393 and the corrections of +394 were not yet when this was written. Fork releases: add `+394`.
+
+## 1.0.0+000 — our own version numbering, one-shot alt and symbol pages (2026-12-12)
+
+**Version.** 白い熊, 2026-12-12: upstream looks abandoned, so the fork numbers itself. `gradle.properties`
+has a new key `FORK_VERSION_NAME` (`1.0.0`), raised by hand and only when 白い熊 says so; the name is
+`<FORK_VERSION_NAME>+NNN`, the counter restarted at `+000`, and `FORK_VERSION_CODE` went on counting
+(`640395` for this build). `app/build.gradle.kts` reads it as `forkBaseVersionName`; upstream's literals
+stay above the fork lines for the rebase. Tags from here on are `1.0.0+NNN`.
+
+**One-shot pages.** `KeyboardModeUtils.shouldReturnToLettersAfterKey` is true for `NUMBERS`, `SYMBOLS`
+and `SYMBOLS_SECONDARY`, false for `LETTERS` and `NUMPAD`. `UrikInputMethodService.returnToLettersAfterAltKey`
+is called at the points every entered character passes — `onLetterInput`, `onNonLetterInput` (the router
+feeds both for taps, flicks and long-press rows) and the special-token branch of `onKeyClick` — and emits
+`ModeChanged(LETTERS)`. Action keys, flick-bound actions (arrows), cycle (multitap) keys and an arming dead
+key never reach it, so they leave the page up. There is no setting for it. Only `KeyboardModeUtilsTest` was
+run for this build; the behaviour was not yet confirmed on the device when this was written. The R8 mapping
+of the build is kept in `.scratch/mapping-1.0.0+000.txt`. Fork releases: add `1.0.0+000`.

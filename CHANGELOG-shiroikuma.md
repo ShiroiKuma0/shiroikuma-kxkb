@@ -8,6 +8,8 @@ Urik’s `-beta` and the counter was unpadded.)
 
 ## Unreleased
 
+## 1.0.0+000 — 2026-12-12
+
 ### 白い熊 kxkb
 
 - **Our own version numbers, from 1.0.0.** Urik has stood still at `0.23.1-beta`, so the fork no longer
@@ -18,6 +20,10 @@ Urik’s `-beta` and the counter was unpadded.)
   layout, with no press of the back key. Keys that enter nothing (arrows, backspace, shift, a switch
   to another page) leave the page up, and the number pad stays until it is left, since it is there
   for whole numbers and sums.
+
+### Upstream Urik
+
+- Nothing new: the base is still `v0.23.1-beta`.
 
 ## 0.23.1-beta+394 — 2026-12-10
 
