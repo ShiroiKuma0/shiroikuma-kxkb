@@ -605,6 +605,7 @@ open class UrikInputMethodService :
                         // [Paste], a date template — runs the shortcut instead of committing the raw text.
                         if (key is KeyboardKey.Character && SpecialTokens.isSpecial(key.value)) {
                             applySpecialToken(key.value)
+                            returnToLettersAfterAltKey()
                         } else {
                             keyEventRouter.route(key)
                         }
@@ -2841,6 +2842,7 @@ open class UrikInputMethodService :
             NonLetterInputHandler.isClusterTerminatorChar(char.single())
         ) {
             handleNonLetterInput(char)
+            returnToLettersAfterAltKey()
             return
         }
         // Only the first letter of a word decides its casing flags. wasManualShifted is captured in
@@ -2852,11 +2854,24 @@ open class UrikInputMethodService :
             inputState.isCurrentWordManualShifted = wasManualShifted
         }
         handleLetterInput(char)
+        returnToLettersAfterAltKey()
     }
 
     override fun onNonLetterInput(char: String) {
         autofillCoordinator.onKeyInput()
         handleNonLetterInput(char)
+        returnToLettersAfterAltKey()
+    }
+
+    /**
+     * One-shot alt and symbol pages: a key that entered something there brings the letters back. Called
+     * from the points every entered character passes (tap, flick, long-press row, shortcut key); keys
+     * that enter nothing — arrows, backspace, shift, a page switch, an arming dead key — never get here.
+     */
+    private fun returnToLettersAfterAltKey() {
+        if (KeyboardModeUtils.shouldReturnToLettersAfterKey(viewModel.state.value.currentMode)) {
+            viewModel.onEvent(KeyboardEvent.ModeChanged(KeyboardMode.LETTERS))
+        }
     }
 
     override fun onBackspace() = handleBackspace()

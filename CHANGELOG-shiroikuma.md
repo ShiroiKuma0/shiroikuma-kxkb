@@ -1,11 +1,23 @@
 # Changelog
 
 Everything **白い熊 kxkb** adds on top of stock [Urik](https://github.com/urikdev/Urik). The fork’s
-version is `<urik-version>+<NNN>`: Urik’s own version verbatim, and our build counter in three
-digits, which rises with every build and starts again at `+000` on each new upstream Urik version.
-(Up to `0.23.1+384` the name dropped Urik’s `-beta` and the counter was unpadded.)
+version is `<our-version>+<NNN>`: our own version number since `1.0.0`, and our build counter in three
+digits, which rises with every build and starts again at `+000` on each new version of ours.
+(Up to `0.23.1-beta+394` the version was Urik’s own, verbatim; up to `0.23.1+384` the name dropped
+Urik’s `-beta` and the counter was unpadded.)
 
 ## Unreleased
+
+### 白い熊 kxkb
+
+- **Our own version numbers, from 1.0.0.** Urik has stood still at `0.23.1-beta`, so the fork no longer
+  borrows its version: the name is now `1.0.0+NNN`, with the same three-digit build counter, restarted
+  at `+000`. The version code goes on counting where it was, so the build installs over the last one.
+- **Alt and symbol pages are one-shot.** One entered key on an alt or symbol page — a tap, a flick, a
+  character from a long-press row, a shortcut key — and the board is back on its letters, in every
+  layout, with no press of the back key. Keys that enter nothing (arrows, backspace, shift, a switch
+  to another page) leave the page up, and the number pad stays until it is left, since it is there
+  for whole numbers and sums.
 
 ## 0.23.1-beta+394 — 2026-12-10
 

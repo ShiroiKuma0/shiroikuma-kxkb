@@ -21,8 +21,10 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-// Fork version: upstream's versionName verbatim + "+NNN" (BUILD_NUMBER, three digits);
-// the version code is the plain FORK_VERSION_CODE. Both are raised by buildApk.
+// Fork version: our own FORK_VERSION_NAME + "+NNN" (BUILD_NUMBER, three digits); the version
+// code is the plain FORK_VERSION_CODE. buildApk raises the counter and the code; the name is
+// raised by hand.
+val forkBaseVersionName = project.property("FORK_VERSION_NAME").toString()
 val forkBuildNumber = project.property("BUILD_NUMBER").toString().toInt()
 val forkVersionCode = project.property("FORK_VERSION_CODE").toString().toInt()
 
@@ -36,8 +38,8 @@ android {
         targetSdk = 36
         versionCode = 64
         versionName = "0.23.1-beta"
-        // Fork: our values on top of upstream's literals above (which the rebase brings).
-        versionName = "$versionName+${forkBuildNumber.toString().padStart(3, '0')}"
+        // Fork: our own values replace upstream's literals above (which the rebase brings).
+        versionName = "$forkBaseVersionName+${forkBuildNumber.toString().padStart(3, '0')}"
         versionCode = forkVersionCode
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

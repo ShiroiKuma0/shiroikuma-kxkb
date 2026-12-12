@@ -231,7 +231,8 @@ source. The code remains under the **[GNU GPL v3](LICENSE)**.
 
 The fork tracks upstream: `main` follows the latest Urik release tag, and all of our work lives on
 the `custom` branch (rebased onto each new upstream release). The installed version is
-`<urik-version>+<our-build>` (e.g. `0.23.1-beta+385`; up to `0.23.1+384` without the `-beta`).
+`<our-version>+<our-build>` (e.g. `1.0.0+000`): our own numbering since `1.0.0`. Up to
+`0.23.1-beta+394` it was `<urik-version>+<our-build>` (up to `0.23.1+384` without the `-beta`).
 
 ## Building
 

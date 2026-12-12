@@ -276,6 +276,19 @@ class KeyboardModeUtilsTest {
     }
 
     @Test
+    fun `one entered key returns the alt and symbol pages to letters`() {
+        assertTrue(KeyboardModeUtils.shouldReturnToLettersAfterKey(KeyboardMode.NUMBERS))
+        assertTrue(KeyboardModeUtils.shouldReturnToLettersAfterKey(KeyboardMode.SYMBOLS))
+        assertTrue(KeyboardModeUtils.shouldReturnToLettersAfterKey(KeyboardMode.SYMBOLS_SECONDARY))
+    }
+
+    @Test
+    fun `letters and the number pad stay where they are after a key`() {
+        assertFalse(KeyboardModeUtils.shouldReturnToLettersAfterKey(KeyboardMode.LETTERS))
+        assertFalse(KeyboardModeUtils.shouldReturnToLettersAfterKey(KeyboardMode.NUMPAD))
+    }
+
+    @Test
     fun `shouldResetToLettersOnEnter returns true from SYMBOLS in text field`() {
         val editorInfo =
             EditorInfo().apply {

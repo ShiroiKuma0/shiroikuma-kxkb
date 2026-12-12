@@ -50,10 +50,13 @@ tab/editor/git → M5 refinements) is in **`docs/PLAN.md`**.
   `export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME=/home/shiroikuma/android-sdk`.
 - **Build:** `./gradlew buildApk` (release-signed; copies the APK to `~/tmp`, refuses to overwrite one,
   and raises `BUILD_NUMBER` and `FORK_VERSION_CODE`). Fast dev iteration: `./gradlew :app:assembleDebug`.
-- **Version:** upstream's `versionCode`/`versionName` literals stay in `app/build.gradle.kts`; the fork
-  lines right after them append `+NNN` (`BUILD_NUMBER`, three digits) to upstream's name verbatim and
-  set the plain `FORK_VERSION_CODE`. Both keys live in `gradle.properties` and hold the NEXT build's
-  values. The APK is arm64-v8a only (the Whisper engine's native libraries).
+- **Version:** our own numbering since `1.0.0` (白い熊, 2026-12-12 — upstream looks abandoned): the name
+  is `<FORK_VERSION_NAME>+NNN` (`BUILD_NUMBER`, three digits), the code the plain `FORK_VERSION_CODE`.
+  All three keys live in `gradle.properties`; the counter and the code hold the NEXT build's values and
+  are raised by `buildApk`. **`FORK_VERSION_NAME` is raised only when 白い熊 says so** (the counter then
+  restarts at `+000`). Upstream's `versionCode`/`versionName` literals stay in `app/build.gradle.kts`
+  for the rebase, overridden by the fork lines right after them. The APK is arm64-v8a only (the Whisper
+  engine's native libraries).
 - **Commit subjects:** plain descriptive summary, no prefix.
 
 ## Repo layout (upstream Urik)
