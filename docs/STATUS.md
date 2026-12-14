@@ -970,3 +970,20 @@ The cause was reasoned from the code, not measured on the device. Tests run: `Sp
 (one new case) and `AutoCapReportingTest`. The R8 mapping of the build is kept in
 `.scratch/mapping-1.0.1+001.txt`.
 Fork releases: add `1.0.1+001`.
+
+## 1.1.0+000 — the character card opens its character in 白い熊 文字 (2026-12-14)
+
+**“Open in 文字” on the held card.** 白い熊 文字 (`shiroikuma.moji`) published a contract for being opened
+from outside: an explicit intent to `shiroikuma.moji.MainActivity`, action `shiroikuma.moji.action.SHOW`,
+extra `codePoint` (int) for one character or `text` (String) for a sequence, `FLAG_ACTIVITY_NEW_TASK`
+because a keyboard has no activity. `CharInfoCardPopup` adds a fourth pill, `HIT_MOJI`, last in the row of
+a held card (`drawPills`); `openInMoji` sends one code point as `codePoint` and anything longer as `text`,
+dismisses the card when the activity started, and puts a notice in the footer when it did not. The pill is
+drawn only when the package is installed (`mojiInstalled`, asked once per card), which needs the new
+`<package android:name="shiroikuma.moji" />` under `<queries>` in the manifest.
+
+Not confirmed on the device when this was written — neither the pill row with four pills (it narrows its
+text to fit, down to 0.6) nor 文字’s own side. Tests run: `CharInfoCardRenderTest`. The version went to
+`1.1.0` on 白い熊’s word (second-number step). The R8 mapping of the build is kept in
+`.scratch/mapping-1.1.0+000.txt`.
+Fork releases: add `1.1.0+000`.

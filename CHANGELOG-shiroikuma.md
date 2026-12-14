@@ -8,6 +8,8 @@ Urik’s `-beta` and the counter was unpadded.)
 
 ## Unreleased
 
+## 1.1.0+000 — 2026-12-14
+
 ### 白い熊 kxkb
 
 - **The character card opens the character in 白い熊 文字.** A held card has a new pill, “Open in 文字 ›”:
