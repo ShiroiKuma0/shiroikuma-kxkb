@@ -256,6 +256,8 @@ constructor(private val settingsRepository: SettingsRepository) : ViewModel() {
     fun updateSplitFraction(dp: Int) =
         persist(current.copy(splitFraction = dp / KeyboardLookKnobs.MAX_SPLIT_GAP_DP))
 
+    fun updateSplitSolid(on: Boolean) = persist(current.copy(splitSolid = on))
+
     fun updateBottomLift(dp: Int) = persist(current.copy(bottomLiftDp = dp.toFloat()))
 
     fun updateHintScale(pct: Int) = persist(current.copy(hintScale = pct / 100f))
@@ -485,6 +487,7 @@ constructor(private val settingsRepository: SettingsRepository) : ViewModel() {
         keySpacingVPct = ((keySpacingVScale ?: 1f) * 100).toInt(),
         keyboardWidthPct = ((keyboardWidthScale ?: 1f) * 100).toInt(),
         splitFractionPct = ((splitFraction ?: 0f) * KeyboardLookKnobs.MAX_SPLIT_GAP_DP).toInt(),
+        splitSolid = splitSolid ?: false,
         bottomLiftDp = (bottomLiftDp ?: 0f).toInt(),
         hintScalePct = ((hintScale ?: 1f) * 100).toInt(),
         hintColor = hintColor ?: DEFAULT_HINT,
@@ -553,6 +556,7 @@ data class KeyboardUiUiState(
     val keySpacingVPct: Int = 100,
     val keyboardWidthPct: Int = 100,
     val splitFractionPct: Int = 0,
+    val splitSolid: Boolean = false,
     val bottomLiftDp: Int = 0,
     val hintScalePct: Int = 100,
     val hintColor: Int = 0xB4FFFF00.toInt(),

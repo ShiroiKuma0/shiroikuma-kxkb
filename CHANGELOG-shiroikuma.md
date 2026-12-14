@@ -8,6 +8,18 @@ Urik’s `-beta` and the counter was unpadded.)
 
 ## Unreleased
 
+### 白い熊 kxkb
+
+- **A split keyboard with a solid middle.** The gap between the two halves can now be filled with the
+  keyboard’s background, and the app is then laid out above the keyboard instead of running beneath
+  it — for the times when the text being typed has to stay in view. It is switched from the space
+  menu (“Solid middle” / “See-through middle”, shown on a split keyboard only) or by the switch
+  “Solid middle” under “Keyboard” on the 白い熊 kxkb UI page, and it is kept per app, layout, fold
+  state and orientation like the split size itself.
+- **The keyboard follows the app language.** The language chosen under “App language” reached the
+  app’s pages only; the space menu and the keyboard’s own dialogs stayed in the phone’s language.
+  The keyboard now applies the chosen language to itself.
+
 ## 1.0.0+000 — 2026-12-12
 
 ### 白い熊 kxkb

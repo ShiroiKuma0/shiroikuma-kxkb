@@ -268,6 +268,8 @@
     <string name="space_menu_kxkb_ui">白い熊 kxkb UI</string>
     <string name="space_menu_editor">キーボードエディター</string>
     <string name="space_menu_mode">キーボードモード</string>
+    <string name="space_menu_split_solid">中央を塗りつぶす</string>
+    <string name="space_menu_split_see_through">中央を透かす</string>
     <string name="space_menu_languages_action">言語</string>
     <string name="space_menu_user_dictionary">ユーザー辞書</string>
     <string name="space_menu_all_settings">すべての設定</string>
@@ -292,6 +294,9 @@
     <string name="keyboard_ui_item_bottom_row_height">最下段の高さ</string>
     <string name="keyboard_ui_item_width">幅</string>
     <string name="keyboard_ui_item_split">分割の幅</string>
+    <string name="keyboard_ui_split_solid">中央を塗りつぶす</string>
+    <string name="keyboard_ui_split_solid_on">分割キーボードのすき間を塗りつぶし、アプリの画面はキーボードの上に収まります。</string>
+    <string name="keyboard_ui_split_solid_off">分割キーボードのすき間は透けて、アプリの画面がキーボードの下まで広がります。</string>
     <string name="keyboard_ui_item_font">フォント</string>
     <string name="keyboard_ui_item_weight">太さ</string>
     <string name="keyboard_ui_item_size">サイズ</string>

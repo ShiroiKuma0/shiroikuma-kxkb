@@ -364,6 +364,8 @@
     <string name="space_menu_kxkb_ui">白い熊 kxkb UI</string>
     <string name="space_menu_editor">Keyboard editor</string>
     <string name="space_menu_mode">Keyboard mode</string>
+    <string name="space_menu_split_solid">Solid middle</string>
+    <string name="space_menu_split_see_through">See-through middle</string>
     <string name="space_menu_languages_action">Languages</string>
     <string name="space_menu_user_dictionary">User dictionary</string>
     <string name="space_menu_all_settings">All settings</string>
@@ -388,6 +390,9 @@
     <string name="keyboard_ui_item_bottom_row_height">Bottom row height</string>
     <string name="keyboard_ui_item_width">Width</string>
     <string name="keyboard_ui_item_split">Split size</string>
+    <string name="keyboard_ui_split_solid">Solid middle</string>
+    <string name="keyboard_ui_split_solid_on">The gap of the split keyboard is filled, and the app stays above the keyboard.</string>
+    <string name="keyboard_ui_split_solid_off">The gap of the split keyboard is see-through, and the app runs beneath the keyboard.</string>
     <string name="keyboard_ui_item_font">Font</string>
     <string name="keyboard_ui_item_weight">Weight</string>
     <string name="keyboard_ui_item_size">Size</string>

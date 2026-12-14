@@ -1382,10 +1382,10 @@ class KeyboardLayoutManager(
                     ?: themeManager.currentTheme.value.colors.keyboardBackground
                 // When split, the background leaves a see-through vertical strip down the centre (the gap
                 // between the two halves) so the app shows through; the un-split bottom row's opaque keys
-                // cover the strip there. When not split it's a plain fill.
-                background =
-                    if (splitGapPx > 0) SplitBackgroundDrawable(bgColor, splitGapPx) else null
-                if (splitGapPx <= 0) setBackgroundColor(bgColor)
+                // cover the strip there. When not split — or split with a solid middle — it's a plain fill.
+                val seeThroughGap = splitGapPx > 0 && adaptiveDimensions?.splitSolid != true
+                background = if (seeThroughGap) SplitBackgroundDrawable(bgColor, splitGapPx) else null
+                if (!seeThroughGap) setBackgroundColor(bgColor)
 
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 contentDescription = context.getString(R.string.keyboard_description)
@@ -2364,7 +2364,17 @@ class KeyboardLayoutManager(
                 SpaceMenuItem(context.getString(R.string.space_menu_char_info), false) { onMenuAction("char_info") },
                 SpaceMenuItem(context.getString(R.string.space_menu_all_settings), false) { onMenuAction("settings") },
                 SpaceMenuItem(context.getString(R.string.space_menu_export_import), false) { onMenuAction("export_import") }
-            )
+            ) + if (splitGapPx > 0) {
+                // Only on a split keyboard: the item names what a release on it switches TO.
+                val label = if (adaptiveDimensions?.splitSolid == true) {
+                    R.string.space_menu_split_see_through
+                } else {
+                    R.string.space_menu_split_solid
+                }
+                listOf(SpaceMenuItem(context.getString(label), false) { onMenuAction("split_solid") })
+            } else {
+                emptyList()
+            }
         )
         // Middle column: the system IME chooser at the top, then the other active languages.
         val languages = SpaceMenuColumn(

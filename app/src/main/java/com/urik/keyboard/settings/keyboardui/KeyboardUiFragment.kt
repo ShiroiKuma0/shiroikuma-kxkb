@@ -78,6 +78,7 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
     private lateinit var bottomRowHeightPref: SeekBarPreference
     private lateinit var widthPref: SeekBarPreference
     private lateinit var splitPref: SeekBarPreference
+    private lateinit var splitSolidPref: SwitchPreferenceCompat
     private lateinit var liftPref: SeekBarPreference
     private lateinit var spacingHPref: SeekBarPreference
     private lateinit var spacingVPref: SeekBarPreference
@@ -443,6 +444,15 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
         bottomRowHeightPref = seekBar("kb_ui_bottom_row_height", R.string.keyboard_ui_item_bottom_row_height, min = 50, max = 200)
         widthPref = seekBar("kb_ui_width", R.string.keyboard_ui_item_width, min = 50, max = 100)
         splitPref = seekBar("kb_ui_split", R.string.keyboard_ui_item_split, min = 0, max = 800)
+        splitSolidPref =
+            SwitchPreferenceCompat(context).apply {
+                key = "kb_ui_split_solid"
+                isPersistent = false
+                layoutResource = R.layout.preference_item_kxkb_l2
+                title = resources.getString(R.string.keyboard_ui_split_solid)
+                summaryOn = resources.getString(R.string.keyboard_ui_split_solid_on)
+                summaryOff = resources.getString(R.string.keyboard_ui_split_solid_off)
+            }
         liftPref = seekBar("kb_ui_lift", R.string.keyboard_ui_bottom_lift, min = 0, max = 200)
         keyboardBgColorPref = colorPref("kb_ui_col_keyboard_bg", R.string.keyboard_ui_item_background)
         spacingHPref = seekBar("kb_ui_spacing_h", R.string.keyboard_ui_item_h_gap, min = 0, max = 300, sub = true)
@@ -572,6 +582,7 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
         keyboardCategory.addPreference(bottomRowHeightPref)
         keyboardCategory.addPreference(widthPref)
         keyboardCategory.addPreference(splitPref)
+        keyboardCategory.addPreference(splitSolidPref)
         keyboardCategory.addPreference(liftPref)
         keyboardCategory.addPreference(keyboardBgColorPref)
         keyboardCategory.addPreference(subHeader(R.string.keyboard_ui_sub_key_spacing))
@@ -1296,6 +1307,10 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
             viewModel.updateSplitFraction(v as Int)
             true
         }
+        splitSolidPref.setOnPreferenceChangeListener { _, v ->
+            viewModel.updateSplitSolid(v as Boolean)
+            true
+        }
         liftPref.setOnPreferenceChangeListener { _, newValue ->
             viewModel.updateBottomLift(newValue as Int)
             true
@@ -1558,6 +1573,8 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
                         bottomRowHeightPref.value = state.bottomRowHeightPct
                         widthPref.value = state.keyboardWidthPct
                         splitPref.value = state.splitFractionPct
+                        if (splitSolidPref.isChecked != state.splitSolid) splitSolidPref.isChecked = state.splitSolid
+                        splitSolidPref.isEnabled = state.splitFractionPct > 0
                         liftPref.value = state.bottomLiftDp
                         spacingHPref.value = state.keySpacingHPct
                         spacingVPref.value = state.keySpacingVPct

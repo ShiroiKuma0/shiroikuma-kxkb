@@ -2,6 +2,8 @@ package com.urik.keyboard.chrome
 
 import android.app.LocaleManager
 import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
 import androidx.appcompat.app.AppCompatDelegate
@@ -59,6 +61,29 @@ object AppLanguage {
         try {
             val tag = stored(context) ?: return
             if (current(context) != tag) apply(context, tag)
+        } catch (_: Throwable) {
+        }
+    }
+
+    /**
+     * Put the chosen language in force on the KEYBOARD's own resources. The system's per-app language
+     * reaches activities only: an input method's context takes its configuration from the window manager,
+     * which hands it the phone's locale — so the space menu, the dialogs and the toasts of the keyboard
+     * stayed in the phone's language whatever was chosen here. Reads the stored tag (device-protected), so
+     * it is safe before the first unlock; call it at create, on every configuration change (each one
+     * brings the phone's locale back) and when the keyboard is shown.
+     */
+    fun applyToKeyboard(context: Context) {
+        try {
+            val tag = stored(context) ?: return
+            val res = context.resources
+            val wanted =
+                if (tag.isEmpty()) Resources.getSystem().configuration.locales else LocaleList.forLanguageTags(tag)
+            if (wanted.isEmpty || res.configuration.locales == wanted) return
+            val config = Configuration(res.configuration)
+            config.setLocales(wanted)
+            @Suppress("DEPRECATION")
+            res.updateConfiguration(config, res.displayMetrics)
         } catch (_: Throwable) {
         }
     }

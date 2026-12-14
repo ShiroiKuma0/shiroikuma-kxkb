@@ -366,6 +366,7 @@ open class UrikInputMethodService :
 
     override fun onCreate() {
         super.onCreate()
+        com.urik.keyboard.chrome.AppLanguage.applyToKeyboard(this)
         // Before first unlock (Direct Boot), arrange to restart the process the instant the user unlocks, so
         // the IME comes back fully featured (real storage/prediction). Registered first, robustly, so it works
         // even if the init below degrades.
@@ -1006,10 +1007,11 @@ open class UrikInputMethodService :
         }
 
         // SPLIT (and any look that produces a split gap): the docked "floating" recipe — the whole input-view
-        // area is touchable (the opaque keys cover the app; only the centre gap shows through).
+        // area is touchable (the opaque keys cover the app; only the centre gap shows through). With a SOLID
+        // middle nothing shows through, so the default insets stand and the app is laid out above the keyboard.
         val splitGap = keyboardModeManager.currentMode.value.adaptiveDimensions
             ?.let { withLookKnobs(it).splitGapPx } ?: 0
-        if (splitGap > 0) {
+        if (splitGap > 0 && activeLookKnobs.splitSolid != true) {
             val h = root.height
             outInsets.contentTopInsets = h
             outInsets.visibleTopInsets = h
@@ -1387,6 +1389,10 @@ open class UrikInputMethodService :
         }
         if (action == "mode") {
             showModePicker()
+            return
+        }
+        if (action == "split_solid") {
+            toggleSplitSolid()
             return
         }
         val intent = when (action) {
@@ -2410,7 +2416,7 @@ open class UrikInputMethodService :
     private fun applySwipeKeyboardBackground(splitGapPx: Int) {
         val view = swipeKeyboardView ?: return
         val color = activeLookKnobs.keyboardBgColor ?: themeManager.currentTheme.value.colors.keyboardBackground
-        if (splitGapPx > 0) {
+        if (splitGapPx > 0 && activeLookKnobs.splitSolid != true) {
             view.background =
                 com.urik.keyboard.ui.keyboard.components.SplitBackgroundDrawable(color, splitGapPx)
         } else {
@@ -2605,6 +2611,29 @@ open class UrikInputMethodService :
         }
     }
 
+    /**
+     * Space-menu toggle: the split gap solid (the app sits above the keyboard) or see-through (the app runs
+     * beneath it). Stored for this app·layout·geometry like a resize — see [commitResize].
+     */
+    private fun toggleSplitSolid() {
+        val solid = activeLookKnobs.splitSolid != true
+        activeLookKnobs = activeLookKnobs.copy(splitSolid = solid)
+        reapplyLookKnobs()
+        val app = currentInputEditorInfo?.packageName
+        val layoutId = if (::viewModel.isInitialized) viewModel.layout.value?.id.orEmpty() else ""
+        serviceScope.launch {
+            val geometry =
+                postureDetector?.postureInfo?.value?.let { geometryKey(it) } ?: GeometryBucket.FOLDED_PORT.key
+            if (app.isNullOrEmpty()) {
+                val existing = settingsRepository.getGeometryBaselineLook(geometry) ?: KeyboardLookKnobs()
+                settingsRepository.updateGeometryBaselineLook(geometry, existing.copy(splitSolid = solid))
+            } else {
+                val existing = settingsRepository.getSizeOverride(app, layoutId, geometry) ?: KeyboardLookKnobs()
+                settingsRepository.updateSizeOverride(app, layoutId, geometry, existing.copy(splitSolid = solid))
+            }
+        }
+    }
+
     private fun computeFilteredLayout(layout: KeyboardLayout): KeyboardLayout =
         computeFilteredLayout(layout, currentSettings.showNumberRow)
 
@@ -2653,6 +2682,9 @@ open class UrikInputMethodService :
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        // The app language may have been changed on the kxkb UI page while the keyboard was hidden.
+        com.urik.keyboard.chrome.AppLanguage.applyToKeyboard(this)
+
         // The screen may have turned or folded while the keyboard was hidden (upstream Urik #843).
         postureDetector?.refresh()
 
@@ -4137,6 +4169,7 @@ open class UrikInputMethodService :
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        com.urik.keyboard.chrome.AppLanguage.applyToKeyboard(this)
         streamingScoringEngine.cancelActiveGesture()
 
         val currentDensity = resources.displayMetrics.density

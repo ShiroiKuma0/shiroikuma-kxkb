@@ -29,6 +29,8 @@ data class AdaptiveDimensions(
     val cornerRadiusPx: Int? = null,
     val keyBorderWidthPx: Int? = null,
     val boldKeyLabels: Boolean = false,
+    /** The split gap is painted solid and the app sits above the keyboard (see KeyboardLookKnobs.splitSolid). */
+    val splitSolid: Boolean = false,
     val keyFontScale: Float = 1f,
     // Primary-glyph position offsets (px, signed; null = centred). +X = right, +Y = down.
     val primaryOffsetXPx: Int? = null,

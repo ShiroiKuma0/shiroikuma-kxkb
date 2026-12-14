@@ -60,6 +60,12 @@ data class KeyboardLookKnobs(
      * a see-through gap of `splitFraction * MAX_SPLIT_GAP_DP` dp. Odd rows duplicate the middle column.
      */
     val splitFraction: Float? = null,
+    /**
+     * The split gap is painted in the keyboard's background instead of left see-through, and the app is
+     * laid out ABOVE the keyboard instead of beneath it — so the text being typed stays in view. null/false
+     * = see-through. Has no effect without a split gap.
+     */
+    val splitSolid: Boolean? = null,
     /** Lift the keyboard off the bottom edge by this many dp (0 = docked). */
     val bottomLiftDp: Float? = null,
     /** Key-label font family: "" = system, "@monospace", or an imported font file name. See KeyboardFonts. */
@@ -128,6 +134,7 @@ data class KeyboardLookKnobs(
         bottomRowHeightScale = bottomRowHeightScale ?: base.bottomRowHeightScale,
         splitGapPx =
             splitFraction?.let { (it.coerceAtLeast(0f) * MAX_SPLIT_GAP_DP * density).toInt() } ?: base.splitGapPx,
+        splitSolid = splitSolid ?: base.splitSolid,
         keyMarginHorizontalPx =
             keySpacingHScale?.let { (base.keyMarginHorizontalPx * it).toInt().coerceAtLeast(0) }
                 ?: base.keyMarginHorizontalPx,
@@ -201,6 +208,7 @@ data class KeyboardLookKnobs(
         hintWeight = o.hintWeight ?: hintWeight,
         keyboardWidthScale = o.keyboardWidthScale ?: keyboardWidthScale,
         splitFraction = o.splitFraction ?: splitFraction,
+        splitSolid = o.splitSolid ?: splitSolid,
         bottomLiftDp = o.bottomLiftDp ?: bottomLiftDp,
         fontFamily = o.fontFamily ?: fontFamily,
         keyboardBgColor = o.keyboardBgColor ?: keyboardBgColor,
@@ -268,6 +276,7 @@ data class KeyboardLookKnobs(
         hintWeight = hintWeight.takeIf { it != old.hintWeight },
         keyboardWidthScale = keyboardWidthScale.takeIf { it != old.keyboardWidthScale },
         splitFraction = splitFraction.takeIf { it != old.splitFraction },
+        splitSolid = splitSolid.takeIf { it != old.splitSolid },
         bottomLiftDp = bottomLiftDp.takeIf { it != old.bottomLiftDp },
         fontFamily = fontFamily.takeIf { it != old.fontFamily },
         keyboardBgColor = keyboardBgColor.takeIf { it != old.keyboardBgColor },
@@ -359,6 +368,7 @@ data class KeyboardLookKnobs(
         extraStripFontScale = extraStripFontScale,
         keyboardWidthScale = keyboardWidthScale,
         splitFraction = splitFraction,
+        splitSolid = splitSolid,
         bottomLiftDp = bottomLiftDp,
         hintTopScale = hintTopScale,
         hintTopMarginDp = hintTopMarginDp,
@@ -398,6 +408,7 @@ data class KeyboardLookKnobs(
         hintWeight?.let { add("hw=$it") }
         keyboardWidthScale?.let { add("kw=$it") }
         splitFraction?.let { add("spg=$it") }
+        splitSolid?.let { add("sps=${if (it) 1 else 0}") }
         bottomLiftDp?.let { add("bl=$it") }
         fontFamily?.let { add("ff=$it") }
         keyboardBgColor?.let { add("cbg=$it") }
@@ -488,6 +499,7 @@ data class KeyboardLookKnobs(
             var hn: Float? = null
             var kw: Float? = null
             var spf: Float? = null
+            var sps: Boolean? = null
             var bl: Float? = null
             var ff: String? = null
             var cbg: Int? = null
@@ -551,6 +563,7 @@ data class KeyboardLookKnobs(
                     // Legacy split token: a fraction of the old 200 dp max — rescale so the gap keeps its dp size.
                     "spf" -> spf = value.toFloatOrNull()?.times(LEGACY_MAX_SPLIT_GAP_DP / MAX_SPLIT_GAP_DP)
                     "spg" -> spf = value.toFloatOrNull()
+                    "sps" -> sps = value.toIntOrNull()?.let { it != 0 }
                     "bl" -> bl = value.toFloatOrNull()
                     "ff" -> ff = value
                     "cbg" -> cbg = value.toIntOrNull()
@@ -600,7 +613,7 @@ data class KeyboardLookKnobs(
                 keyHeightScale = hs, topRowHeightScale = trh, bottomRowHeightScale = brh,
                 keySpacingHScale = ksh, keySpacingVScale = ksv, hintScale = hn,
                 hintColor = hc, hintFont = hf, hintWeight = hw,
-                keyboardWidthScale = kw, splitFraction = spf, bottomLiftDp = bl, fontFamily = ff,
+                keyboardWidthScale = kw, splitFraction = spf, splitSolid = sps, bottomLiftDp = bl, fontFamily = ff,
                 keyboardBgColor = cbg, keyBgColor = kbg, functionalKeyBgColor = fkbg,
                 keyTextColor = ktx, keyBorderColor = kbr,
                 capsLockShiftColor = clc, labelWeight = lw,
