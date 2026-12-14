@@ -20,6 +20,8 @@
              heard of. 応用管理 drives the data door (§2a); 自由作業盤 runs the 保存復元 batch (§1). -->
         <package android:name="shiroikuma.oyokanri" />
         <package android:name="shiroikuma.jiyusagyoban" />
+        <!-- 白い熊 文字: the character card offers "Open in 文字" only when it is installed. -->
+        <package android:name="shiroikuma.moji" />
     </queries>
 
     <application

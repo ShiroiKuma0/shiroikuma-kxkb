@@ -708,6 +708,8 @@
     <string name="unicode_lookalikes_pill">似た文字（%1$d）</string>
     <string name="unicode_lookalikes_of">%1$s に似た文字</string>
     <string name="unicode_copy_code_as">符号の書き方を選んでコピー</string>
+    <string name="unicode_open_in_moji">文字で開く</string>
+    <string name="unicode_open_in_moji_failed">白い熊 文字を開けませんでした</string>
     <string name="unicode_card_hint_inspect">異体をタップで表示 · 文字列を長押しでコピー</string>
     <string name="unicode_added_to_key">%1$s をキーの長押しキー列に追加しました</string>
     <string name="unicode_add_failed">このキーの長押しキー列はレイアウトに保存されていません</string>

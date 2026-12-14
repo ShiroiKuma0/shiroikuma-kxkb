@@ -1302,6 +1302,8 @@
     <string name="unicode_lookalikes_pill">Lookalikes (%1$d)</string>
     <string name="unicode_lookalikes_of">Looks like %1$s</string>
     <string name="unicode_copy_code_as">Copy the code as</string>
+    <string name="unicode_open_in_moji">Open in 文字</string>
+    <string name="unicode_open_in_moji_failed">白い熊 文字 could not be opened</string>
     <string name="unicode_card_hint_inspect">Tap a variant: look at it · long-press a text: copy it</string>
     <string name="unicode_added_to_key">Added %1$s to the key’s long-press list</string>
     <string name="unicode_add_failed">This key’s long-press list is not stored in the layout</string>

@@ -8,6 +8,12 @@ Urik’s `-beta` and the counter was unpadded.)
 
 ## Unreleased
 
+### 白い熊 kxkb
+
+- **The character card opens the character in 白い熊 文字.** A held card has a new pill, “Open in 文字 ›”:
+  one character opens its page there, a sequence the text inspector. The pill is shown only when
+  白い熊 文字 (`shiroikuma.moji`) is installed.
+
 ## 1.0.1+001 — 2026-12-14
 
 ### 白い熊 kxkb

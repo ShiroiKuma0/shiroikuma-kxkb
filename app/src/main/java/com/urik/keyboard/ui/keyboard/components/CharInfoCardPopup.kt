@@ -3,6 +3,7 @@ package com.urik.keyboard.ui.keyboard.components
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
@@ -39,7 +40,8 @@ import java.util.Locale
  * **Held** ([pin] — the finger was pulled up before the release, so nothing was entered) the card stays on
  * screen and takes touches: a tap on it enters its character; a tap on a variant shows that variant's card,
  * with a back arrow to return, and a tap there enters the variant; a tap on the code point copies it; a long
- * press on any text — or on the glyph — copies that text; ✕ or a touch outside closes it.
+ * press on any text — or on the glyph — copies that text; ✕ or a touch outside closes it. With 白い熊 文字
+ * installed, a pill opens the character there ([openInMoji]).
  */
 class CharInfoCardPopup(private val context: Context, themeManager: ThemeManager, private val japanese: UnicodeJa) :
     PopupWindow() {
@@ -179,6 +181,30 @@ class CharInfoCardPopup(private val context: Context, themeManager: ThemeManager
         add(text)
     }
 
+    /** Whether 白い熊 文字 is installed (the manifest names it under `<queries>`); asked once per card. */
+    private val mojiInstalled: Boolean by lazy {
+        runCatching { context.packageManager.getPackageInfo(MOJI_PACKAGE, 0) }.isSuccess
+    }
+
+    /**
+     * Open the shown text in 白い熊 文字: one code point opens its page there, a sequence the text inspector.
+     * The card closes first — the app comes up over the keyboard. A keyboard has no activity, hence the new task.
+     */
+    private fun openInMoji() {
+        val text = shownText?.takeIf { it.isNotEmpty() } ?: return
+        val intent = Intent(MOJI_ACTION_SHOW)
+            .setClassName(MOJI_PACKAGE, MOJI_ACTIVITY)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (text.codePointCount(0, text.length) == 1) {
+            intent.putExtra(MOJI_EXTRA_CODE_POINT, text.codePointAt(0))
+        } else {
+            intent.putExtra(MOJI_EXTRA_TEXT, text)
+        }
+        runCatching { context.startActivity(intent) }
+            .onSuccess { dismiss() }
+            .onFailure { card.notice(context.getString(R.string.unicode_open_in_moji_failed)) }
+    }
+
     private fun copy(value: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         runCatching { clipboard.setPrimaryClip(ClipData.newPlainText("kxkb", value)) }
@@ -284,6 +310,7 @@ class CharInfoCardPopup(private val context: Context, themeManager: ThemeManager
                         HIT_NOTATIONS -> { page = PAGE_NOTATIONS; invalidate() }
                         HIT_COPY -> { copy(hit.value); page = PAGE_CARD; invalidate() }
                         HIT_ADD -> addToKey()
+                        HIT_MOJI -> openInMoji()
                         HIT_NONE -> Unit
                         else -> if (page == PAGE_CARD) enter()
                     }
@@ -698,7 +725,7 @@ class CharInfoCardPopup(private val context: Context, themeManager: ThemeManager
             canvas: Canvas, left: Float, right: Float, top: Float, m: Model, single: UnicodeInfo.CodePoint?,
             lookalikes: List<Int>, ink: Int
         ) {
-            val pills = ArrayList<Pair<Int, String>>(3)
+            val pills = ArrayList<Pair<Int, String>>(4)
             val list = keyList
             if (onAddToKey != null && list != null && m.text !in list) {
                 pills += HIT_ADD to "＋ " + context.getString(R.string.unicode_add_to_key)
@@ -707,6 +734,7 @@ class CharInfoCardPopup(private val context: Context, themeManager: ThemeManager
                 pills += HIT_GALLERY to context.getString(R.string.unicode_lookalikes_pill, lookalikes.size) + " ›"
             }
             if (single != null) pills += HIT_NOTATIONS to context.getString(R.string.unicode_copy_code_as) + " ›"
+            if (mojiInstalled) pills += HIT_MOJI to context.getString(R.string.unicode_open_in_moji) + " ›"
             if (pills.isEmpty()) return
             text.typeface = Typeface.DEFAULT
             text.textSize = bodySize * 0.95f * k
@@ -920,5 +948,13 @@ class CharInfoCardPopup(private val context: Context, themeManager: ThemeManager
         private const val HIT_NOTATIONS = 9
         private const val HIT_ADD = 10
         private const val HIT_NONE = 11
+        private const val HIT_MOJI = 12
+
+        // 白い熊 文字 (shiroikuma.moji): its contract for opening a character from outside.
+        private const val MOJI_PACKAGE = "shiroikuma.moji"
+        private const val MOJI_ACTIVITY = "shiroikuma.moji.MainActivity"
+        private const val MOJI_ACTION_SHOW = "shiroikuma.moji.action.SHOW"
+        private const val MOJI_EXTRA_CODE_POINT = "codePoint"
+        private const val MOJI_EXTRA_TEXT = "text"
     }
 }
