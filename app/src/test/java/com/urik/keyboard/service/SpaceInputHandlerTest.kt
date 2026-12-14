@@ -501,4 +501,19 @@ class SpaceInputHandlerTest {
         verify(mockOutputBridge).commitText(". ", 1)
         assertEquals(listOf(". "), autoCapArgs)
     }
+
+    @Test
+    fun `space after a list number reports the number and the space to the auto-cap rule`() = testScope.runTest {
+        // "1.2." takes no trailing space of its own (the period may be a decimal point), so the space is
+        // pressed by hand. A buffering editor (every Compose text field) answers a read-back inside the
+        // batch edit with the text as it stood BEFORE that space; the rule then saw "1.2." with no
+        // whitespace after the mark and the item's first word lost its capital (白い熊, 2026-12-14).
+        whenever(mockOutputBridge.safeGetTextBeforeCursor(any(), any())).thenReturn("1.2.")
+
+        handler.handle()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        verify(mockOutputBridge).commitText(" ", 1)
+        assertEquals(listOf("1.2. "), autoCapArgs)
+    }
 }

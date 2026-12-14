@@ -323,12 +323,19 @@ class SpaceInputHandler(
                         )
                     }
                     outputBridge.finishComposingText()
+                    // The tail is read BEFORE the space is written and the space appended to it by hand:
+                    // a read-back after the commit, inside this batch edit, answers with the text as it
+                    // stood before the space in any editor that buffers its edits (every Compose text
+                    // field — see the note in NonLetterInputHandler.commitPunctuationAfterClusterCommit).
+                    // The space pressed after a mark that took no trailing space of its own — the period
+                    // of a list number, "1.2." — was therefore invisible to the auto-cap rule there, and
+                    // the item's first word stayed lowercase (白い熊, 2026-12-14).
+                    val textBeforeSpace = outputBridge.safeGetTextBeforeCursor(49)
                     outputBridge.commitText(" ", 1)
                     inputState.clearInternalStateOnly()
                     suggestionPipeline.showBigramPredictions()
 
-                    val textBefore = outputBridge.safeGetTextBeforeCursor(50)
-                    onCheckAutoCapitalization(textBefore)
+                    onCheckAutoCapitalization("$textBeforeSpace ")
                 } finally {
                     outputBridge.endBatchEdit()
                 }
