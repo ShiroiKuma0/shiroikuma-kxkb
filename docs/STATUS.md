@@ -934,3 +934,21 @@ feeds both for taps, flicks and long-press rows) and the special-token branch of
 key never reach it, so they leave the page up. There is no setting for it. Only `KeyboardModeUtilsTest` was
 run for this build; the behaviour was not yet confirmed on the device when this was written. The R8 mapping
 of the build is kept in `.scratch/mapping-1.0.0+000.txt`. Fork releases: add `1.0.0+000`.
+
+## 1.0.1+000 — split keyboard with a solid middle, the keyboard follows the app language (2026-12-14)
+
+**Solid middle.** `KeyboardLookKnobs.splitSolid` (token `sps`, in `dimensionOnly`, so per
+app·layout·geometry like `splitFraction`) is carried into `AdaptiveDimensions.splitSolid`. With it set,
+`KeyboardLayoutManager` and `UrikInputMethodService.applySwipeKeyboardBackground` paint a plain fill
+instead of `SplitBackgroundDrawable`, and `onComputeInsets` leaves the default insets, so the app is laid
+out above the keyboard. Toggles: the space menu's first column gets a ninth item on a split keyboard only
+(action `split_solid` → `toggleSplitSolid`, stored like `commitResize`), and the switch `kb_ui_split_solid`
+under “Keyboard” on the kxkb UI page, disabled while the split size is 0.
+
+**App language in the keyboard.** The system's per-app language reaches activities only; an input method's
+context is configured by the window manager with the phone's locale. `AppLanguage.applyToKeyboard` puts
+the stored tag onto the service's resources (`updateConfiguration`) and is called in `onCreate`,
+`onConfigurationChanged` and `onStartInputView`. The cause was reasoned from the platform, not measured:
+neither change was confirmed on the device when this was written. Only the look-knob and
+adaptive-dimension tests were run. The R8 mapping of the build is kept in `.scratch/mapping-1.0.1+000.txt`.
+Fork releases: add `1.0.1+000`.

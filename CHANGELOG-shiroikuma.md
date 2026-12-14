@@ -8,6 +8,8 @@ Urik’s `-beta` and the counter was unpadded.)
 
 ## Unreleased
 
+## 1.0.1+000 — 2026-12-14
+
 ### 白い熊 kxkb
 
 - **A split keyboard with a solid middle.** The gap between the two halves can now be filled with the
@@ -19,6 +21,10 @@ Urik’s `-beta` and the counter was unpadded.)
 - **The keyboard follows the app language.** The language chosen under “App language” reached the
   app’s pages only; the space menu and the keyboard’s own dialogs stayed in the phone’s language.
   The keyboard now applies the chosen language to itself.
+
+### Upstream Urik
+
+- Nothing new: the base is still `v0.23.1-beta`.
 
 ## 1.0.0+000 — 2026-12-12
 
