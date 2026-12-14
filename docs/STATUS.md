@@ -952,3 +952,21 @@ the stored tag onto the service's resources (`updateConfiguration`) and is calle
 neither change was confirmed on the device when this was written. Only the look-knob and
 adaptive-dimension tests were run. The R8 mapping of the build is kept in `.scratch/mapping-1.0.1+000.txt`.
 Fork releases: add `1.0.1+000`.
+
+## 1.0.1+001 — a space pressed after a list number capitalises the next word (2026-12-14)
+
+**Auto-cap after a hand-pressed space.** A period typed after a digit is a number-internal mark
+(`CursorEditingUtils.isNumberInternalMark`) and commits without a trailing space, so in “1.2. ” the space
+comes from `SpaceInputHandler`'s plain-space path. That path committed the space and then handed
+`onCheckAutoCapitalization` a read-back (`safeGetTextBeforeCursor(50)`) taken inside the same batch edit —
+stale in every editor that buffers its edits (Compose), the trap already fixed on 2026-10-20 for the
+punctuation commits and the double-space period. The tail is now read before the space is written and
+passed on with the space appended. The four spell-check branches above it still read back, which is
+harmless there: a composing word never ends in a sentence-ending mark.
+
+A side effect, wanted: “10. ” with a pressed Space now capitalises in those editors too, as it always did
+in the others; “10.” followed straight by a word still takes the deferred separator and no capital.
+The cause was reasoned from the code, not measured on the device. Tests run: `SpaceInputHandlerTest`
+(one new case) and `AutoCapReportingTest`. The R8 mapping of the build is kept in
+`.scratch/mapping-1.0.1+001.txt`.
+Fork releases: add `1.0.1+001`.

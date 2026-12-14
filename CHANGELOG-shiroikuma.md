@@ -8,6 +8,21 @@ Urik’s `-beta` and the counter was unpadded.)
 
 ## Unreleased
 
+## 1.0.1+001 — 2026-12-14
+
+### 白い熊 kxkb
+
+- **A list number capitalises the word after it.** After “1.2.” and a pressed Space, the next word
+  kept its small letter in every app that buffers its edits — the Android Claude app among them. The
+  period after a digit brings no space of its own, since it may be a decimal point, and the space
+  pressed by hand was not yet visible to the rule that decides on the capital. The keyboard now
+  judges from the text it has written itself, so “1.2. yes” comes out as “1.2. Yes”. The same holds
+  for a Space pressed after any other sentence-ending mark that took no space of its own.
+
+### Upstream Urik
+
+- Nothing new: the base is still `v0.23.1-beta`.
+
 ## 1.0.1+000 — 2026-12-14
 
 ### 白い熊 kxkb
