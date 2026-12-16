@@ -157,12 +157,19 @@ constructor(
     }
 
     /**
-     * The layout id the lock screen shows: the user's pick ([BfuLayoutPrefs], device-protected storage) when
+     * The layout id the lock screen shows: the user's pick for the fold state ([BfuLayoutPrefs], device-protected storage) when
      * it still resolves to a bundled asset, else the hard fallback [BfuLayoutPrefs.DEFAULT_LAYOUT_ID]. Custom
      * layouts are deliberately not resolvable here — their store is locked before first unlock.
      */
+    /**
+     * The fold state the lock-screen keyboard is shown in — set by the IME from its posture detector, so that
+     * [bfuLayoutId] picks that fold state's board (白い熊, 2026-12-16).
+     */
+    @Volatile
+    var bfuFold: com.urik.keyboard.service.FoldState = com.urik.keyboard.service.FoldState.UNFOLDED
+
     private fun bfuLayoutId(): String {
-        val picked = BfuLayoutPrefs.layoutId(context)
+        val picked = BfuLayoutPrefs.layoutId(context, bfuFold)
         return if (picked != BfuLayoutPrefs.DEFAULT_LAYOUT_ID && bundledLayoutExists(picked)) {
             picked
         } else {

@@ -2,6 +2,7 @@ package com.urik.keyboard.settings.library
 
 import com.urik.keyboard.chrome.ChromeDialogs
 import com.urik.keyboard.chrome.ChromeIcons
+import com.urik.keyboard.chrome.FilterBar
 import com.urik.keyboard.chrome.Pills
 import com.urik.keyboard.chrome.ChromeColors
 import com.urik.keyboard.chrome.ChromeRole
@@ -82,6 +83,13 @@ class LibraryFragment : Fragment() {
     private var rootFrame: android.widget.FrameLayout? = null
     private var look = LibraryLook()
 
+    // The filter of the page (白い熊, 2026-12-17) and what the rows are drawn from.
+    private var filterBar: FilterBar? = null
+    private val rowsContainer by lazy { LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL } }
+    private var activeByLang: Map<String, String?> = emptyMap()
+    private var customIdSet: Set<String> = emptySet()
+    private var visibleLayouts: Map<String, Set<String>> = emptyMap()
+
     // The real keyboard renderer, with no-op callbacks (the preview is non-interactive).
     private val layoutManager by lazy {
         KeyboardLayoutManager(
@@ -119,9 +127,13 @@ class LibraryFragment : Fragment() {
             )
             visibility = View.GONE
         }
+        val bar = FilterBar(requireContext(), "library") { renderRows() }
+        filterBar = bar
         val content = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(ChromeColors.background)
+            addView(bar.head)
+            addView(bar.panel)
             addView(scroll)
             addView(previewContainer)
         }
@@ -182,8 +194,9 @@ class LibraryFragment : Fragment() {
             val active = langs.associateWith { lang ->
                 settingsRepository.getActiveLayoutForLanguage(lang) ?: registry.defaultFor(lang)
             }
-            val customIds = CustomLayoutStore.customEntries(requireContext()).map { it.id }.toSet()
-            val visibleByLang = settingsRepository.getVisibleLayoutsByLanguage()
+            customIdSet = CustomLayoutStore.customEntries(requireContext()).map { it.id }.toSet()
+            visibleLayouts = settingsRepository.getVisibleLayoutsByLanguage()
+            activeByLang = active
             // The list is rebuilt from scratch, so the page would jump back to the top: a layout pass
             // over a momentarily shorter list clamps the scroll offset. Everything suspending is read
             // BEFORE the rows are torn down, the list is held at its present height until the (async)
@@ -192,22 +205,10 @@ class LibraryFragment : Fragment() {
             val keepScrollY = listScroll?.scrollY ?: 0
             listContainer.minimumHeight = listContainer.height
             listContainer.removeAllViews()
-            for (lang in langs) {
-                listContainer.addView(heading(langDisplay(lang)))
-                val entries = registry.forLanguage(lang)
-                entries.forEachIndexed { i, entry ->
-                    // Absent set = all layouts visible in the switcher (the out-of-the-box default).
-                    val inSwitcher = visibleByLang[lang]?.contains(entry.id) ?: true
-                    listContainer.addView(
-                        layoutRow(entry, entry.id == active[lang], entry.id in customIds, inSwitcher)
-                    )
-                    if (i < entries.lastIndex) listContainer.addView(separator())
-                }
-            }
-            // A new language with its standard keyboard (built as a custom layout, fully editable).
-            if (addableLanguages().isNotEmpty()) {
-                listContainer.addView(pillRow(pillButton(getString(R.string.library_add_language), main = true, icon = ChromeIcons.Icon.ADD, does = ChromeIcons.Does.CONNECT) { showAddLanguageDialog() }))
-            }
+            filterBar?.setSpec(filterSpec(langs))
+            (rowsContainer.parent as? ViewGroup)?.removeView(rowsContainer)
+            listContainer.addView(rowsContainer)
+            renderRows()
             // The git archive section sits at the END of the page (folded by default) — all its
             // (blocking) git work runs lazily off the main thread, only when this section builds,
             // never on the keyboard hot path or boot.
@@ -219,6 +220,105 @@ class LibraryFragment : Fragment() {
                 listContainer.minimumHeight = 0
             }
             listScroll?.let { sv -> if (sv.scrollY != keepScrollY) sv.post { sv.scrollTo(0, keepScrollY) } }
+        }
+    }
+
+    private fun inSwitcher(entry: LayoutEntry) = visibleLayouts[entry.lang]?.contains(entry.id) ?: true
+
+    private fun isClosed(entry: LayoutEntry) = entry.id.endsWith("_closed")
+
+    private fun columns(entry: LayoutEntry) = entry.width.removeSuffix("c").toIntOrNull() ?: Int.MAX_VALUE
+
+    private fun filterSpec(langs: List<String>): FilterBar.Spec {
+        val all = registry.entries
+        val states = langs.mapIndexed { i, lang ->
+            FilterBar.Option(lang, langDisplay(lang), ChromeIcons.Icon.GLOBE, FilterBar.stateColor(i), all.count { it.lang == lang })
+        }
+        fun opt(key: String, label: Int, icon: ChromeIcons.Icon, role: ChromeRole, n: Int) =
+            FilterBar.Option(key, getString(label), icon, ChromeColors[role], n)
+        val show = FilterBar.Group(
+            SHOW, getString(R.string.filter_group_show_only), ChromeIcons.Icon.EYE, ChromeColors[ChromeRole.SEC_WORDS],
+            listOf(
+                opt(IN_SWITCHER, R.string.filter_library_in_switcher, ChromeIcons.Icon.CHECK, ChromeRole.SEC_CONTROLS, all.count { inSwitcher(it) }),
+                opt(HIDDEN, R.string.filter_library_hidden, ChromeIcons.Icon.BLOCK, ChromeRole.SEC_FLASH, all.count { !inSwitcher(it) }),
+                opt(CUSTOM, R.string.filter_library_custom, ChromeIcons.Icon.EDIT, ChromeRole.SEC_REACH, all.count { it.id in customIdSet }),
+                opt(STOCK, R.string.filter_library_stock, ChromeIcons.Icon.BOOK, ChromeRole.SEC_FRAME, all.count { it.id !in customIdSet })
+            )
+        )
+        val fold = FilterBar.Group(
+            FOLD, getString(R.string.filter_group_fold), ChromeIcons.Icon.DEVICE, ChromeColors[ChromeRole.SEC_FRAME],
+            listOf(
+                opt(CLOSED, R.string.filter_library_closed, ChromeIcons.Icon.DEVICE, ChromeRole.SEC_FRAME, all.count { isClosed(it) }),
+                opt(OPEN, R.string.filter_library_open, ChromeIcons.Icon.KEYBOARD, ChromeRole.SEC_BASE, all.count { !isClosed(it) })
+            )
+        )
+        val sort = FilterBar.Group(
+            SORT, getString(R.string.filter_group_sort), ChromeIcons.Icon.LIST, ChromeColors[ChromeRole.SEC_BASE],
+            listOf(
+                opt(REGISTRY, R.string.filter_sort_registry, ChromeIcons.Icon.LAYERS, ChromeRole.SEC_BASE, 0).copy(count = null),
+                opt(NAME, R.string.filter_sort_name, ChromeIcons.Icon.TEXT, ChromeRole.SEC_BASE, 0).copy(count = null),
+                opt(WIDTH, R.string.filter_sort_width, ChromeIcons.Icon.SIZE, ChromeRole.SEC_BASE, 0).copy(count = null)
+            ),
+            sort = true, defaultKey = REGISTRY, explain = R.string.filter_explain_sort
+        )
+        return FilterBar.Spec(states, listOf(show, fold, sort), defaultPins = listOf("$SHOW:$IN_SWITCHER", "$FOLD:$CLOSED", "$SHOW:$CUSTOM"))
+    }
+
+    /** The layout rows, by language, as the filter lets them through. */
+    private fun renderRows() {
+        if (!isAdded) return
+        val bar = filterBar ?: return
+        val sel = bar.selection
+        val q = sel.query.trim().lowercase()
+        rowsContainer.removeAllViews()
+        val langs = registry.entries.map { it.lang }.distinct().filter { sel.state == null || it == sel.state }
+        var shown = 0
+        for (lang in langs) {
+            var entries = registry.forLanguage(lang).filter { e ->
+                when (sel.on(SHOW)) {
+                    IN_SWITCHER -> inSwitcher(e)
+                    HIDDEN -> !inSwitcher(e)
+                    CUSTOM -> e.id in customIdSet
+                    STOCK -> e.id !in customIdSet
+                    else -> true
+                } && when (sel.on(FOLD)) {
+                    CLOSED -> isClosed(e)
+                    OPEN -> !isClosed(e)
+                    else -> true
+                } && (q.isEmpty() || e.name.lowercase().contains(q) || e.id.lowercase().contains(q))
+            }
+            entries = when (sel.on(SORT)) {
+                NAME -> entries.sortedBy { it.name.lowercase() }
+                WIDTH -> entries.sortedWith(compareBy({ columns(it) }, { it.name.lowercase() }))
+                else -> entries
+            }
+            if (entries.isEmpty()) continue
+            shown += entries.size
+            // Each language folds (白い熊, 2026-12-17), folded by default; a search opens what it finds.
+            val open = q.isNotEmpty() || com.urik.keyboard.chrome.ChromePageState.isOpen(requireContext(), FOLD_PAGE, lang)
+            rowsContainer.addView(
+                heading("${if (open) "▾" else "▸"}  ${langDisplay(lang)}  · ${entries.size}").apply {
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        com.urik.keyboard.chrome.ChromePageState.setOpen(requireContext(), FOLD_PAGE, lang, !open)
+                        renderRows()
+                    }
+                }
+            )
+            if (!open) continue
+            entries.forEachIndexed { i, entry ->
+                rowsContainer.addView(layoutRow(entry, entry.id == activeByLang[lang], entry.id in customIdSet, inSwitcher(entry)))
+                if (i < entries.lastIndex) rowsContainer.addView(separator())
+            }
+        }
+        bar.setCounts(shown, registry.entries.size)
+        if (shown == 0) {
+            rowsContainer.addView(gitCaption(getString(R.string.filter_nothing_found)))
+        }
+        // A new language with its standard keyboard (built as a custom layout, fully editable).
+        if (addableLanguages().isNotEmpty()) {
+            rowsContainer.addView(pillRow(pillButton(getString(R.string.library_add_language), main = true, icon = ChromeIcons.Icon.ADD, does = ChromeIcons.Does.CONNECT) { showAddLanguageDialog() }))
         }
     }
 
@@ -1003,7 +1103,6 @@ class LibraryFragment : Fragment() {
             typeface = KeyboardFonts.weightedTypeface(
                 requireContext(), look.nameFont ?: "", if (isActive) maxOf(nameWeight, 700) else nameWeight
             )
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val badge = TextView(requireContext()).apply {
             text = badgeText(entry, isActive)
@@ -1013,11 +1112,58 @@ class LibraryFragment : Fragment() {
                 requireContext(), look.badgeFont ?: "", look.badgeWeight ?: LibraryLook.DEF_BADGE_WEIGHT
             )
         }
-        row.addView(name)
-        row.addView(switcherPill(entry, inSwitcher))
-        row.addView(statusPill(isCustom))
-        row.addView(badge)
+        // The name keeps its width (白い熊, 2026-12-17: “Cluster 4c” was squeezed into one letter a line): the
+        // pills and the badge stand beside it while they fit, and move under it, at the right, when not.
+        val tail = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(switcherPill(entry, inSwitcher))
+            addView(statusPill(isCustom))
+            addView(badge)
+        }
+        row.addView(NameAndTail(requireContext(), name, tail), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         return row
+    }
+
+    /** A name and its tail on one line when both fit at their own widths; otherwise the tail goes under it. */
+    private class NameAndTail(context: android.content.Context, private val name: View, private val tail: View) : ViewGroup(context) {
+        private var stacked = false
+
+        init {
+            addView(name)
+            addView(tail)
+        }
+
+        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+            val w = MeasureSpec.getSize(widthSpec)
+            val unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            tail.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.AT_MOST), unspecified)
+            name.measure(unspecified, unspecified)
+            val gap = (8 * resources.displayMetrics.density).toInt()
+            stacked = name.measuredWidth + gap + tail.measuredWidth > w
+            val h = if (stacked) {
+                name.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.AT_MOST), unspecified)
+                name.measuredHeight + tail.measuredHeight
+            } else {
+                maxOf(name.measuredHeight, tail.measuredHeight)
+            }
+            setMeasuredDimension(w, h)
+        }
+
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            val w = r - l
+            if (stacked) {
+                name.layout(0, 0, name.measuredWidth, name.measuredHeight)
+                val top = name.measuredHeight
+                tail.layout(w - tail.measuredWidth, top, w, top + tail.measuredHeight)
+            } else {
+                val h = b - t
+                val nt = (h - name.measuredHeight) / 2
+                val tt = (h - tail.measuredHeight) / 2
+                name.layout(0, nt, name.measuredWidth, nt + name.measuredHeight)
+                tail.layout(w - tail.measuredWidth, tt, w, tt + tail.measuredHeight)
+            }
+        }
     }
 
     /**
@@ -1339,4 +1485,21 @@ class LibraryFragment : Fragment() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        /** The key the fold state of the language sections is kept under. */
+        const val FOLD_PAGE = "library_langs"
+        const val SHOW = "show"
+        const val IN_SWITCHER = "switcher"
+        const val HIDDEN = "hidden"
+        const val CUSTOM = "custom"
+        const val STOCK = "stock"
+        const val FOLD = "fold"
+        const val CLOSED = "closed"
+        const val OPEN = "open"
+        const val SORT = "sort"
+        const val REGISTRY = "registry"
+        const val NAME = "name"
+        const val WIDTH = "width"
+    }
 }

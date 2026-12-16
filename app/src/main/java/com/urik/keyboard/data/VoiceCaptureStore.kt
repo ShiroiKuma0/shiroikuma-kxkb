@@ -554,6 +554,66 @@ class VoiceCaptureStore(private val context: Context) {
         null
     }
 
+    // ---- the backup part (白い熊, 2026-12-17: “Yes, as a separate category.”) -----------------------------
+
+    /** The recordings a backup carries: every clip an index row points at. */
+    fun backupClips(): List<File> = entries().mapNotNull { clipFile(it) }
+
+    /** The rows and the uuid memory, as the text of the backup part. */
+    fun backupRows(): JSONObject {
+        val index = File(dir, INDEX).takeIf { usable && it.isFile }?.let { runCatching { JSONObject(it.readText()) }.getOrNull() }
+        return JSONObject()
+            .put("entries", index?.optJSONArray("entries") ?: JSONArray())
+            .put("seen", JSONArray(readSeen().toList()))
+    }
+
+    /**
+     * Take one recording of a backup, streamed: written through a `.part` file, and only where no clip of
+     * that name is already here — a restore merges, it never overwrites. False when the name is not a clip.
+     */
+    fun restoreClip(name: String, data: java.io.InputStream): Boolean {
+        if (!usable) return false
+        val uuid = name.removeSuffix(".wav")
+        if (!name.endsWith(".wav") || !isSafeUuid(uuid)) return false
+        dir.mkdirs()
+        val target = File(dir, name)
+        if (target.isFile) return true
+        val part = File(dir, name + PART_SUFFIX)
+        FileOutputStream(part).use { out ->
+            data.copyTo(out)
+            out.flush()
+            out.fd.sync()
+        }
+        return part.renameTo(target)
+    }
+
+    /**
+     * Merge the rows of a backup: a sentence not yet here is added when its recording arrived with it; one
+     * already here keeps what it says now. The uuid memory is united. Returns the sentences added.
+     */
+    fun restoreRows(json: JSONObject): Int {
+        if (!usable) return 0
+        val have = readIndex()
+        val known = have.map { it.uuid }.toSet()
+        val arr = json.optJSONArray("entries") ?: JSONArray()
+        val added = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { entryFrom(it) } }
+            .filter { it.uuid !in known && isSafeUuid(it.uuid) && File(dir, it.clip).isFile }
+            .distinctBy { it.uuid }
+        if (added.isNotEmpty()) writeIndex((have + added).sortedBy { it.capturedAt })
+        val seen = json.optJSONArray("seen")
+        if (seen != null) {
+            val union = (readSeen() + (0 until seen.length()).mapNotNull { seen.optString(it).takeIf { s -> s.isNotEmpty() } }).toList()
+            val kept = if (union.size > MAX_SEEN) union.takeLast(MAX_SEEN) else union
+            try {
+                dir.mkdirs()
+                writeAtomically(File(dir, SEEN), JSONArray(kept).toString())
+            } catch (e: Exception) {
+                log("restoreRows", e)
+            }
+        }
+        return added.size
+    }
+
     // ---- the index and the uuid memory -----------------------------------------------------------------
 
     private fun update(uuid: String, change: (Entry) -> Entry) {

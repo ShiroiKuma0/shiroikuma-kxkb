@@ -366,6 +366,7 @@ open class UrikInputMethodService :
 
     override fun onCreate() {
         super.onCreate()
+        com.urik.keyboard.data.BfuLayoutPrefs.migrateOpenTo15c(this)
         com.urik.keyboard.chrome.AppLanguage.applyToKeyboard(this)
         // Before first unlock (Direct Boot), arrange to restart the process the instant the user unlocks, so
         // the IME comes back fully featured (real storage/prediction). Registered first, robustly, so it works
@@ -385,6 +386,9 @@ open class UrikInputMethodService :
             postureDetector = com.urik.keyboard.service.PostureDetector(this, serviceScope).also {
                 it.start()
                 keyboardModeManager.initialize(serviceScope, it)
+                // Lock screen: each fold state has its own board (by default 10c閉 folded, GNU 15c open —
+                // 白い熊, 2026-12-16), so the repository has to know the fold before the first layout loads.
+                if (!isUserUnlocked) repository.bfuFold = it.postureInfo.value.foldState
             }
 
             initializeCoreComponents()
@@ -2166,7 +2170,9 @@ open class UrikInputMethodService :
                     ?.map { geometryKey(it) }
                     ?.distinctUntilChanged()
                     ?.drop(1)
-                    ?.collect { restoreLayoutForApp(currentInputEditorInfo?.packageName) }
+                    ?.collect {
+                        if (isUserUnlocked) restoreLayoutForApp(currentInputEditorInfo?.packageName) else reloadBfuLayout()
+                    }
             }
         )
 
@@ -2208,10 +2214,30 @@ open class UrikInputMethodService :
         if (isUserUnlocked) return clampKeyboardHeight(activeLookKnobs.applyTo(dims, resources.displayMetrics.density))
         // On the lock screen (BFU) the saved per-geometry look is unreadable — force the tall, gapless,
         // double-primary-font BFU look for fast PIN entry, full-bleed (no side inset) to the screen edges.
-        return clampKeyboardHeight(
-            KeyboardLookKnobs.BFU.applyTo(dims, resources.displayMetrics.density)
-                .copy(keyboardPaddingHorizontalPx = 0)
-        )
+        val bfu = KeyboardLookKnobs.BFU.applyTo(dims, resources.displayMetrics.density)
+            .copy(keyboardPaddingHorizontalPx = 0)
+        return clampKeyboardHeight(bfu.copy(keyHeightPx = bfuKeyHeightPx(bfu) ?: bfu.keyHeightPx))
+    }
+
+    /**
+     * The key height that makes the lock-screen keyboard as high as on 白い熊's screenshots of 2026-12-17
+     * (toolbar included): [com.urik.keyboard.data.BfuLayoutPrefs.FOLDED_HEIGHT_SHARE] of the screen height
+     * folded, [com.urik.keyboard.data.BfuLayoutPrefs.OPEN_HEIGHT_SHARE] open. The BFU look has no key gaps,
+     * so the rows share what the toolbar and the vertical padding leave. Null when it cannot be worked out.
+     */
+    private fun bfuKeyHeightPx(dims: AdaptiveDimensions): Int? {
+        val screenH = resources.displayMetrics.heightPixels
+        if (screenH <= 0) return null
+        val folded = postureDetector?.postureInfo?.value?.foldState == com.urik.keyboard.service.FoldState.FOLDED
+        val share = if (folded) {
+            com.urik.keyboard.data.BfuLayoutPrefs.FOLDED_HEIGHT_SHARE
+        } else {
+            com.urik.keyboard.data.BfuLayoutPrefs.OPEN_HEIGHT_SHARE
+        }
+        val rows = referenceRowCount()
+        val forRows = screenH * share - dims.suggestionBarHeightPx - 2 * dims.keyboardPaddingVerticalPx
+        val px = (forRows / rows).toInt()
+        return px.takeIf { it > 0 }
     }
 
     /**
@@ -3740,6 +3766,33 @@ open class UrikInputMethodService :
      * Called on field focus and on every geometry change while a field is focused. A no-op when the
      * remembered board already matches.
      */
+    /**
+     * Lock screen (BFU): the fold changed — load the board picked for the new fold state (each fold state has
+     * its own, see [com.urik.keyboard.data.BfuLayoutPrefs]). A no-op when the fold
+     * state did not change (a rotation only). Never throws: the lock screen must keep a keyboard.
+     */
+    private fun reloadBfuLayout() {
+        val fold = postureDetector?.postureInfo?.value?.foldState ?: return
+        if (fold == repository.bfuFold) return
+        repository.bfuFold = fold
+        if (!::viewModel.isInitialized) return
+        serviceScope.launch {
+            try {
+                repository.cleanup()
+                viewModel.reloadLayout()
+                refreshLookKnobs()
+                withContext(Dispatchers.Main) { updateSwipeKeyboard() }
+            } catch (e: Throwable) {
+                ErrorLogger.logException(
+                    component = "UrikInputMethodService",
+                    severity = ErrorLogger.Severity.LOW,
+                    exception = e,
+                    context = mapOf("operation" to "reloadBfuLayout")
+                )
+            }
+        }
+    }
+
     private fun restoreLayoutForApp(packageName: String?) {
         if (packageName.isNullOrBlank()) return
         // Never restore inside our own settings UI / Keyboard editor — preserve the current layout so it can

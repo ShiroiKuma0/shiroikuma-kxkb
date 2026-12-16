@@ -2,6 +2,7 @@ package com.urik.keyboard.service
 
 import android.content.Context
 import com.urik.keyboard.R
+import com.urik.keyboard.data.VoiceCaptureStore
 import com.urik.keyboard.data.BfuLayoutPrefs
 import com.urik.keyboard.data.CustomLayoutStore
 import com.urik.keyboard.data.LayoutEntry
@@ -56,7 +57,10 @@ enum class BackupPart(val id: String, val fileName: String, val labelRes: Int, v
     PER_APP("per_app", "per_app.json", R.string.backup_part_per_app),
     // The dictation recordings and what you corrected in them — selected by default (白い熊, 2026-10-04): the
     // corpus is irreplaceable training material, so a default backup must carry it, however large.
-    VOICE_CORPUS("voice_corpus", "voice_corpus.json", R.string.backup_part_voice_corpus);
+    VOICE_CORPUS("voice_corpus", "voice_corpus.json", R.string.backup_part_voice_corpus),
+    // The walk-capture inbox: recordings waiting to be reviewed, with their rows (白い熊, 2026-12-17: “Yes, as
+    // a separate category.”). Audio, and possibly hours of it, so it starts unticked.
+    WALK_CAPTURE("walk_capture", "walk_capture.json", R.string.backup_part_walk_capture, defaultSelected = false);
 
     companion object {
         fun fromId(id: String): BackupPart? = entries.firstOrNull { it.id == id }
@@ -146,6 +150,8 @@ constructor(
                             requireRealDatabase()
                             check(corpusAvailable) { "voice corpus not wired" }
                             voiceCorpusBackup.export(zip, part.fileName)
+                        } else if (part == BackupPart.WALK_CAPTURE) {
+                            exportWalkCapture(zip, part.fileName, isCancelled)
                         } else {
                             val (payload, n) = exportPart(part)
                             zip.putNextEntry(ZipEntry(part.fileName))
@@ -210,7 +216,15 @@ constructor(
         // Recordings stream straight into the corpus as they are met (never read as text) — only when that
         // part is selected and can actually be stored.
         val takeClips = BackupPart.VOICE_CORPUS in parts && corpusAvailable && DatabaseAvailability.isReal
-        val files = readZip(input) { name, data -> if (takeClips) voiceCorpusBackup.importClip(name, data) }
+        val takeWalk = BackupPart.WALK_CAPTURE in parts
+        val walk = VoiceCaptureStore(context)
+        val files = readZip(input) { name, data ->
+            if (name.startsWith(WALK_PREFIX)) {
+                if (takeWalk) walk.restoreClip(name.removePrefix(WALK_PREFIX), data)
+            } else if (takeClips) {
+                voiceCorpusBackup.importClip(name, data)
+            }
+        }
         val lines = mutableListOf<String>()
         val errors = mutableListOf<String>()
         for (part in BackupPart.entries) {
@@ -305,6 +319,8 @@ constructor(
                 // The lock-screen (BFU) layout pick lives in device-protected prefs, outside DataStore —
                 // carried here so a restore doesn't silently drop it back to the default.
                 .put("bfuLayout", BfuLayoutPrefs.layoutId(context))
+                .put("bfuLayoutFolded", BfuLayoutPrefs.foldedLayoutId(context))
+                .put("bfuLayoutSemi", BfuLayoutPrefs.semiLayoutId(context))
                 .put("raw", JSONObject(raw)) to arr.length()
         }
 
@@ -379,6 +395,7 @@ constructor(
 
         // Streamed by the export loop itself (binary recordings), never through a JSON payload.
         BackupPart.VOICE_CORPUS -> error("the voice corpus is written by export() directly")
+        BackupPart.WALK_CAPTURE -> error("the walk capture is written by export() directly")
 
         BackupPart.PER_APP -> {
             val raw = settingsRepository.exportRawBackupValues(
@@ -461,6 +478,8 @@ constructor(
                 names.keys().forEach { id -> CustomLayoutStore.setStockName(context, id, names.optString(id)) }
             }
             json.optString("bfuLayout").takeIf { it.isNotBlank() }?.let { BfuLayoutPrefs.setLayoutId(context, it) }
+            json.optString("bfuLayoutFolded").takeIf { it.isNotBlank() }?.let { BfuLayoutPrefs.setFoldedLayoutId(context, it) }
+            json.optString("bfuLayoutSemi").takeIf { it.isNotBlank() }?.let { BfuLayoutPrefs.setSemiLayoutId(context, it) }
             settingsRepository.importRawBackupValues(json.optJSONObject("raw").toStringMap())
             n
         }
@@ -545,6 +564,8 @@ constructor(
             voiceCorpusBackup.importRows(json)
         }
 
+        BackupPart.WALK_CAPTURE -> VoiceCaptureStore(context).restoreRows(json)
+
         BackupPart.PER_APP -> {
             val raw = json.optJSONObject("raw").toStringMap()
             settingsRepository.importRawBackupValues(raw)
@@ -553,6 +574,26 @@ constructor(
     }
 
     // ---- helpers --------------------------------------------------------------------------------------
+
+    /**
+     * The walk-capture part: every recording streamed in as `walk_capture/<uuid>.wav` (never read into memory),
+     * then the rows — so that a restore has the recordings before it adds the rows that point at them.
+     */
+    private fun exportWalkCapture(zip: ZipOutputStream, fileName: String, isCancelled: (() -> Boolean)?): Int {
+        val store = VoiceCaptureStore(context)
+        check(store.usable) { "walk capture locked" }
+        for (clip in store.backupClips()) {
+            if (isCancelled?.invoke() == true) throw BackupCancelledException()
+            zip.putNextEntry(ZipEntry(WALK_PREFIX + clip.name))
+            clip.inputStream().use { it.copyTo(zip) }
+            zip.closeEntry()
+        }
+        val rows = store.backupRows()
+        zip.putNextEntry(ZipEntry(fileName))
+        zip.write(rows.toString().toByteArray(Charsets.UTF_8))
+        zip.closeEntry()
+        return rows.optJSONArray("entries")?.length() ?: 0
+    }
 
     /** The Room-backed parts are only ever read from, or written to, the real database. */
     private fun requireRealDatabase() {
@@ -587,7 +628,7 @@ constructor(
             while (entry != null) {
                 if (entry.isDirectory) {
                     // nothing
-                } else if (entry.name.startsWith(VoiceCorpusBackup.CLIP_PREFIX)) {
+                } else if (entry.name.startsWith(VoiceCorpusBackup.CLIP_PREFIX) || entry.name.startsWith(WALK_PREFIX)) {
                     onClip?.invoke(entry.name, zip)
                 } else {
                     out[entry.name] = zip.readBytes().toString(Charsets.UTF_8)
@@ -603,6 +644,8 @@ constructor(
         const val FORMAT = "kxkb-backup"
         const val FORMAT_VERSION = 1
         const val MANIFEST = "manifest.json"
+        /** Where the walk-capture recordings stand in the archive. */
+        const val WALK_PREFIX = "walk_capture/"
 
         /**
          * Backup filenames start with this; the UI scans the export dir for the newest such file, and the

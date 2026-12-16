@@ -355,25 +355,38 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
         val bfuCategory =
             section("kb_ui_cat_bfu", resources.getString(R.string.keyboard_ui_bfu_title))
         val bfuChoices = bfuLayoutChoices(context)
-        val bfuPref =
+        // One board per fold state (白い熊, 2026-12-16), each changeable here: by default 10c閉 folded and
+        // GNU 15c semi-folded and unfolded.
+        BfuLayoutPrefs.migrateOpenTo15c(context)
+        fun bfuPicker(prefKey: String, titleRes: Int, current: String, store: (String) -> Unit) =
             ListPreference(context).apply {
-                key = "kb_ui_bfu_layout"
+                key = prefKey
                 isPersistent = false
                 layoutResource = R.layout.preference_item_kxkb
-                title = resources.getString(R.string.keyboard_ui_bfu_layout)
-                dialogTitle = resources.getString(R.string.keyboard_ui_bfu_layout)
+                title = resources.getString(titleRes)
+                dialogTitle = resources.getString(titleRes)
                 entries = bfuChoices.map { it.second }.toTypedArray()
                 entryValues = bfuChoices.map { it.first }.toTypedArray()
                 // A pick whose layout has since vanished falls back to the default, same as the runtime does.
-                value =
-                    BfuLayoutPrefs.layoutId(context).takeIf { id -> bfuChoices.any { it.first == id } }
-                        ?: BfuLayoutPrefs.DEFAULT_LAYOUT_ID
+                value = current.takeIf { id -> bfuChoices.any { it.first == id } } ?: BfuLayoutPrefs.DEFAULT_LAYOUT_ID
                 summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
                 setOnPreferenceChangeListener { _, value ->
-                    BfuLayoutPrefs.setLayoutId(context, value as String)
+                    store(value as String)
                     true
                 }
             }
+        val bfuFoldedPref = bfuPicker(
+            "kb_ui_bfu_layout_folded", R.string.keyboard_ui_bfu_layout_folded,
+            BfuLayoutPrefs.foldedLayoutId(context)
+        ) { BfuLayoutPrefs.setFoldedLayoutId(context, it) }
+        val bfuSemiPref = bfuPicker(
+            "kb_ui_bfu_layout_semi", R.string.keyboard_ui_bfu_layout_semi,
+            BfuLayoutPrefs.semiLayoutId(context)
+        ) { BfuLayoutPrefs.setSemiLayoutId(context, it) }
+        val bfuPref = bfuPicker(
+            "kb_ui_bfu_layout", R.string.keyboard_ui_bfu_layout,
+            BfuLayoutPrefs.layoutId(context)
+        ) { BfuLayoutPrefs.setLayoutId(context, it) }
 
         // The "Apply to all keyboards" section — its own divider block with the toggle beneath.
         val applyEverywhereCategory =
@@ -566,9 +579,30 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
         exportImportCategory.addPreference(automationSwitchPref)
         exportImportCategory.addPreference(automationTokenSwitchPref)
         exportImportCategory.addPreference(automationTokenPref)
+
+        // The lists the keyboard keeps (白い熊, 2026-12-17): a way to each of them from here, below their backup.
+        val listsCategory = section("kb_ui_cat_lists", resources.getString(R.string.kb_ui_lists))
+        screen.addPreference(listsCategory)
+        fun listLink(key: String, title: Int, summary: Int, icon: ChromeIcons.Icon, does: ChromeIcons.Does, page: () -> androidx.fragment.app.Fragment) =
+            KxkbActionPreference(context, main = false, opens = true, icon = icon, does = does).apply {
+                this.key = key
+                this.title = resources.getString(title)
+                this.summary = resources.getString(summary)
+                setOnPreferenceClickListener {
+                    parentFragmentManager.beginTransaction().replace(R.id.settings_container, page()).addToBackStack(null).commit()
+                    true
+                }
+            }
+        listsCategory.addPreference(listLink("kb_ui_link_library", R.string.library_settings_title, R.string.library_settings_description, ChromeIcons.Icon.LAYERS, ChromeIcons.Does.CONTACT) { com.urik.keyboard.settings.library.LibraryFragment() })
+        listsCategory.addPreference(listLink("kb_ui_link_user_dictionary", R.string.user_dictionary_title, R.string.user_dictionary_summary, ChromeIcons.Icon.BOOK, ChromeIcons.Does.MESSAGE) { com.urik.keyboard.settings.userdictionary.UserDictionaryFragment() })
+        listsCategory.addPreference(listLink("kb_ui_link_learned_words", R.string.learned_words_title, R.string.learned_words_manage_summary, ChromeIcons.Icon.SPARK, ChromeIcons.Does.MESSAGE) { com.urik.keyboard.settings.learnedwords.LearnedWordsFragment() })
+        listsCategory.addPreference(listLink("kb_ui_link_walk_capture", R.string.voice_capture_title, R.string.kb_ui_lists_walk_capture_summary, ChromeIcons.Icon.MIC, ChromeIcons.Does.VIEW) { com.urik.keyboard.settings.voice.VoiceCaptureFragment() })
+        listsCategory.addPreference(listLink("kb_ui_link_voice_corpus", R.string.voice_corpus_title, R.string.kb_ui_lists_voice_corpus_summary, ChromeIcons.Icon.HISTORY, ChromeIcons.Does.VIEW) { com.urik.keyboard.settings.voice.VoiceCorpusFragment() })
         screen.addPreference(voiceCategory)
         voiceCategory.addPreference(voicePref)
         screen.addPreference(bfuCategory)
+        bfuCategory.addPreference(bfuFoldedPref)
+        bfuCategory.addPreference(bfuSemiPref)
         bfuCategory.addPreference(bfuPref)
         screen.addPreference(applyEverywhereCategory)
         applyEverywhereCategory.addPreference(applyEverywherePref)
@@ -720,6 +754,19 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
                     ChromePageState.resetOrder(requireContext(), PAGE)
                     applySectionOrder()
                     KxkbToast.show(requireContext(), getString(R.string.chrome_reset_order_done))
+                    true
+                }
+            }
+        )
+
+        maintenanceCategory.addPreference(
+            KxkbActionPreference(context, main = false, opens = false, icon = ChromeIcons.Icon.RESET).apply {
+                key = "kb_ui_reset_filter_order"
+                title = resources.getString(R.string.filter_reset_order)
+                summary = resources.getString(R.string.filter_reset_order_summary)
+                setOnPreferenceClickListener {
+                    com.urik.keyboard.chrome.FilterBar.resetOrders(requireContext())
+                    KxkbToast.show(requireContext(), getString(R.string.filter_reset_order_done))
                     true
                 }
             }
@@ -1077,6 +1124,32 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
                         summary = resources.getString(R.string.chrome_colors_note)
                     }
                 )
+            }
+            if (area == ChromeArea.FILTERS) {
+                // The measures of the filter look, before its colours (the rule: every measure is a role too).
+                com.urik.keyboard.chrome.FilterMeasure.entries.forEach { m ->
+                    cat.addPreference(
+                        SeekBarPreference(preferenceManager.context).apply {
+                            layoutResource = R.layout.preference_seekbar_kxkb
+                            key = "filter_measure_${m.key}"
+                            isPersistent = false
+                            title = resources.getString(m.labelRes)
+                            min = m.min
+                            max = m.max
+                            value = m.units(context)
+                            showSeekBarValue = false
+                            isAdjustable = true
+                            updatesContinuously = true
+                            fun describe(v: Int) = resources.getString(R.string.filter_measure_summary, m.format(v), resources.getString(m.noteRes), m.format(m.default))
+                            summary = describe(value)
+                            setOnPreferenceChangeListener { p, v ->
+                                m.set(requireContext(), v as Int)
+                                p.summary = describe(v)
+                                true
+                            }
+                        }
+                    )
+                }
             }
             ChromeRole.entries.filter { it.area == area }.forEach { role ->
                 cat.addPreference(
@@ -1738,7 +1811,8 @@ private val COLOUR_AREAS: List<Pair<ChromeArea, Int>> = listOf(
     ChromeArea.BARS to R.string.chrome_area_bars,
     ChromeArea.FOUNDATION to R.string.chrome_area_foundation,
     ChromeArea.TOASTS to R.string.chrome_area_toasts,
-    ChromeArea.SECTION_ICONS to R.string.chrome_area_section_icons
+    ChromeArea.SECTION_ICONS to R.string.chrome_area_section_icons,
+    ChromeArea.FILTERS to R.string.chrome_area_filters
 )
 
 /**
@@ -1749,6 +1823,7 @@ private val COLOUR_AREAS: List<Pair<ChromeArea, Int>> = listOf(
 private val SECTION_LOOK: Map<String, Pair<ChromeIcons.Icon, ChromeRole>> = mapOf(
     "kb_ui_cat_language" to (ChromeIcons.Icon.GLOBE to ChromeRole.SEC_WORDS),
     "kb_ui_cat_export_import" to (ChromeIcons.Icon.EXPORT to ChromeRole.SEC_REACH),
+    "kb_ui_cat_lists" to (ChromeIcons.Icon.LIST to ChromeRole.SEC_BASE),
     "kb_ui_cat_voice" to (ChromeIcons.Icon.MIC to ChromeRole.SEC_WORDS),
     "kb_ui_cat_bfu" to (ChromeIcons.Icon.LOCK to ChromeRole.SEC_BASE),
     "kb_ui_cat_apply_everywhere" to (ChromeIcons.Icon.COPY to ChromeRole.SEC_REACH),
@@ -1769,5 +1844,6 @@ private val SECTION_LOOK: Map<String, Pair<ChromeIcons.Icon, ChromeRole>> = mapO
     areaKey(ChromeArea.FOUNDATION) to (ChromeIcons.Icon.PALETTE to ChromeRole.SEC_BASE),
     areaKey(ChromeArea.TOASTS) to (ChromeIcons.Icon.EYE to ChromeRole.SEC_FLASH),
     areaKey(ChromeArea.SECTION_ICONS) to (ChromeIcons.Icon.STAR to ChromeRole.SEC_BASE),
+    areaKey(ChromeArea.FILTERS) to (ChromeIcons.Icon.SLIDERS to ChromeRole.SEC_CONTROLS),
     "kb_ui_cat_maintenance" to (ChromeIcons.Icon.RESET to ChromeRole.SEC_WARNING)
 )

@@ -1,5 +1,9 @@
 package com.urik.keyboard.settings.learnedwords
 
+import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeIcons
+import com.urik.keyboard.chrome.ChromeRole
+import com.urik.keyboard.chrome.FilterBar
 import com.urik.keyboard.chrome.MenuPills
 import com.urik.keyboard.chrome.Pills
 import android.os.Bundle
@@ -33,7 +37,8 @@ class LearnedWordsFragment : Fragment() {
     private lateinit var viewModel: LearnedWordsViewModel
     private lateinit var eventHandler: SettingsEventHandler
     private lateinit var adapter: LearnedWordsAdapter
-    private var renderedTabTags: List<String> = emptyList()
+    private var filterBar: FilterBar? = null
+    private var lastState: LearnedWordsUiState? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,7 +69,7 @@ class LearnedWordsFragment : Fragment() {
             object : GestureDetector.SimpleOnGestureListener() {
                 override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
                     if (kotlin.math.abs(vx) > kotlin.math.abs(vy) * 1.5f && kotlin.math.abs(vx) > 800f) {
-                        viewModel.selectAdjacentLanguage(if (vx < 0) 1 else -1)
+                        filterBar?.stepState(if (vx < 0) 1 else -1)
                         return true
                     }
                     return false
@@ -85,17 +90,15 @@ class LearnedWordsFragment : Fragment() {
             true
         }
 
-        tabLayout.addOnTabSelectedListener(
-            object : TabLayout.OnTabSelectedListener {
-                override fun onTabSelected(tab: TabLayout.Tab) {
-                    (tab.tag as? String)?.let { viewModel.selectLanguage(it) }
-                }
-
-                override fun onTabUnselected(tab: TabLayout.Tab) {}
-
-                override fun onTabReselected(tab: TabLayout.Tab) {}
-            }
-        )
+        // The tabs give way to the filter (白い熊, 2026-12-17): the share bar and the language token.
+        tabLayout.visibility = View.GONE
+        val bar = FilterBar(requireContext(), "learned_words") { applyFilter() }
+        filterBar = bar
+        (tabLayout.parent as ViewGroup).let { parent ->
+            val at = parent.indexOfChild(tabLayout)
+            parent.addView(bar.head, at + 1)
+            parent.addView(bar.panel, at + 2)
+        }
 
         requireActivity().addMenuProvider(
             object : MenuProvider {
@@ -123,16 +126,9 @@ class LearnedWordsFragment : Fragment() {
                         loadingView.visibility = if (state.isLoading) View.VISIBLE else View.GONE
 
                         if (!state.isLoading) {
-                            renderTabs(tabLayout, state)
-
-                            if (state.rows.isEmpty()) {
-                                recyclerView.visibility = View.GONE
-                                emptyView.visibility = View.VISIBLE
-                            } else {
-                                recyclerView.visibility = View.VISIBLE
-                                emptyView.visibility = View.GONE
-                            }
-                            adapter.submitList(state.rows)
+                            lastState = state
+                            filterBar?.setSpec(spec(state))
+                            applyFilter()
                         }
                     }
                 }
@@ -146,19 +142,53 @@ class LearnedWordsFragment : Fragment() {
         }
     }
 
-    private fun renderTabs(tabLayout: TabLayout, state: LearnedWordsUiState) {
-        val tags = state.tabs.map { it.tag }
-        if (tags != renderedTabTags) {
-            tabLayout.removeAllTabs()
-            state.tabs.forEach { tab ->
-                tabLayout.addTab(tabLayout.newTab().setText(tab.displayName).setTag(tab.tag), false)
-            }
-            renderedTabTags = tags
+    private fun spec(state: LearnedWordsUiState): FilterBar.Spec {
+        val counts = state.allRows.groupingBy { it.languageTag }.eachCount()
+        val states = state.tabs.mapIndexed { i, tab ->
+            FilterBar.Option(tab.tag, tab.displayName, ChromeIcons.Icon.GLOBE, FilterBar.stateColor(i), counts[tab.tag] ?: 0)
         }
-        val selectedIndex = tags.indexOf(state.selectedTag)
-        if (selectedIndex >= 0 && tabLayout.selectedTabPosition != selectedIndex) {
-            tabLayout.getTabAt(selectedIndex)?.select()
+        val show = FilterBar.Group(
+            SHOW, getString(R.string.filter_group_show_only), ChromeIcons.Icon.EYE, ChromeColors[ChromeRole.SEC_WORDS],
+            listOf(
+                FilterBar.Option(REGISTERED, getString(R.string.filter_learned_registered), ChromeIcons.Icon.ADD, ChromeColors[ChromeRole.SEC_REACH], state.allRows.count { it.userDictId != null }),
+                FilterBar.Option(LEARNED, getString(R.string.filter_learned_typed), ChromeIcons.Icon.KEYBOARD, ChromeColors[ChromeRole.SEC_WORDS], state.allRows.count { it.userDictId == null })
+            )
+        )
+        val sort = FilterBar.Group(
+            SORT, getString(R.string.filter_group_sort), ChromeIcons.Icon.LIST, ChromeColors[ChromeRole.SEC_BASE],
+            listOf(
+                FilterBar.Option(AZ, getString(R.string.filter_sort_az), ChromeIcons.Icon.DOWN, ChromeColors[ChromeRole.SEC_BASE]),
+                FilterBar.Option(ZA, getString(R.string.filter_sort_za), ChromeIcons.Icon.UP, ChromeColors[ChromeRole.SEC_BASE])
+            ),
+            sort = true, defaultKey = AZ, explain = R.string.filter_explain_sort
+        )
+        return FilterBar.Spec(states, listOf(show, sort))
+    }
+
+    private fun applyFilter() {
+        val state = lastState ?: return
+        val bar = filterBar ?: return
+        val sel = bar.selection
+        val q = sel.query.trim().lowercase()
+        var rows = state.allRows.filter { row ->
+            (sel.state == null || row.languageTag == sel.state) &&
+                when (sel.on(SHOW)) {
+                    REGISTERED -> row.userDictId != null
+                    LEARNED -> row.userDictId == null
+                    else -> true
+                } &&
+                (q.isEmpty() || row.word.lowercase().contains(q))
         }
+        if (sel.on(SORT) == ZA) rows = rows.reversed()
+        bar.setCounts(rows.size, state.allRows.size)
+        val view = view ?: return
+        val empty = rows.isEmpty()
+        view.findViewById<View>(R.id.learned_words_list).visibility = if (empty) View.GONE else View.VISIBLE
+        view.findViewById<TextView>(R.id.learned_words_empty).apply {
+            visibility = if (empty) View.VISIBLE else View.GONE
+            setText(if (state.allRows.isEmpty()) R.string.learned_words_empty else R.string.filter_nothing_found)
+        }
+        adapter.submitList(rows)
     }
 
     private fun showDeleteAllConfirmation() {
@@ -170,5 +200,14 @@ class LearnedWordsFragment : Fragment() {
             .setNegativeButton(android.R.string.cancel, null)
             .show()
             .also { Pills.destructive(it) }
+    }
+
+    private companion object {
+        const val SHOW = "show"
+        const val REGISTERED = "registered"
+        const val LEARNED = "learned"
+        const val SORT = "sort"
+        const val AZ = "az"
+        const val ZA = "za"
     }
 }

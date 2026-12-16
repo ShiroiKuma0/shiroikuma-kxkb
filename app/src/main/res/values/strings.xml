@@ -348,7 +348,9 @@
     <string name="keyboard_ui_apply_everywhere_on">Colours &amp; style apply everywhere; sizes to every app and layout of this geometry</string>
     <string name="keyboard_ui_apply_everywhere_off">Changes apply only to the current app · layout · geometry</string>
     <string name="keyboard_ui_bfu_title">Lock-screen keyboard</string>
-    <string name="keyboard_ui_bfu_layout">Layout before first unlock</string>
+    <string name="keyboard_ui_bfu_layout">Layout before first unlock · unfolded</string>
+    <string name="keyboard_ui_bfu_layout_semi">Layout before first unlock · semi-folded</string>
+    <string name="keyboard_ui_bfu_layout_folded">Layout before first unlock · folded</string>
     <string name="keyboard_ui_reset_layout">Reset layout to default</string>
     <string name="keyboard_ui_reset_layout_summary">Resets the size of the app you last typed in — other apps keep their own</string>
     <string name="keyboard_ui_reset_layout_done">Reset %1$s to default</string>
@@ -1115,6 +1117,102 @@
     <string name="editor_section_actions">This layout</string>
     <string name="editor_delete_row_confirm">Delete row %1$d and its keys?</string>
     <string name="editor_remove_page_confirm">Remove the page “%1$s” and its keys?</string>
+    <string name="chrome_language_row">Language: %1$s</string>
+    <string name="chrome_language_row_summary">The language of this app’s own pages — for this app only, whatever the phone and the keyboard layouts use.</string>
+    <string name="chrome_color_default">Default</string>
+    <string name="chrome_colors_reset">Reset all colours</string>
+    <string name="chrome_colors_reset_summary">Puts every colour of the app’s own pages back to its default.</string>
+    <string name="chrome_colors_note">The colours of the settings pages, the Library, the editor, dialogs and menus — not of the keyboard. Every item has a colour of its own, in the section of its item; one that was never set follows the two primaries here. Tap a colour to change it; “Default” in the picker puts its default back.</string>
+    <string name="chrome_area_foundation">Foundation</string>
+    <string name="chrome_area_text">Text</string>
+    <string name="chrome_area_buttons">Buttons</string>
+    <string name="chrome_area_switches">Switches and marks</string>
+    <string name="chrome_area_dialogs">Dialogs</string>
+    <string name="chrome_area_menus">Menus</string>
+    <string name="chrome_area_lists">Lists</string>
+    <string name="chrome_area_bars">Bars</string>
+    <string name="chrome_area_toasts">Toasts</string>
+    <string name="chrome_area_section_icons">Section icons</string>
+    <string name="chrome_about_package">Package</string>
+    <string name="chrome_about_version">Version</string>
+    <string name="chrome_about_version_code">Version code</string>
+    <string name="chrome_about_upstream_version">Upstream version</string>
+    <string name="chrome_about_build">Build</string>
+    <string name="chrome_about_first_installed">First installed</string>
+    <string name="chrome_about_this_installed">This version installed</string>
+    <string name="chrome_about_running_since">Running since</string>
+    <string name="chrome_about_running_for">%1$d d %2$d h %3$d min</string>
+    <string name="chrome_about_author">Author</string>
+    <string name="chrome_about_based_on">Based on</string>
+    <string name="chrome_about_licence">Licence</string>
+    <string name="chrome_about_source">Source code on GitHub</string>
+    <string name="chrome_about_no_browser">No browser is installed to open the address.</string>
+    <string name="chrome_about_repo" translatable="false">https://github.com/ShiroiKuma0/shiroikuma-kxkb</string>
+    <string name="chrome_about_based_on_value" translatable="false">Urik by urikdev</string>
+    <string name="keyboard_ui_char_card">Character card</string>
+    <string name="keyboard_ui_char_card_on">Name and properties of the highlighted character, above the long-press strip</string>
+    <string name="keyboard_ui_char_card_off">No card above the long-press strip</string>
+    <string name="keyboard_ui_item_char_card_baseline">Character card · baseline</string>
+    <string name="unicode_row_width">Width</string>
+    <string name="unicode_row_variant_of">Variant of</string>
+    <string name="unicode_row_variants">Variants</string>
+    <string name="unicode_row_composed_of">Composed of</string>
+    <string name="unicode_row_block">Block</string>
+    <string name="unicode_row_category">Category</string>
+    <string name="unicode_row_script">Script</string>
+    <string name="unicode_row_direction">Direction</string>
+    <string name="unicode_row_since">Since</string>
+    <string name="unicode_since_value">Unicode %1$s</string>
+    <string name="unicode_variant_of">variant of</string>
+    <string name="unicode_its_variants">Its variants</string>
+    <string name="unicode_more_variants">+ %1$d more</string>
+    <string name="unicode_card_hint">Tap: enter · tap a variant: look at it · long-press a text: copy it</string>
+    <string name="unicode_copied">Copied: %1$s</string>
+    <string name="unicode_variants_page">%1$d–%2$d of %3$d</string>
+    <string name="keyboard_ui_item_char_card_size">Character card size (%)</string>
+    <string name="keyboard_ui_char_card_compass">Character card on the compass guide</string>
+    <string name="keyboard_ui_char_card_compass_on">A held compass key shows the card of the highlighted direction</string>
+    <string name="keyboard_ui_char_card_compass_off">The compass guide has no card</string>
+    <string name="space_menu_char_info">Character info</string>
+    <string name="unicode_row_lookalikes">Lookalikes</string>
+    <string name="unicode_row_case">Case</string>
+    <string name="unicode_add_to_key">Add to this key</string>
+    <string name="unicode_lookalikes_pill">Lookalikes (%1$d)</string>
+    <string name="unicode_lookalikes_of">Looks like %1$s</string>
+    <string name="unicode_copy_code_as">Copy the code as</string>
+    <string name="unicode_open_in_moji">Open in 文字</string>
+    <string name="unicode_open_in_moji_failed">白い熊 文字 could not be opened</string>
+    <string name="unicode_card_hint_inspect">Tap a variant: look at it · long-press a text: copy it</string>
+    <string name="unicode_added_to_key">Added %1$s to the key’s long-press list</string>
+    <string name="unicode_add_failed">This key’s long-press list is not stored in the layout</string>
+    <string name="unicode_no_character">No character before the cursor</string>
+    <string name="unicode_em">%1$s em</string>
+    <string name="unicode_invisible">invisible</string>
+    <string name="unicode_code_points">%1$d code points</string>
+    <string name="unicode_kanji_on">On</string>
+    <string name="unicode_kanji_kun">Kun</string>
+    <string-array name="unicode_width_classes">
+        <item>Neutral</item><item>Ambiguous</item><item>Halfwidth</item><item>Fullwidth</item><item>Narrow</item><item>Wide</item>
+    </string-array>
+    <string-array name="unicode_categories">
+        <item>Unassigned</item><item>Uppercase letter</item><item>Lowercase letter</item><item>Titlecase letter</item>
+        <item>Modifier letter</item><item>Other letter</item><item>Non-spacing mark</item><item>Enclosing mark</item>
+        <item>Spacing mark</item><item>Decimal digit</item><item>Letter number</item><item>Other number</item>
+        <item>Space</item><item>Line separator</item><item>Paragraph separator</item><item>Control</item>
+        <item>Format</item><item>Private use</item><item>Surrogate</item><item>Dash punctuation</item>
+        <item>Opening punctuation</item><item>Closing punctuation</item><item>Connector punctuation</item>
+        <item>Other punctuation</item><item>Math symbol</item><item>Currency symbol</item><item>Modifier symbol</item>
+        <item>Other symbol</item><item>Opening quotation mark</item><item>Closing quotation mark</item>
+    </string-array>
+    <string-array name="unicode_directions">
+        <item>Left to right</item><item>Right to left</item><item>Number</item><item>Neutral</item><item>Follows its surroundings</item>
+    </string-array>
+    <string-array name="unicode_variant_kinds">
+        <item>None</item><item>Canonical</item><item>Compatibility form</item><item>Circled</item><item>Final form</item>
+        <item>Font variant</item><item>Fraction</item><item>Initial form</item><item>Isolated form</item>
+        <item>Medial form</item><item>Halfwidth</item><item>No-break</item><item>Small</item><item>Squared</item>
+        <item>Subscript</item><item>Superscript</item><item>Vertical</item><item>Fullwidth</item>
+    </string-array>
     <!-- chrome roles: generated -->
     <string name="chrome_role_accent">Accent</string>
     <string name="chrome_role_accent_note">The first primary: frames, marks and everything that has no colour of its own yet.</string>
@@ -1238,101 +1336,96 @@
     <string name="chrome_role_sec_warning_note">Resets and wipes.</string>
     <string name="chrome_role_sec_flash">Section icon: a brief flash</string>
     <string name="chrome_role_sec_flash_note">Brief messages.</string>
+    <string name="chrome_role_filter_field">Filter: search field</string>
+    <string name="chrome_role_filter_field_note">The frame of the search field over a list.</string>
+    <string name="chrome_role_filter_count">Filter: count</string>
+    <string name="chrome_role_filter_count_note">The number of items found; the total stands dim beside it.</string>
+    <string name="chrome_role_filter_panel">Filter: panel frame</string>
+    <string name="chrome_role_filter_panel_note">The frame of the panel that folds out under the filter row.</string>
+    <string name="chrome_role_filter_badge">Filter: badge</string>
+    <string name="chrome_role_filter_badge_note">The small badge on the fold button with the number of filters that are on.</string>
+    <string name="chrome_role_filter_badge_text">Filter: badge number</string>
+    <string name="chrome_role_filter_badge_text_note">The number inside the badge.</string>
+    <string name="chrome_role_filter_help">Filter: help line</string>
+    <string name="chrome_role_filter_help_note">The dim line of help at the foot of the panel.</string>
+    <string name="chrome_role_filter_state_1">Filter: state 1</string>
+    <string name="chrome_role_filter_state_1_note">The first state of a list (the first language), on its chip and in the share bar.</string>
+    <string name="chrome_role_filter_state_2">Filter: state 2</string>
+    <string name="chrome_role_filter_state_2_note">The second state of a list.</string>
+    <string name="chrome_role_filter_state_3">Filter: state 3</string>
+    <string name="chrome_role_filter_state_3_note">The third state of a list.</string>
+    <string name="chrome_role_filter_state_4">Filter: state 4</string>
+    <string name="chrome_role_filter_state_4_note">The fourth state of a list.</string>
+    <string name="chrome_role_filter_state_5">Filter: state 5</string>
+    <string name="chrome_role_filter_state_5_note">The fifth state of a list.</string>
+    <string name="chrome_role_filter_state_6">Filter: state 6</string>
+    <string name="chrome_role_filter_state_6_note">The sixth state of a list; further states take the colours again from the first.</string>
     <!-- /chrome roles -->
-    <string name="chrome_language_row">Language: %1$s</string>
-    <string name="chrome_language_row_summary">The language of this app’s own pages — for this app only, whatever the phone and the keyboard layouts use.</string>
-    <string name="chrome_color_default">Default</string>
-    <string name="chrome_colors_reset">Reset all colours</string>
-    <string name="chrome_colors_reset_summary">Puts every colour of the app’s own pages back to its default.</string>
-    <string name="chrome_colors_note">The colours of the settings pages, the Library, the editor, dialogs and menus — not of the keyboard. Every item has a colour of its own, in the section of its item; one that was never set follows the two primaries here. Tap a colour to change it; “Default” in the picker puts its default back.</string>
-    <string name="chrome_area_foundation">Foundation</string>
-    <string name="chrome_area_text">Text</string>
-    <string name="chrome_area_buttons">Buttons</string>
-    <string name="chrome_area_switches">Switches and marks</string>
-    <string name="chrome_area_dialogs">Dialogs</string>
-    <string name="chrome_area_menus">Menus</string>
-    <string name="chrome_area_lists">Lists</string>
-    <string name="chrome_area_bars">Bars</string>
-    <string name="chrome_area_toasts">Toasts</string>
-    <string name="chrome_area_section_icons">Section icons</string>
-    <string name="chrome_about_package">Package</string>
-    <string name="chrome_about_version">Version</string>
-    <string name="chrome_about_version_code">Version code</string>
-    <string name="chrome_about_upstream_version">Upstream version</string>
-    <string name="chrome_about_build">Build</string>
-    <string name="chrome_about_first_installed">First installed</string>
-    <string name="chrome_about_this_installed">This version installed</string>
-    <string name="chrome_about_running_since">Running since</string>
-    <string name="chrome_about_running_for">%1$d d %2$d h %3$d min</string>
-    <string name="chrome_about_author">Author</string>
-    <string name="chrome_about_based_on">Based on</string>
-    <string name="chrome_about_licence">Licence</string>
-    <string name="chrome_about_source">Source code on GitHub</string>
-    <string name="chrome_about_no_browser">No browser is installed to open the address.</string>
-    <string name="chrome_about_repo" translatable="false">https://github.com/ShiroiKuma0/shiroikuma-kxkb</string>
-    <string name="chrome_about_based_on_value" translatable="false">Urik by urikdev</string>
-    <string name="keyboard_ui_char_card">Character card</string>
-    <string name="keyboard_ui_char_card_on">Name and properties of the highlighted character, above the long-press strip</string>
-    <string name="keyboard_ui_char_card_off">No card above the long-press strip</string>
-    <string name="keyboard_ui_item_char_card_baseline">Character card · baseline</string>
-    <string name="unicode_row_width">Width</string>
-    <string name="unicode_row_variant_of">Variant of</string>
-    <string name="unicode_row_variants">Variants</string>
-    <string name="unicode_row_composed_of">Composed of</string>
-    <string name="unicode_row_block">Block</string>
-    <string name="unicode_row_category">Category</string>
-    <string name="unicode_row_script">Script</string>
-    <string name="unicode_row_direction">Direction</string>
-    <string name="unicode_row_since">Since</string>
-    <string name="unicode_since_value">Unicode %1$s</string>
-    <string name="unicode_variant_of">variant of</string>
-    <string name="unicode_its_variants">Its variants</string>
-    <string name="unicode_more_variants">+ %1$d more</string>
-    <string name="unicode_card_hint">Tap: enter · tap a variant: look at it · long-press a text: copy it</string>
-    <string name="unicode_copied">Copied: %1$s</string>
-    <string name="unicode_variants_page">%1$d–%2$d of %3$d</string>
-    <string name="keyboard_ui_item_char_card_size">Character card size (%)</string>
-    <string name="keyboard_ui_char_card_compass">Character card on the compass guide</string>
-    <string name="keyboard_ui_char_card_compass_on">A held compass key shows the card of the highlighted direction</string>
-    <string name="keyboard_ui_char_card_compass_off">The compass guide has no card</string>
-    <string name="space_menu_char_info">Character info</string>
-    <string name="unicode_row_lookalikes">Lookalikes</string>
-    <string name="unicode_row_case">Case</string>
-    <string name="unicode_add_to_key">Add to this key</string>
-    <string name="unicode_lookalikes_pill">Lookalikes (%1$d)</string>
-    <string name="unicode_lookalikes_of">Looks like %1$s</string>
-    <string name="unicode_copy_code_as">Copy the code as</string>
-    <string name="unicode_open_in_moji">Open in 文字</string>
-    <string name="unicode_open_in_moji_failed">白い熊 文字 could not be opened</string>
-    <string name="unicode_card_hint_inspect">Tap a variant: look at it · long-press a text: copy it</string>
-    <string name="unicode_added_to_key">Added %1$s to the key’s long-press list</string>
-    <string name="unicode_add_failed">This key’s long-press list is not stored in the layout</string>
-    <string name="unicode_no_character">No character before the cursor</string>
-    <string name="unicode_em">%1$s em</string>
-    <string name="unicode_invisible">invisible</string>
-    <string name="unicode_code_points">%1$d code points</string>
-    <string name="unicode_kanji_on">On</string>
-    <string name="unicode_kanji_kun">Kun</string>
-    <string-array name="unicode_width_classes">
-        <item>Neutral</item><item>Ambiguous</item><item>Halfwidth</item><item>Fullwidth</item><item>Narrow</item><item>Wide</item>
-    </string-array>
-    <string-array name="unicode_categories">
-        <item>Unassigned</item><item>Uppercase letter</item><item>Lowercase letter</item><item>Titlecase letter</item>
-        <item>Modifier letter</item><item>Other letter</item><item>Non-spacing mark</item><item>Enclosing mark</item>
-        <item>Spacing mark</item><item>Decimal digit</item><item>Letter number</item><item>Other number</item>
-        <item>Space</item><item>Line separator</item><item>Paragraph separator</item><item>Control</item>
-        <item>Format</item><item>Private use</item><item>Surrogate</item><item>Dash punctuation</item>
-        <item>Opening punctuation</item><item>Closing punctuation</item><item>Connector punctuation</item>
-        <item>Other punctuation</item><item>Math symbol</item><item>Currency symbol</item><item>Modifier symbol</item>
-        <item>Other symbol</item><item>Opening quotation mark</item><item>Closing quotation mark</item>
-    </string-array>
-    <string-array name="unicode_directions">
-        <item>Left to right</item><item>Right to left</item><item>Number</item><item>Neutral</item><item>Follows its surroundings</item>
-    </string-array>
-    <string-array name="unicode_variant_kinds">
-        <item>None</item><item>Canonical</item><item>Compatibility form</item><item>Circled</item><item>Final form</item>
-        <item>Font variant</item><item>Fraction</item><item>Initial form</item><item>Isolated form</item>
-        <item>Medial form</item><item>Halfwidth</item><item>No-break</item><item>Small</item><item>Squared</item>
-        <item>Subscript</item><item>Superscript</item><item>Vertical</item><item>Fullwidth</item>
-    </string-array>
+    <string name="filter_search_hint">Search</string>
+    <string name="filter_clear_text">Empty the search field</string>
+    <string name="filter_clear_all">Clear every filter</string>
+    <string name="filter_fold">Show or hide the filters</string>
+    <string name="filter_nothing_on">Nothing filtered —</string>
+    <string name="filter_help">Hold a chip and drag it: rearrange, or pin it up in the row.</string>
+    <string name="filter_clear">✕ Clear</string>
+    <string name="filter_size_all">All ⊞</string>
+    <string name="filter_size_less">Less ⊟</string>
+    <string name="filter_all">All</string>
+    <string name="filter_group_state">State</string>
+    <string name="filter_group_show_only">Show only</string>
+    <string name="filter_group_kind">Kind</string>
+    <string name="filter_group_fold">Fold</string>
+    <string name="filter_group_sort">Sort by</string>
+    <string name="filter_explain_all">Shows the whole list, in every state.</string>
+    <string name="filter_explain_state">Shows only what is in “%1$s”. A tap on the chosen state goes back to All; a sideways swipe over the list moves from state to state.</string>
+    <string name="filter_explain_show_only">Shows only what is “%1$s”. A second tap switches it off again.</string>
+    <string name="filter_explain_sort">Sorts the list by “%1$s”.</string>
+    <string name="filter_explain_drag">Hold and drag it to rearrange it within its group, or carry it up into the row to pin it there; carried back down, it is unpinned. The colours of the filters are set on the UI page, in the section “Filters”.</string>
+    <string name="filter_ui_page">UI page</string>
+    <string name="filter_nothing_found">Nothing matches the filters.</string>
+    <string name="filter_learned_registered">Registered by you</string>
+    <string name="filter_learned_typed">Learned from typing</string>
+    <string name="filter_kind_words">Words</string>
+    <string name="filter_kind_shortcuts">Shortcuts</string>
+    <string name="filter_kind_readings">Japanese readings</string>
+    <string name="filter_sort_az">A–Z</string>
+    <string name="filter_sort_za">Z–A</string>
+    <string name="filter_sort_language">Language</string>
+    <string name="filter_sort_most_used">Most used</string>
+    <string name="filter_sort_registry">Registry order</string>
+    <string name="filter_sort_name">Name</string>
+    <string name="filter_sort_width">Width</string>
+    <string name="filter_library_in_switcher">In the switcher</string>
+    <string name="filter_library_hidden">Hidden</string>
+    <string name="filter_library_custom">Custom</string>
+    <string name="filter_library_stock">Stock</string>
+    <string name="filter_library_closed">閉</string>
+    <string name="filter_library_open">Not 閉</string>
+    <string name="filter_reset_order">Reset filter order</string>
+    <string name="filter_reset_order_summary">Puts the chips of every filtered list back in their built order, and the pinned chips back to the defaults.</string>
+    <string name="filter_reset_order_done">Filter order reset</string>
+    <string name="chrome_area_filters">Filters</string>
+    <string name="kb_ui_lists">Lists</string>
+    <string name="kb_ui_lists_walk_capture_summary">Sentences recorded on a walk, waiting to be reviewed</string>
+    <string name="kb_ui_lists_voice_corpus_summary">Your kept dictations and what you corrected in them</string>
+    <string name="backup_part_walk_capture">Walk capture (recordings waiting to be reviewed, with their sentences)</string>
+    <string name="filter_measure_summary">%1$s — %2$s (default %3$s)</string>
+    <string name="filter_measure_off_frame">Frame: off</string>
+    <string name="filter_measure_off_frame_note">The thin frame of a chip that is off, of the search field and of the fold button.</string>
+    <string name="filter_measure_on_frame">Frame: on</string>
+    <string name="filter_measure_on_frame_note">The frame of a chosen chip or token, and of the unfolded fold button.</string>
+    <string name="filter_measure_glow_width">Glow: width</string>
+    <string name="filter_measure_glow_width_note">How far the glow of a chosen chip, token or segment reaches; 0 switches it off.</string>
+    <string name="filter_measure_glow_strength">Glow: strength</string>
+    <string name="filter_measure_glow_strength_note">How strongly the glow shows.</string>
+    <string name="filter_measure_bar_height">Share bar: height</string>
+    <string name="filter_measure_bar_height_note">The height of the share bar, the chosen segment\'s thickness included.</string>
+    <string name="filter_measure_bar_dim">Share bar: dimming</string>
+    <string name="filter_measure_bar_dim_note">How much of its colour a segment that is not chosen keeps.</string>
+    <string name="filter_measure_badge_size">Badge: size</string>
+    <string name="filter_measure_badge_size_note">The badge on the fold button with the number of filters that are on.</string>
+    <string name="filter_measure_panel_frame">Panel: frame</string>
+    <string name="filter_measure_panel_frame_note">The frame of the panel that folds out under the filter row.</string>
+    <string name="filter_measure_panel_radius">Panel: corners</string>
+    <string name="filter_measure_panel_radius_note">The rounding of the panel\'s corners.</string>
 </resources>

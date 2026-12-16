@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import com.urik.keyboard.service.FoldState
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,9 +46,36 @@ class BfuLayoutTest {
         repository.getLayoutForMode(KeyboardMode.LETTERS, Locale.forLanguageTag("en")).getOrNull()?.id
 
     @Test
-    fun `unset pick shows the GNU QWERTY 10c default`() = runTest {
-        assertEquals("gnu_qwerty_5r10c", BfuLayoutPrefs.layoutId(context))
-        assertEquals("gnu_qwerty_5r10c", bfuLayoutId())
+    fun `unset pick shows GNU 15c on the open screen`() = runTest {
+        assertEquals("gnu_5r15c", BfuLayoutPrefs.layoutId(context))
+        assertEquals("gnu_5r15c", bfuLayoutId())
+    }
+
+    @Test
+    fun `unset pick shows the 10c with one spacebar on the folded screen`() = runTest {
+        repository.bfuFold = FoldState.FOLDED
+        assertEquals("en_5r10c_closed", BfuLayoutPrefs.foldedLayoutId(context))
+        assertEquals("en_5r10c_closed", bfuLayoutId())
+    }
+
+    @Test
+    fun `each fold state keeps its own pick`() = runTest {
+        BfuLayoutPrefs.setLayoutId(context, "gnu_5r13c")
+        BfuLayoutPrefs.setSemiLayoutId(context, "gnu_qwerty_5r15c")
+        BfuLayoutPrefs.setFoldedLayoutId(context, "gnu_5r15c_closed")
+        repository.bfuFold = FoldState.UNFOLDED
+        assertEquals("gnu_5r13c", bfuLayoutId())
+        repository.bfuFold = FoldState.SEMI_FOLDED
+        assertEquals("gnu_qwerty_5r15c", bfuLayoutId())
+        repository.bfuFold = FoldState.FOLDED
+        assertEquals("gnu_5r15c_closed", bfuLayoutId())
+    }
+
+    @Test
+    fun `an unset semi-folded pick follows the unfolded one`() {
+        assertEquals("gnu_5r15c", BfuLayoutPrefs.semiLayoutId(context))
+        BfuLayoutPrefs.setLayoutId(context, "gnu_5r13c")
+        assertEquals("gnu_5r13c", BfuLayoutPrefs.semiLayoutId(context))
     }
 
     @Test
@@ -68,7 +96,7 @@ class BfuLayoutTest {
     @Test
     fun `a malformed id is ignored rather than stored`() {
         BfuLayoutPrefs.setLayoutId(context, "../../etc/passwd")
-        assertEquals("gnu_qwerty_5r10c", BfuLayoutPrefs.layoutId(context))
+        assertEquals("gnu_5r15c", BfuLayoutPrefs.layoutId(context))
     }
 
     @Test

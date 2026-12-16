@@ -32,6 +32,8 @@ data class LearnedWordsUiState(
     val tabs: List<LanguageTab> = emptyList(),
     val selectedTag: String? = null,
     val rows: List<LearnedWordRow> = emptyList(),
+    /** Every row of every language, for the filter of the page. */
+    val allRows: List<LearnedWordRow> = emptyList(),
     val isLoading: Boolean = true
 )
 
@@ -92,7 +94,13 @@ constructor(
                 ?: settings.primaryLayoutLanguage.takeIf { it in tags }
                 ?: tags.firstOrNull()
             _uiState.value =
-                LearnedWordsUiState(tabs = tabs, selectedTag = selected, rows = rowsFor(selected), isLoading = false)
+                LearnedWordsUiState(
+                    tabs = tabs,
+                    selectedTag = selected,
+                    rows = rowsFor(selected),
+                    allRows = tags.flatMap { rowsByLanguage[it].orEmpty() },
+                    isLoading = false
+                )
         }
     }
 
