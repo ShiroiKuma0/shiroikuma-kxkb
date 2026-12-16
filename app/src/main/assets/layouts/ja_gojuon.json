@@ -981,12 +981,36 @@
         ],
         [
           {
+            "type": "action",
+            "action": "shift",
+            "attributes": {
+              "style": "Functional",
+              "widthClass": "Regular"
+            },
+            "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "space",
+            "attributes": {
+              "style": "Spacebar"
+            },
+            "width": 2.0
+          },
+          {
+            "type": "action",
+            "action": "tab",
+            "attributes": {
+              "style": "Functional"
+            },
+            "width": 1.0
+          },
+          {
             "type": "cluster",
-            "cluster": " 「」",
-            "char": "「",
+            "cluster": " 。、",
+            "char": "。",
             "flick": {
-              "left": " ",
-              "right": "」"
+              "right": "、"
             },
             "attributes": {
               "style": "Functional"
@@ -1007,10 +1031,11 @@
           },
           {
             "type": "cluster",
-            "cluster": " 。、",
-            "char": "。",
+            "cluster": " 「」",
+            "char": "「",
             "flick": {
-              "right": "、"
+              "left": " ",
+              "right": "」"
             },
             "attributes": {
               "style": "Functional"
@@ -1018,20 +1043,23 @@
             "width": 1.0
           },
           {
-            "type": "action",
-            "action": "tab",
+            "type": "compass",
+            "char": "〜",
+            "flick": {
+              "up": {
+                "layer": "alt0",
+                "label": "sym"
+              },
+              "down": {
+                "layer": "alt3",
+                "label": "Num"
+              }
+            },
             "attributes": {
-              "style": "Functional"
+              "style": "Functional",
+              "widthClass": "Regular"
             },
             "width": 1.0
-          },
-          {
-            "type": "action",
-            "action": "space",
-            "attributes": {
-              "style": "Spacebar"
-            },
-            "width": 2.0
           },
           {
             "type": "action",
@@ -1062,30 +1090,24 @@
             "width": 1.0
           },
           {
+            "type": "action",
+            "action": "space",
+            "attributes": {
+              "style": "Spacebar"
+            },
+            "width": 2.0
+          },
+          {
             "type": "compass",
-            "char": "〜",
+            "char": "🎙",
             "flick": {
-              "up": {
-                "layer": "alt0",
-                "label": "sym"
-              },
-              "down": {
-                "layer": "alt3",
-                "label": "Num"
+              "center": {
+                "action": "voice",
+                "label": "🎙"
               }
             },
             "attributes": {
-              "style": "Functional",
-              "widthClass": "Regular"
-            },
-            "width": 1.0
-          },
-          {
-            "type": "action",
-            "action": "shift",
-            "attributes": {
-              "style": "Functional",
-              "widthClass": "Regular"
+              "style": "Functional"
             },
             "width": 1.0
           }

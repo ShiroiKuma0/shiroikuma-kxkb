@@ -1213,7 +1213,8 @@
               "〇",
               "Ž",
               "Ź",
-              "Ż"
+              "Ż",
+              "ꝫ"
             ]
           },
           {
@@ -1358,7 +1359,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "action",
@@ -1367,7 +1368,7 @@
               "style": "Spacebar",
               "widthClass": "Custom1"
             },
-            "width": 3.0
+            "width": 3
           },
           {
             "type": "compass",
@@ -1396,7 +1397,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "cluster",
@@ -1410,30 +1411,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
-          },
-          {
-            "type": "compass",
-            "char": "action_settings",
-            "flick": {
-              "center": {
-                "action": "settings",
-                "label": "action_settings"
-              },
-              "up": "%",
-              "down": "\"",
-              "left": ":",
-              "right": "'",
-              "upLeft": "@",
-              "upRight": "–",
-              "downLeft": "+",
-              "downRight": "&"
-            },
-            "attributes": {
-              "style": "Functional",
-              "moreKeyMode": "OnlyExplicit"
-            },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "compass",
@@ -1453,7 +1431,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "compass",
@@ -1461,7 +1439,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "action",
@@ -1469,7 +1447,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "compass",
@@ -1495,7 +1473,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "action",
@@ -1504,7 +1482,7 @@
               "style": "Spacebar",
               "widthClass": "Custom1"
             },
-            "width": 3.0
+            "width": 3
           },
           {
             "type": "compass",
@@ -1518,7 +1496,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           }
         ]
       ]
@@ -1839,7 +1817,7 @@
               "style": "Functional",
               "showPopup": false
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "action",
@@ -1848,7 +1826,7 @@
               "style": "Spacebar",
               "widthClass": "Custom1"
             },
-            "width": 3.0
+            "width": 3
           },
           {
             "type": "cluster",
@@ -1862,7 +1840,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "cluster",
@@ -1876,7 +1854,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "compass",
@@ -1894,7 +1872,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "compass",
@@ -1908,7 +1886,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "action",
@@ -1916,7 +1894,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "action",
@@ -1925,7 +1903,7 @@
               "style": "Spacebar",
               "widthClass": "Custom1"
             },
-            "width": 3.0
+            "width": 3
           },
           {
             "type": "action",
@@ -1933,7 +1911,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           }
         ]
       ]
@@ -2206,7 +2184,7 @@
               "style": "Functional",
               "showPopup": false
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "action",
@@ -2215,7 +2193,7 @@
               "style": "Spacebar",
               "widthClass": "Custom1"
             },
-            "width": 3.0
+            "width": 3
           },
           {
             "type": "cluster",
@@ -2229,7 +2207,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "cluster",
@@ -2243,7 +2221,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "compass",
@@ -2261,7 +2239,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "compass",
@@ -2275,7 +2253,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "action",
@@ -2283,7 +2261,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           },
           {
             "type": "action",
@@ -2292,7 +2270,7 @@
               "style": "Spacebar",
               "widthClass": "Custom1"
             },
-            "width": 3.0
+            "width": 3
           },
           {
             "type": "action",
@@ -2300,7 +2278,7 @@
             "attributes": {
               "style": "Functional"
             },
-            "width": 1.0
+            "width": 1
           }
         ]
       ]

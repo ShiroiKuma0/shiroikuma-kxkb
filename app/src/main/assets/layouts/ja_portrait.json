@@ -453,19 +453,6 @@
         ],
         [
           {
-            "type": "cluster",
-            "cluster": " 「」",
-            "char": "「",
-            "flick": {
-              "left": " ",
-              "right": "」"
-            },
-            "attributes": {
-              "widthClass": "Custom1"
-            },
-            "width": 1.0
-          },
-          {
             "type": "action",
             "action": "shift",
             "attributes": {
@@ -474,16 +461,12 @@
             "width": 1.0
           },
           {
-            "type": "cluster",
-            "cluster": " 。、",
-            "char": "。",
-            "flick": {
-              "right": "、"
-            },
+            "type": "action",
+            "action": "space",
             "attributes": {
-              "widthClass": "Custom1"
+              "style": "Spacebar"
             },
-            "width": 1.0
+            "width": 2.0
           },
           {
             "type": "compass",
@@ -504,28 +487,43 @@
             "width": 1.0
           },
           {
-            "type": "action",
-            "action": "space",
-            "attributes": {
-              "style": "Spacebar"
+            "type": "cluster",
+            "cluster": " 。、",
+            "char": "。",
+            "flick": {
+              "right": "、"
             },
-            "width": 2.0
-          },
-          {
-            "type": "action",
-            "action": "backspace",
             "attributes": {
-              "widthClass": "Custom1",
-              "repeatableEnabled": true
+              "widthClass": "Custom1"
             },
             "width": 1.0
           },
           {
-            "type": "action",
-            "action": "enter",
+            "type": "cluster",
+            "cluster": " ？！",
+            "char": "？",
+            "flick": {
+              "right": "！",
+              "up": {
+                "layer": "alt1",
+                "label": "altGr"
+              }
+            },
             "attributes": {
-              "widthClass": "Custom1",
-              "style": "Action"
+              "widthClass": "Custom1"
+            },
+            "width": 1.0
+          },
+          {
+            "type": "cluster",
+            "cluster": " 「」",
+            "char": "「",
+            "flick": {
+              "left": " ",
+              "right": "」"
+            },
+            "attributes": {
+              "widthClass": "Custom1"
             },
             "width": 1.0
           },
@@ -548,20 +546,30 @@
             "width": 1.0
           },
           {
-            "type": "cluster",
-            "cluster": " ？！",
-            "char": "？",
-            "flick": {
-              "right": "！",
-              "up": {
-                "layer": "alt1",
-                "label": "altGr"
-              }
-            },
+            "type": "action",
+            "action": "backspace",
             "attributes": {
-              "widthClass": "Custom1"
+              "widthClass": "Custom1",
+              "repeatableEnabled": true
             },
             "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "enter",
+            "attributes": {
+              "widthClass": "Custom1",
+              "style": "Action"
+            },
+            "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "space",
+            "attributes": {
+              "style": "Spacebar"
+            },
+            "width": 2.0
           },
           {
             "type": "compass",

@@ -903,21 +903,24 @@
         ],
         [
           {
-            "type": "cluster",
-            "cluster": " 「」",
-            "char": "「",
-            "flick": {
-              "left": " ",
-              "right": "」"
-            },
-            "width": 1.0
-          },
-          {
             "type": "action",
             "action": "shift",
             "attributes": {
               "widthClass": "Regular"
             },
+            "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "space",
+            "attributes": {
+              "style": "Spacebar"
+            },
+            "width": 2.0
+          },
+          {
+            "type": "action",
+            "action": "tab",
             "width": 1.0
           },
           {
@@ -930,17 +933,41 @@
             "width": 1.0
           },
           {
-            "type": "action",
-            "action": "tab",
+            "type": "cluster",
+            "cluster": " ？！",
+            "char": "？",
+            "flick": {
+              "right": "！"
+            },
             "width": 1.0
           },
           {
-            "type": "action",
-            "action": "space",
-            "attributes": {
-              "style": "Spacebar"
+            "type": "cluster",
+            "cluster": " 「」",
+            "char": "「",
+            "flick": {
+              "left": " ",
+              "right": "」"
             },
-            "width": 2.0
+            "width": 1.0
+          },
+          {
+            "type": "compass",
+            "char": "〜",
+            "flick": {
+              "up": {
+                "layer": "alt0",
+                "label": "sym"
+              },
+              "down": {
+                "layer": "alt3",
+                "label": "Num"
+              }
+            },
+            "attributes": {
+              "widthClass": "Regular"
+            },
+            "width": 1.0
           },
           {
             "type": "action",
@@ -967,29 +994,24 @@
             "width": 1.0
           },
           {
+            "type": "action",
+            "action": "space",
+            "attributes": {
+              "style": "Spacebar"
+            },
+            "width": 2.0
+          },
+          {
             "type": "compass",
-            "char": "〜",
+            "char": "🎙",
             "flick": {
-              "up": {
-                "layer": "alt0",
-                "label": "sym"
-              },
-              "down": {
-                "layer": "alt3",
-                "label": "Num"
+              "center": {
+                "action": "voice",
+                "label": "🎙"
               }
             },
             "attributes": {
-              "widthClass": "Regular"
-            },
-            "width": 1.0
-          },
-          {
-            "type": "cluster",
-            "cluster": " ？！",
-            "char": "？",
-            "flick": {
-              "right": "！"
+              "style": "Functional"
             },
             "width": 1.0
           }

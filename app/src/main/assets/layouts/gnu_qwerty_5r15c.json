@@ -1414,29 +1414,6 @@
           },
           {
             "type": "compass",
-            "char": "action_settings",
-            "flick": {
-              "center": {
-                "action": "settings",
-                "label": "action_settings"
-              },
-              "up": "%",
-              "down": "\"",
-              "left": ":",
-              "right": "'",
-              "upLeft": "@",
-              "upRight": "–",
-              "downLeft": "+",
-              "downRight": "&"
-            },
-            "attributes": {
-              "style": "Functional",
-              "moreKeyMode": "OnlyExplicit"
-            },
-            "width": 1.0
-          },
-          {
-            "type": "compass",
             "char": ":",
             "flick": {
               "up": "!",

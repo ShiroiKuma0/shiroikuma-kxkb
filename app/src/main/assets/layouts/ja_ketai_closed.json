@@ -1,0 +1,1093 @@
+{
+  "locale": "ja",
+  "script": "Hira",
+  "isRTL": false,
+  "showFlickHints": true,
+  "modes": {
+    "letters": {
+      "rows": [
+        [
+          {
+            "type": "chord",
+            "keys": "S-TAB",
+            "label": "S-Tab"
+          },
+          {
+            "type": "case",
+            "normal": {
+              "type": "compass",
+              "char": "あ",
+              "flick": {
+                "up": "う",
+                "down": "お",
+                "left": "い",
+                "right": "え"
+              }
+            },
+            "shiftedManually": {
+              "type": "compass",
+              "char": "ア",
+              "flick": {
+                "up": "ウ",
+                "down": "オ",
+                "left": "イ",
+                "right": "エ"
+              }
+            }
+          },
+          {
+            "type": "case",
+            "normal": {
+              "type": "compass",
+              "char": "か",
+              "flick": {
+                "up": "く",
+                "down": "こ",
+                "left": "き",
+                "right": "け"
+              }
+            },
+            "shiftedManually": {
+              "type": "compass",
+              "char": "カ",
+              "flick": {
+                "up": "ク",
+                "down": "コ",
+                "left": "キ",
+                "right": "ケ"
+              }
+            }
+          },
+          {
+            "type": "case",
+            "normal": {
+              "type": "compass",
+              "char": "さ",
+              "flick": {
+                "up": "す",
+                "down": "そ",
+                "left": "し",
+                "right": "せ"
+              }
+            },
+            "shiftedManually": {
+              "type": "compass",
+              "char": "サ",
+              "flick": {
+                "up": "ス",
+                "down": "ソ",
+                "left": "シ",
+                "right": "セ"
+              }
+            }
+          },
+          {
+            "type": "action",
+            "action": "backspace",
+            "attributes": {
+              "style": "Functional",
+              "repeatableEnabled": true
+            }
+          }
+        ],
+        [
+          {
+            "type": "compass",
+            "char": "←",
+            "flick": {
+              "center": {
+                "action": "arrow_left",
+                "label": "←"
+              }
+            }
+          },
+          {
+            "type": "case",
+            "normal": {
+              "type": "compass",
+              "char": "た",
+              "flick": {
+                "up": "つ",
+                "down": "と",
+                "left": "ち",
+                "right": "て"
+              }
+            },
+            "shiftedManually": {
+              "type": "compass",
+              "char": "タ",
+              "flick": {
+                "up": "ツ",
+                "down": "ト",
+                "left": "チ",
+                "right": "テ"
+              }
+            }
+          },
+          {
+            "type": "case",
+            "normal": {
+              "type": "compass",
+              "char": "な",
+              "flick": {
+                "up": "ぬ",
+                "down": "の",
+                "left": "に",
+                "right": "ね"
+              }
+            },
+            "shiftedManually": {
+              "type": "compass",
+              "char": "ナ",
+              "flick": {
+                "up": "ヌ",
+                "down": "ノ",
+                "left": "ニ",
+                "right": "ネ"
+              }
+            }
+          },
+          {
+            "type": "case",
+            "normal": {
+              "type": "compass",
+              "char": "は",
+              "flick": {
+                "up": "ふ",
+                "down": "ほ",
+                "left": "ひ",
+                "right": "へ"
+              }
+            },
+            "shiftedManually": {
+              "type": "compass",
+              "char": "ハ",
+              "flick": {
+                "up": "フ",
+                "down": "ホ",
+                "left": "ヒ",
+                "right": "ヘ"
+              }
+            }
+          },
+          {
+            "type": "compass",
+            "char": "→",
+            "flick": {
+              "center": {
+                "action": "arrow_right",
+                "label": "→"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "type": "action",
+            "action": "tab",
+            "width": 1.0
+          },
+          {
+            "type": "case",
+            "normal": {
+              "type": "compass",
+              "char": "ま",
+              "flick": {
+                "up": "む",
+                "down": "も",
+                "left": "み",
+                "right": "め"
+              }
+            },
+            "shiftedManually": {
+              "type": "compass",
+              "char": "マ",
+              "flick": {
+                "up": "ム",
+                "down": "モ",
+                "left": "ミ",
+                "right": "メ"
+              }
+            },
+            "width": 1.0
+          },
+          {
+            "type": "case",
+            "normal": {
+              "type": "compass",
+              "char": "や",
+              "flick": {
+                "up": "ゆ",
+                "down": "よ",
+                "left": "ゃ",
+                "right": "ゅ",
+                "downRight": "ょ"
+              }
+            },
+            "shiftedManually": {
+              "type": "compass",
+              "char": "ヤ",
+              "flick": {
+                "up": "ユ",
+                "down": "ヨ",
+                "left": "ャ",
+                "right": "ュ",
+                "downRight": "ョ"
+              }
+            },
+            "width": 1.0
+          },
+          {
+            "type": "case",
+            "normal": {
+              "type": "compass",
+              "char": "ら",
+              "flick": {
+                "up": "る",
+                "down": "ろ",
+                "left": "り",
+                "right": "れ"
+              }
+            },
+            "shiftedManually": {
+              "type": "compass",
+              "char": "ラ",
+              "flick": {
+                "up": "ル",
+                "down": "ロ",
+                "left": "リ",
+                "right": "レ"
+              }
+            },
+            "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "space",
+            "width": 1.0,
+            "appearance": {
+              "fontScale": 0.85
+            }
+          }
+        ],
+        [
+          {
+            "type": "action",
+            "action": "language_switch",
+            "attributes": {
+              "style": "Functional"
+            }
+          },
+          {
+            "type": "compass",
+            "char": "。"
+          },
+          {
+            "type": "case",
+            "normal": {
+              "type": "compass",
+              "char": "わ",
+              "flick": {
+                "up": "ん",
+                "down": "・",
+                "left": "を",
+                "right": "ー"
+              }
+            },
+            "shiftedManually": {
+              "type": "compass",
+              "char": "ワ",
+              "flick": {
+                "up": "ン",
+                "down": "・",
+                "left": "ヲ",
+                "right": "ー"
+              }
+            }
+          },
+          {
+            "type": "compass",
+            "char": "、",
+            "flick": {
+              "up": "？",
+              "down": "…",
+              "right": "！"
+            }
+          },
+          {
+            "type": "action",
+            "action": "enter",
+            "attributes": {
+              "style": "Action"
+            }
+          }
+        ],
+        [
+          {
+            "type": "action",
+            "action": "shift",
+            "attributes": {
+              "widthClass": "Regular"
+            },
+            "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "tab",
+            "width": 1.0
+          },
+          {
+            "type": "cluster",
+            "cluster": " 。、",
+            "char": "。",
+            "flick": {
+              "right": "、"
+            },
+            "width": 1.0
+          },
+          {
+            "type": "cluster",
+            "cluster": " ？！",
+            "char": "？",
+            "flick": {
+              "right": "！"
+            },
+            "width": 1.0
+          },
+          {
+            "type": "cluster",
+            "cluster": " 「」",
+            "char": "「",
+            "flick": {
+              "left": " ",
+              "right": "」"
+            },
+            "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "space",
+            "attributes": {
+              "style": "Spacebar"
+            },
+            "width": 2.0
+          },
+          {
+            "type": "compass",
+            "char": "〜",
+            "flick": {
+              "up": {
+                "layer": "alt0",
+                "label": "sym"
+              },
+              "down": {
+                "layer": "alt3",
+                "label": "Num"
+              }
+            },
+            "attributes": {
+              "widthClass": "Regular"
+            },
+            "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "backspace",
+            "attributes": {
+              "widthClass": "Regular",
+              "repeatableEnabled": true
+            },
+            "width": 1.0
+          },
+          {
+            "type": "compass",
+            "char": "⏎",
+            "flick": {
+              "center": {
+                "action": "enter",
+                "label": "⏎"
+              },
+              "up": {
+                "layer": "alt1",
+                "label": "altGr"
+              }
+            },
+            "width": 1.0
+          },
+          {
+            "type": "compass",
+            "char": "🎙",
+            "flick": {
+              "center": {
+                "action": "voice",
+                "label": "🎙"
+              }
+            },
+            "attributes": {
+              "style": "Functional"
+            },
+            "width": 1.0
+          }
+        ]
+      ]
+    },
+    "numbers": {
+      "rows": [
+        [
+          {
+            "type": "compass",
+            "char": "1"
+          },
+          {
+            "type": "compass",
+            "char": "2"
+          },
+          {
+            "type": "compass",
+            "char": "3"
+          },
+          {
+            "type": "compass",
+            "char": "4"
+          },
+          {
+            "type": "compass",
+            "char": "5"
+          },
+          {
+            "type": "compass",
+            "char": "6"
+          },
+          {
+            "type": "compass",
+            "char": "7"
+          },
+          {
+            "type": "compass",
+            "char": "8"
+          },
+          {
+            "type": "compass",
+            "char": "9"
+          },
+          {
+            "type": "compass",
+            "char": "0"
+          }
+        ],
+        [
+          {
+            "type": "compass",
+            "char": "㌔"
+          },
+          {
+            "type": "compass",
+            "char": "㌕"
+          },
+          {
+            "type": "compass",
+            "char": "㌖"
+          },
+          {
+            "type": "compass",
+            "char": "㍾"
+          },
+          {
+            "type": "compass",
+            "char": "㍽"
+          },
+          {
+            "type": "compass",
+            "char": "㍼"
+          },
+          {
+            "type": "compass",
+            "char": "㍻"
+          },
+          {
+            "type": "compass",
+            "char": "㋿"
+          },
+          {
+            "type": "compass",
+            "char": "@"
+          },
+          {
+            "type": "compass",
+            "char": "〇"
+          }
+        ],
+        [
+          {
+            "type": "compass",
+            "char": "｟"
+          },
+          {
+            "type": "compass",
+            "char": "｠"
+          },
+          {
+            "type": "compass",
+            "char": "《"
+          },
+          {
+            "type": "compass",
+            "char": "》"
+          },
+          {
+            "type": "compass",
+            "char": "【"
+          },
+          {
+            "type": "compass",
+            "char": "】"
+          },
+          {
+            "type": "compass",
+            "char": "『"
+          },
+          {
+            "type": "compass",
+            "char": "』"
+          },
+          {
+            "type": "compass",
+            "char": "「"
+          },
+          {
+            "type": "compass",
+            "char": "」"
+          }
+        ],
+        [
+          {
+            "type": "compass",
+            "char": "¥"
+          },
+          {
+            "type": "compass",
+            "char": "€"
+          },
+          {
+            "type": "compass",
+            "char": "°"
+          },
+          {
+            "type": "compass",
+            "char": "…"
+          },
+          {
+            "type": "compass",
+            "char": "<"
+          },
+          {
+            "type": "compass",
+            "char": ">"
+          },
+          {
+            "type": "compass",
+            "char": "'"
+          },
+          {
+            "type": "compass",
+            "char": "\""
+          },
+          {
+            "type": "compass",
+            "char": "〜"
+          },
+          {
+            "type": "compass",
+            "char": "…"
+          }
+        ],
+        [
+          {
+            "type": "compass",
+            "char": "{"
+          },
+          {
+            "type": "compass",
+            "char": "}"
+          },
+          {
+            "type": "compass",
+            "char": "["
+          },
+          {
+            "type": "compass",
+            "char": "]"
+          },
+          {
+            "type": "compass",
+            "char": ":"
+          },
+          {
+            "type": "compass",
+            "char": ";"
+          },
+          {
+            "type": "macro",
+            "text": "..."
+          },
+          {
+            "type": "compass",
+            "char": "🎙",
+            "flick": {
+              "center": {
+                "action": "voice",
+                "label": "🎙"
+              }
+            }
+          },
+          {
+            "type": "compass",
+            "char": "?"
+          },
+          {
+            "type": "compass",
+            "char": "!"
+          }
+        ],
+        [
+          {
+            "type": "action",
+            "action": "settings",
+            "width": 1.0
+          },
+          {
+            "type": "cluster",
+            "cluster": "?!@%",
+            "char": "@",
+            "flick": {
+              "left": "!",
+              "right": "%"
+            },
+            "width": 1.0
+          },
+          {
+            "type": "cluster",
+            "cluster": ";.,",
+            "char": ".",
+            "flick": {
+              "left": ";",
+              "right": ",",
+              "up": ":",
+              "down": "…"
+            },
+            "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "tab",
+            "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "space",
+            "attributes": {
+              "style": "Spacebar"
+            },
+            "width": 2.0
+          },
+          {
+            "type": "action",
+            "action": "backspace",
+            "attributes": {
+              "widthClass": "Regular",
+              "repeatableEnabled": true
+            },
+            "width": 1.0
+          },
+          {
+            "type": "compass",
+            "char": "⏎",
+            "flick": {
+              "center": {
+                "action": "enter",
+                "label": "⏎"
+              },
+              "up": {
+                "layer": "alt1",
+                "label": "altGr"
+              }
+            },
+            "width": 1.0
+          },
+          {
+            "type": "compass",
+            "char": "← ABC",
+            "flick": {
+              "center": {
+                "layer": "alpha0",
+                "label": "← ABC"
+              }
+            },
+            "attributes": {
+              "widthClass": "Regular",
+              "style": "Functional",
+              "showPopup": false
+            },
+            "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "shift",
+            "attributes": {
+              "widthClass": "Regular"
+            },
+            "width": 1.0
+          }
+        ]
+      ]
+    },
+    "symbols": {
+      "rows": [
+        [
+          {
+            "type": "compass",
+            "char": "①"
+          },
+          {
+            "type": "compass",
+            "char": "②"
+          },
+          {
+            "type": "compass",
+            "char": "③"
+          },
+          {
+            "type": "compass",
+            "char": "④"
+          },
+          {
+            "type": "compass",
+            "char": "⑤"
+          },
+          {
+            "type": "compass",
+            "char": "⑥"
+          },
+          {
+            "type": "compass",
+            "char": "⑦"
+          },
+          {
+            "type": "compass",
+            "char": "⑧"
+          },
+          {
+            "type": "compass",
+            "char": "⑨"
+          },
+          {
+            "type": "compass",
+            "char": "⑩"
+          }
+        ],
+        [
+          {
+            "type": "compass",
+            "char": "¹"
+          },
+          {
+            "type": "compass",
+            "char": "²"
+          },
+          {
+            "type": "compass",
+            "char": "³"
+          },
+          {
+            "type": "compass",
+            "char": "₂"
+          },
+          {
+            "type": "compass",
+            "char": "½"
+          },
+          {
+            "type": "compass",
+            "char": "⅓"
+          },
+          {
+            "type": "compass",
+            "char": "⅔"
+          },
+          {
+            "type": "compass",
+            "char": "¼"
+          },
+          {
+            "type": "compass",
+            "char": "¾"
+          },
+          {
+            "type": "compass",
+            "char": "⓪"
+          }
+        ],
+        [
+          {
+            "type": "compass",
+            "char": "⑪"
+          },
+          {
+            "type": "compass",
+            "char": "⑫"
+          },
+          {
+            "type": "compass",
+            "char": "⑬"
+          },
+          {
+            "type": "compass",
+            "char": "⑭"
+          },
+          {
+            "type": "compass",
+            "char": "⑮"
+          },
+          {
+            "type": "compass",
+            "char": "⑯"
+          },
+          {
+            "type": "compass",
+            "char": "⑰"
+          },
+          {
+            "type": "compass",
+            "char": "⑱"
+          },
+          {
+            "type": "compass",
+            "char": "⑲"
+          },
+          {
+            "type": "compass",
+            "char": "⑳"
+          }
+        ],
+        [
+          {
+            "type": "compass",
+            "char": "㉑"
+          },
+          {
+            "type": "compass",
+            "char": "㉒"
+          },
+          {
+            "type": "compass",
+            "char": "㉓"
+          },
+          {
+            "type": "compass",
+            "char": "㉔"
+          },
+          {
+            "type": "compass",
+            "char": "㉕"
+          },
+          {
+            "type": "compass",
+            "char": "㉖"
+          },
+          {
+            "type": "compass",
+            "char": "㉗"
+          },
+          {
+            "type": "compass",
+            "char": "㉘"
+          },
+          {
+            "type": "compass",
+            "char": "㉙"
+          },
+          {
+            "type": "compass",
+            "char": "㉚"
+          }
+        ],
+        [
+          {
+            "type": "compass",
+            "char": "㉛"
+          },
+          {
+            "type": "compass",
+            "char": "㉜"
+          },
+          {
+            "type": "compass",
+            "char": "㉝"
+          },
+          {
+            "type": "compass",
+            "char": "㉞"
+          },
+          {
+            "type": "compass",
+            "char": "㉟"
+          },
+          {
+            "type": "compass",
+            "char": "㊱"
+          },
+          {
+            "type": "compass",
+            "char": "㊲"
+          },
+          {
+            "type": "compass",
+            "char": "㊳"
+          },
+          {
+            "type": "compass",
+            "char": "㊴"
+          },
+          {
+            "type": "compass",
+            "char": "㊵"
+          }
+        ],
+        [
+          {
+            "type": "compass",
+            "char": "㊶"
+          },
+          {
+            "type": "compass",
+            "char": "㊷"
+          },
+          {
+            "type": "compass",
+            "char": "㊸"
+          },
+          {
+            "type": "compass",
+            "char": "㊹"
+          },
+          {
+            "type": "compass",
+            "char": "㊺"
+          },
+          {
+            "type": "compass",
+            "char": "㊻"
+          },
+          {
+            "type": "compass",
+            "char": "㊼"
+          },
+          {
+            "type": "compass",
+            "char": "㊽"
+          },
+          {
+            "type": "compass",
+            "char": "㊾"
+          },
+          {
+            "type": "compass",
+            "char": "㊿"
+          }
+        ],
+        [
+          {
+            "type": "action",
+            "action": "settings",
+            "width": 1.0
+          },
+          {
+            "type": "cluster",
+            "cluster": "?!@%",
+            "char": "@",
+            "flick": {
+              "left": "!",
+              "right": "%"
+            },
+            "width": 1.0
+          },
+          {
+            "type": "cluster",
+            "cluster": ";.,",
+            "char": ".",
+            "flick": {
+              "left": ";",
+              "right": ",",
+              "up": ":",
+              "down": "…"
+            },
+            "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "tab",
+            "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "space",
+            "attributes": {
+              "style": "Spacebar"
+            },
+            "width": 2.0
+          },
+          {
+            "type": "action",
+            "action": "backspace",
+            "attributes": {
+              "widthClass": "Regular",
+              "repeatableEnabled": true
+            },
+            "width": 1.0
+          },
+          {
+            "type": "compass",
+            "char": "⏎",
+            "flick": {
+              "center": {
+                "action": "enter",
+                "label": "⏎"
+              },
+              "up": {
+                "layer": "alt1",
+                "label": "altGr"
+              }
+            },
+            "width": 1.0
+          },
+          {
+            "type": "compass",
+            "char": "← ABC",
+            "flick": {
+              "center": {
+                "layer": "alpha0",
+                "label": "← ABC"
+              }
+            },
+            "attributes": {
+              "widthClass": "Regular",
+              "style": "Functional",
+              "showPopup": false
+            },
+            "width": 1.0
+          },
+          {
+            "type": "action",
+            "action": "shift",
+            "attributes": {
+              "widthClass": "Regular"
+            },
+            "width": 1.0
+          }
+        ]
+      ]
+    }
+  },
+  "numberRowMode": "AlwaysDisabled",
+  "name": "kxkb 日本語 携帯 5r5c 1.3.4閉"
+}
