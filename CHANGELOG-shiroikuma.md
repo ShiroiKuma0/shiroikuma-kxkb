@@ -8,6 +8,21 @@ Urik’s `-beta` and the counter was unpadded.)
 
 ## Unreleased
 
+## 1.2.1+000 — 2026-12-17
+
+### 白い熊 kxkb
+
+- **二 cluster layouts.** English and Czech Cluster 9c, 4c, 9c閉 and 4c閉 each have a twin named with
+  “二”, its clusters regrouped: “c” and mwk become cm“ and ”wk, qfr and ;l: become qf; and :rl (Czech
+  keeps its own marks: cm„ “wk qf´ ˇrl). On 9c, btn and sh) become bt) and ?nh, and the ? key becomes
+  s; on 4c, btn, sh) and —j_ become bt), —nh and js_. Prediction follows the new clusters. The plain
+  twins come from 白い熊’s own copies, the 閉 ones from the stock 閉 layouts. They start hidden in the
+  switcher.
+- **The folded screen has its own switcher.** The ⇄ marks in the Layout library now belong to the fold
+  the phone is in: folded has its own set, semi-folded and unfolded share the open one. A line at the
+  top of the list says which set is shown, and the list follows a fold. A language never changed while
+  folded offers the same layouts folded as open. Both sets travel in the export.
+
 ## 1.2.0+002 — 2026-12-17
 
 ### 白い熊 kxkb

@@ -1010,3 +1010,18 @@ Not confirmed on the device when this was written (filters, drag tick, BFU per f
 Builds `1.2.0+000` and `1.2.0+001` were delivered but not released. The R8 mappings are in
 `.scratch/mapping-1.2.0+00{0,1,2}.txt`.
 Fork releases: add `1.2.0+002`.
+
+## 1.2.1+000 — 二 cluster layouts, folded switcher (2026-12-17)
+
+**二 layouts.** `.scratch/ni_layouts.py` writes eight `<id>_ni` / `<id>_ni_closed` layouts from 白い熊's custom
+copies (read from a layouts export kept as `.scratch/layouts-export-2026-12-17.json`) and the stock 閉
+layouts. Clusters are regrouped by slot (left, tap, right) in the `normal` and `shifted` variants; on 9c
+the `?` compass key becomes a case key s/S with the old key's attributes. Russian is left out (Cyrillic).
+
+**Folded switcher.** `SettingsRepository` has `VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE` (raw backup name
+`visible_layouts_folded_by_language`); the folded map is the open map overlaid with the folded entries.
+`KeyboardLayoutManager.updateFoldedScreen` picks the map from the IME's `PostureDetector`; the Library runs
+its own `PostureDetector` and rebuilds on a fold change. `replaceInSwitcher` swaps in both maps.
+
+Not confirmed on the device when this was written. The R8 mapping is in `.scratch/mapping-1.2.1+000.txt`.
+Fork releases: add `1.2.1+000`.
