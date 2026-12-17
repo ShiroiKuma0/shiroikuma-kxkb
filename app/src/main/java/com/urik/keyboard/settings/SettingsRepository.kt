@@ -88,6 +88,8 @@ constructor(
         val GEOMETRY_LAYOUTS = stringPreferencesKey("geometry_layouts")
         val ACTIVE_LAYOUT_BY_LANGUAGE = stringPreferencesKey("active_layout_by_language")
         val VISIBLE_LAYOUTS_BY_LANGUAGE = stringPreferencesKey("visible_layouts_by_language")
+        /** The switcher of the FOLDED screen; a language absent here follows [VISIBLE_LAYOUTS_BY_LANGUAGE]. */
+        val VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE = stringPreferencesKey("visible_layouts_folded_by_language")
         val LAYOUT_DEFAULTS_MIGRATED = booleanPreferencesKey("layout_defaults_migrated")
         val PER_GEOMETRY_LOOK = stringPreferencesKey("per_geometry_look")
         val LIBRARY_LOOK = stringPreferencesKey("library_look")
@@ -761,28 +763,37 @@ constructor(
         }
     }
 
-    /** Emits the full map on every change — the IME pushes it into the layout manager for the menu. */
-    val visibleLayoutsByLanguage: Flow<Map<String, Set<String>>> =
-        dataStore.data
-            .map { preferences ->
-                preferences[PreferenceKeys.VISIBLE_LAYOUTS_BY_LANGUAGE]
-                    ?.let { decodeVisibleLayouts(it) } ?: emptyMap()
-            }.distinctUntilChanged()
+    /**
+     * The switcher sets of the open screen and of the folded one (白い熊, 2026-12-17: “mark only 閉 layouts as
+     * available in folded state — but this shouldn't carry over into unfolded states”). The folded map holds
+     * only the languages whose folded set was ever changed; every other language follows the open set.
+     */
+    private fun visibleMap(preferences: Preferences, folded: Boolean): Map<String, Set<String>> {
+        val open = preferences[PreferenceKeys.VISIBLE_LAYOUTS_BY_LANGUAGE]?.let { decodeVisibleLayouts(it) } ?: emptyMap()
+        if (!folded) return open
+        val own = preferences[PreferenceKeys.VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE]?.let { decodeVisibleLayouts(it) } ?: emptyMap()
+        return open + own
+    }
 
-    suspend fun getVisibleLayoutsByLanguage(): Map<String, Set<String>> = try {
-        dataStore.data.first()[PreferenceKeys.VISIBLE_LAYOUTS_BY_LANGUAGE]
-            ?.let { decodeVisibleLayouts(it) } ?: emptyMap()
+    /** Emits the full map of one fold class on every change — the IME pushes it into the layout manager. */
+    fun visibleLayoutsByLanguage(folded: Boolean): Flow<Map<String, Set<String>>> =
+        dataStore.data.map { visibleMap(it, folded) }.distinctUntilChanged()
+
+    /** The open screen's map (unchanged meaning for every caller that knows no fold). */
+    val visibleLayoutsByLanguage: Flow<Map<String, Set<String>>> get() = visibleLayoutsByLanguage(false)
+
+    suspend fun getVisibleLayoutsByLanguage(folded: Boolean = false): Map<String, Set<String>> = try {
+        visibleMap(dataStore.data.first(), folded)
     } catch (e: Exception) {
         emptyMap()
     }
 
-    suspend fun setVisibleLayoutsForLanguage(language: String, layoutIds: Set<String>): Result<Unit> = try {
+    suspend fun setVisibleLayoutsForLanguage(language: String, layoutIds: Set<String>, folded: Boolean = false): Result<Unit> = try {
         if (language.isNotBlank()) {
+            val key = if (folded) PreferenceKeys.VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE else PreferenceKeys.VISIBLE_LAYOUTS_BY_LANGUAGE
             dataStore.edit { preferences ->
-                val current = preferences[PreferenceKeys.VISIBLE_LAYOUTS_BY_LANGUAGE]
-                    ?.let { decodeVisibleLayouts(it) } ?: emptyMap()
-                preferences[PreferenceKeys.VISIBLE_LAYOUTS_BY_LANGUAGE] =
-                    encodeVisibleLayouts(current.toMutableMap().apply { this[language] = layoutIds })
+                val current = preferences[key]?.let { decodeVisibleLayouts(it) } ?: emptyMap()
+                preferences[key] = encodeVisibleLayouts(current.toMutableMap().apply { this[language] = layoutIds })
             }
         }
         Result.success(Unit)
@@ -810,6 +821,16 @@ constructor(
             dataStore.edit { preferences ->
                 val current = preferences[PreferenceKeys.VISIBLE_LAYOUTS_BY_LANGUAGE]
                     ?.let { decodeVisibleLayouts(it) } ?: emptyMap()
+                // The folded switcher, where it has its own set, takes the copy in the same way.
+                val folded = preferences[PreferenceKeys.VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE]
+                    ?.let { decodeVisibleLayouts(it) } ?: emptyMap()
+                folded[language]?.let { set ->
+                    swapInSwitcher(set, fromId, toId, onlyIfHidden)?.let { nextFolded ->
+                        preferences[PreferenceKeys.VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE] =
+                            encodeVisibleLayouts(folded.toMutableMap().apply { this[language] = nextFolded })
+                        replaced = true
+                    }
+                }
                 val next = swapInSwitcher(current[language] ?: all, fromId, toId, onlyIfHidden) ?: return@edit
                 preferences[PreferenceKeys.VISIBLE_LAYOUTS_BY_LANGUAGE] =
                     encodeVisibleLayouts(current.toMutableMap().apply { this[language] = next })
@@ -1041,6 +1062,7 @@ constructor(
         RAW_KEY_LIBRARY_LOOK to PreferenceKeys.LIBRARY_LOOK,
         RAW_KEY_ACTIVE_LAYOUT_BY_LANGUAGE to PreferenceKeys.ACTIVE_LAYOUT_BY_LANGUAGE,
         RAW_KEY_VISIBLE_LAYOUTS_BY_LANGUAGE to PreferenceKeys.VISIBLE_LAYOUTS_BY_LANGUAGE,
+        RAW_KEY_VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE to PreferenceKeys.VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE,
         RAW_KEY_PER_APP_LAYOUT_LANGUAGES to PreferenceKeys.PER_APP_LAYOUT_LANGUAGES,
         RAW_KEY_PER_APP_LAYOUT_BINDINGS to PreferenceKeys.PER_APP_LAYOUT_BINDINGS,
         RAW_KEY_GEOMETRY_LAYOUTS to PreferenceKeys.GEOMETRY_LAYOUTS,
@@ -1837,6 +1859,7 @@ constructor(
         const val RAW_KEY_LIBRARY_LOOK = "library_look"
         const val RAW_KEY_ACTIVE_LAYOUT_BY_LANGUAGE = "active_layout_by_language"
         const val RAW_KEY_VISIBLE_LAYOUTS_BY_LANGUAGE = "visible_layouts_by_language"
+        const val RAW_KEY_VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE = "visible_layouts_folded_by_language"
         const val RAW_KEY_PER_APP_LAYOUT_LANGUAGES = "per_app_layout_languages"
         const val RAW_KEY_PER_APP_LAYOUT_BINDINGS = "per_app_layout_bindings"
         const val RAW_KEY_GEOMETRY_LAYOUTS = "geometry_layouts"

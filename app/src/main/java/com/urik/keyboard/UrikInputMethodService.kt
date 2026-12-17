@@ -2073,6 +2073,22 @@ open class UrikInputMethodService :
 
         observerJobs.add(
             serviceScope.launch {
+                settingsRepository.visibleLayoutsByLanguage(folded = true).collect { map ->
+                    layoutManager.updateVisibleLayoutsFolded(map)
+                }
+            }
+        )
+
+        observerJobs.add(
+            serviceScope.launch {
+                postureDetector?.postureInfo?.collect { info ->
+                    layoutManager.updateFoldedScreen(info.foldState == com.urik.keyboard.service.FoldState.FOLDED)
+                }
+            }
+        )
+
+        observerJobs.add(
+            serviceScope.launch {
                 themeManager.currentTheme.collect { theme ->
                     keyboardRootContainer?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     val gap = keyboardModeManager.currentMode.value.adaptiveDimensions
@@ -3742,7 +3758,9 @@ open class UrikInputMethodService :
                 language = language,
                 active = settingsRepository.getActiveLayoutForLanguage(language),
                 entries = com.urik.keyboard.data.CustomLayoutStore.customEntries(this@UrikInputMethodService),
-                visible = settingsRepository.getVisibleLayoutsByLanguage()[language]?.takeIf { it.isNotEmpty() }
+                visible = settingsRepository.getVisibleLayoutsByLanguage(
+                    folded = postureDetector?.postureInfo?.value?.foldState == com.urik.keyboard.service.FoldState.FOLDED
+                )[language]?.takeIf { it.isNotEmpty() }
             )
         } catch (_: Exception) {
             layoutId

@@ -310,7 +310,8 @@ constructor(
             val raw = settingsRepository.exportRawBackupValues(
                 setOf(
                     SettingsRepository.RAW_KEY_ACTIVE_LAYOUT_BY_LANGUAGE,
-                    SettingsRepository.RAW_KEY_VISIBLE_LAYOUTS_BY_LANGUAGE
+                    SettingsRepository.RAW_KEY_VISIBLE_LAYOUTS_BY_LANGUAGE,
+                    SettingsRepository.RAW_KEY_VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE
                 )
             )
             JSONObject()

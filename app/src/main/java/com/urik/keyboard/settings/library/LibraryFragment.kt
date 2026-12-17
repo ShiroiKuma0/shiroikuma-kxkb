@@ -90,6 +90,10 @@ class LibraryFragment : Fragment() {
     private var customIdSet: Set<String> = emptySet()
     private var visibleLayouts: Map<String, Set<String>> = emptyMap()
 
+    // The switcher marks belong to the fold the phone is in (白い熊, 2026-12-17): folded has its own set.
+    private var posture: com.urik.keyboard.service.PostureDetector? = null
+    private var folded = false
+
     // The real keyboard renderer, with no-op callbacks (the preview is non-interactive).
     private val layoutManager by lazy {
         KeyboardLayoutManager(
@@ -177,7 +181,26 @@ class LibraryFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        posture = com.urik.keyboard.service.PostureDetector(requireContext(), viewLifecycleOwner.lifecycleScope).also { detector ->
+            detector.start()
+            folded = detector.postureInfo.value.foldState == com.urik.keyboard.service.FoldState.FOLDED
+            viewLifecycleOwner.lifecycleScope.launch {
+                detector.postureInfo.collect { info ->
+                    val now = info.foldState == com.urik.keyboard.service.FoldState.FOLDED
+                    if (now != folded) {
+                        folded = now
+                        rebuild()
+                    }
+                }
+            }
+        }
         rebuild()
+    }
+
+    override fun onDestroyView() {
+        posture?.stop()
+        posture = null
+        super.onDestroyView()
     }
 
     override fun onResume() {
@@ -195,7 +218,7 @@ class LibraryFragment : Fragment() {
                 settingsRepository.getActiveLayoutForLanguage(lang) ?: registry.defaultFor(lang)
             }
             customIdSet = CustomLayoutStore.customEntries(requireContext()).map { it.id }.toSet()
-            visibleLayouts = settingsRepository.getVisibleLayoutsByLanguage()
+            visibleLayouts = settingsRepository.getVisibleLayoutsByLanguage(folded)
             activeByLang = active
             // The list is rebuilt from scratch, so the page would jump back to the top: a layout pass
             // over a momentarily shorter list clamps the scroll offset. Everything suspending is read
@@ -271,6 +294,7 @@ class LibraryFragment : Fragment() {
         val sel = bar.selection
         val q = sel.query.trim().lowercase()
         rowsContainer.removeAllViews()
+        rowsContainer.addView(gitCaption(getString(if (folded) R.string.library_switcher_for_folded else R.string.library_switcher_for_open)))
         val langs = registry.entries.map { it.lang }.distinct().filter { sel.state == null || it == sel.state }
         var shown = 0
         for (lang in langs) {
@@ -1015,6 +1039,7 @@ class LibraryFragment : Fragment() {
                 json
             )
             settingsRepository.setVisibleLayoutsForLanguage(lang, setOf(id))
+            settingsRepository.setVisibleLayoutsForLanguage(lang, setOf(id), folded = true)
             settingsRepository.setActiveLayoutForLanguage(lang, id)
             val s = settingsRepository.settings.first()
             if (lang !in s.activeLanguages) {
@@ -1033,10 +1058,10 @@ class LibraryFragment : Fragment() {
     private fun toggleSwitcherVisibility(entry: LayoutEntry, currentlyVisible: Boolean) {
         lifecycleScope.launch {
             val all = registry.forLanguage(entry.lang).map { it.id }
-            val stored = settingsRepository.getVisibleLayoutsByLanguage()[entry.lang]
+            val stored = settingsRepository.getVisibleLayoutsByLanguage(folded)[entry.lang]
             val visibleNow = stored ?: all.toSet()
             val next = if (currentlyVisible) visibleNow - entry.id else visibleNow + entry.id
-            settingsRepository.setVisibleLayoutsForLanguage(entry.lang, next)
+            settingsRepository.setVisibleLayoutsForLanguage(entry.lang, next, folded)
             KxkbToast.show(
                 requireContext(),
                 getString(

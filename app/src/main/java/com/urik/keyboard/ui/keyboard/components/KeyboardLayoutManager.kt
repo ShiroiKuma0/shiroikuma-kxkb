@@ -1015,9 +1015,26 @@ class KeyboardLayoutManager(
         activeLanguages = languages
     }
 
+    private var visibleOpen: Map<String, Set<String>> = emptyMap()
+    private var visibleFolded: Map<String, Set<String>> = emptyMap()
+    private var foldedScreen = false
+
     /** Per-language switcher-visible layout ids; a language absent from the map shows all. */
     fun updateVisibleLayouts(map: Map<String, Set<String>>) {
-        visibleLayoutsByLanguage = map
+        visibleOpen = map
+        if (!foldedScreen) visibleLayoutsByLanguage = map
+    }
+
+    /** The folded screen's switcher sets (each language falls back to the open set already). */
+    fun updateVisibleLayoutsFolded(map: Map<String, Set<String>>) {
+        visibleFolded = map
+        if (foldedScreen) visibleLayoutsByLanguage = map
+    }
+
+    /** Which switcher applies: the folded screen's, or the open one's. */
+    fun updateFoldedScreen(folded: Boolean) {
+        foldedScreen = folded
+        visibleLayoutsByLanguage = if (folded) visibleFolded else visibleOpen
     }
 
     fun updateShowLanguageSwitchKey(enabled: Boolean) {

@@ -810,4 +810,6 @@
     <string name="filter_measure_panel_frame_note">絞り込みの行の下に開くパネルの枠です。</string>
     <string name="filter_measure_panel_radius">パネル：角</string>
     <string name="filter_measure_panel_radius_note">パネルの角の丸みです。</string>
+    <string name="library_switcher_for_folded">⇄ の印は折りたたみ画面のものです。折りたたんでいる間に切り替えに表示されるレイアウトです。</string>
+    <string name="library_switcher_for_open">⇄ の印は開いた画面のものです。半開きと全開のときに切り替えに表示されるレイアウトです。</string>
 </resources>

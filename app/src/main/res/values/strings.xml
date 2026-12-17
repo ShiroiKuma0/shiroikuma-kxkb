@@ -1428,4 +1428,6 @@
     <string name="filter_measure_panel_frame_note">The frame of the panel that folds out under the filter row.</string>
     <string name="filter_measure_panel_radius">Panel: corners</string>
     <string name="filter_measure_panel_radius_note">The rounding of the panel\'s corners.</string>
+    <string name="library_switcher_for_folded">The ⇄ marks are those of the folded screen: what the switcher offers while the phone is folded.</string>
+    <string name="library_switcher_for_open">The ⇄ marks are those of the open screen: what the switcher offers semi-folded and unfolded.</string>
 </resources>
