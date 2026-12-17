@@ -8,6 +8,42 @@ Urik’s `-beta` and the counter was unpadded.)
 
 ## Unreleased
 
+## 1.2.0+002 — 2026-12-17
+
+### 白い熊 kxkb
+
+- **Folded (閉) layouts.** Every layout with two spacebars now has a 閉 variant for the folded screen,
+  listed right after it — 10c閉, Cluster 9c閉, GNU 15c閉 and so on, 23 in all, GNU 10c and GNU QWERTY 10c
+  included. The bottom row keeps one spacebar, two keys wide, in the middle; every other key there is one
+  wide. They are ordinary layouts in the switcher; nothing switches to them on its own when you fold.
+- **The Japanese layouts have GNU 15c’s bottom row.** 五十音, かな, ケータイ and the portrait board arrange
+  their bottom row like GNU 15c’s — Shift, space, Tab, 。, ？, 「, 〜, Backspace, Enter, space — with a mic
+  key added.
+- **GNU 15c without the faulty key.** The settings key whose icon name was drawn as text (“ac…”) is gone
+  from GNU 15c and GNU QWERTY 15c. The stock GNU 15c is now 白い熊’s own copy, so z’s long-press carries ꝫ.
+- **The lock-screen keyboard per fold state.** Before the first unlock, the keyboard shows its own pick for
+  folded, semi-folded and unfolded — three rows on the UI page, any bundled layout. The defaults are
+  English 10c閉 folded and GNU 15c open, at the heights measured on the phone; the open picks move to
+  GNU 15c once with this version.
+- **Filters on the lists.** Learned Words, the User dictionary and the Layout library have one filter look:
+  a search field with the count, a bar that shows each language’s share and chooses it with a tap, a row
+  with what is on (or the pinned filters), and a panel that folds out with every filter group and the
+  sort orders. Chips are dragged to rearrange them, carried up to pin them and down to unpin them; the
+  phone ticks when a drag starts, and a chip held and let go explains itself. Learned Words lose their
+  tabs to it (the sideways swipe still changes the language).
+- **Filters on the UI page.** A new section “Filters” sets the colours of the look — six state colours
+  among them — and its measures: frames, glow, the bar’s height and dimming, the badge, the panel. “Reset
+  filter order” under Maintenance puts the chips and pins back. The filter state travels in the export
+  with the appearance.
+- **The Layout library’s languages fold.** Each language is a section with its count, folded until you
+  open it; a search opens every section with a match. A long layout name no longer gets squeezed into one
+  letter a line: the pills move under it when they do not fit beside it.
+- **Lists on the UI page.** A new section links straight to the Layout library, the User dictionary,
+  Learned Words, Walk capture and Voice corrections.
+- **Walk capture in the export.** The recordings waiting for review, with their sentences, are a separate
+  part of the export, unticked by default because they are audio. A restore adds what is missing and
+  overwrites nothing.
+
 ## 1.1.0+000 — 2026-12-14
 
 ### 白い熊 kxkb

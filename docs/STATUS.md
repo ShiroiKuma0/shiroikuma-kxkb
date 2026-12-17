@@ -987,3 +987,26 @@ text to fit, down to 0.6) nor 文字’s own side. Tests run: `CharInfoCardRende
 `1.1.0` on 白い熊’s word (second-number step). The R8 mapping of the build is kept in
 `.scratch/mapping-1.1.0+000.txt`.
 Fork releases: add `1.1.0+000`.
+
+## 1.2.0+002 — 閉 layouts, filters, lock screen per fold state (2026-12-17)
+
+**閉 layouts.** `.scratch/closed_layouts.py` (2026-12-16) made a `<id>_closed` variant of every layout whose
+letters bottom row has two spacebars, inserted after its parent in `registry.json`; `.scratch/closed_widths.py`
+(2026-12-17) added `gnu_5r10c_closed` / `gnu_qwerty_5r10c_closed` and set every bottom-row key of every 閉
+page to width 1, the spacebar to 2 (白い熊: the only double-width key is the spacebar). The Japanese boards
+took GNU 15c's bottom-row order plus a mic. The stock `gnu_5r15c.json` is 白い熊's custom copy (fetched with
+a layouts-only `EXPORT_STATE` broadcast to `/sdcard/tmp`) minus the `action_settings` key.
+
+**BFU per fold.** `BfuLayoutPrefs` keeps three picks (`bfu_layout_id`, `_folded`, `_semi`); the IME tracks
+`repository.bfuFold` from the `PostureDetector` and reloads on a fold change while locked; the key height is
+derived from the measured screen shares. `migrateOpenTo15c` sets the open picks to `gnu_5r15c` once.
+
+**Filters.** `chrome/FilterBar.kt` (shared) + `chrome/FilterMeasures.kt`; roles in the area `FILTERS` via
+`.scratch/gen_roles.py`. State, pins, order, open state and size live in the chrome prefs as `flt_<screen>_*`.
+The Library's language sections fold under the `ChromePageState` page `library_langs`. Walk capture is the
+`WALK_CAPTURE` backup part (`walk_capture/<uuid>.wav` + `walk_capture.json`, merged on restore).
+
+Not confirmed on the device when this was written (filters, drag tick, BFU per fold, 閉 widths).
+Builds `1.2.0+000` and `1.2.0+001` were delivered but not released. The R8 mappings are in
+`.scratch/mapping-1.2.0+00{0,1,2}.txt`.
+Fork releases: add `1.2.0+002`.
