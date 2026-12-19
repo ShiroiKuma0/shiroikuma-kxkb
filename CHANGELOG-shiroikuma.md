@@ -8,6 +8,24 @@ Urik’s `-beta` and the counter was unpadded.)
 
 ## Unreleased
 
+## 1.2.2+003 — 2026-12-19
+
+### 白い熊 kxkb
+
+- **Ctrl and Meta for the next key.** A key binding can arm a modifier: Ctrl, then c sends Ctrl+C; Meta
+  (Alt), then x sends M-x; both can be armed together. A notice names what is armed, and a second press
+  releases it. Shift, caps lock and a switch to another page keep it armed, so Ctrl, then the symbols
+  page, then a symbol works; Space, Enter, Tab, Esc and the arrows combine too. An automatic capital at
+  the start of a sentence does not turn Ctrl+C into Ctrl+Shift+C. A tap on a layout’s Ctrl key, which
+  did nothing on screen before, now arms Ctrl.
+- **Editable in the layout editor.** “Special key…” on a slide of a key offers “Ctrl for the next key”,
+  “Meta (Alt) for the next key” and “Super (the Android Meta key) for the next key”.
+- **The 二 cluster layouts are removed.** The eight layouts added in 1.2.1+000 are gone; their marks are
+  taken out of both switcher sets, and anything bound to one falls back to the layout it came from.
+- **Own cluster copies repaired.** The test build 1.2.2+002 (never released) swapped q and g in the
+  user’s own copies of the English and Czech cluster layouts; this build swaps them back once, on its
+  first start. The stock cluster layouts are as in 1.2.1+000: q in the 2nd row, g in the 4th.
+
 ## 1.2.1+000 — 2026-12-17
 
 ### 白い熊 kxkb

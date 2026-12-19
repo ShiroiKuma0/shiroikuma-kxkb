@@ -1025,3 +1025,19 @@ its own `PostureDetector` and rebuilds on a fold change. `replaceInSwitcher` swa
 
 Not confirmed on the device when this was written. The R8 mapping is in `.scratch/mapping-1.2.1+000.txt`.
 Fork releases: add `1.2.1+000`.
+
+## 1.2.2+003 — armed modifiers; the 二 layouts removed (2026-12-19)
+
+**Armed modifiers.** `UrikInputMethodService.armedMeta`: `handleFlickBinding` arms on an action named
+`ctrl`/`alt`/`meta`; `spendArmedModifiers` (called first in `onKeyClick`) sends a character or an action
+key as a chord through `emitCharChord`/`sendChordKeyEvent`; a `Layer` binding keeps it armed.
+`modifierFlagOf` (hardware remap) now accepts the modifier on any slide. Editor: `KeyEditActivity.
+specialKeyPicker` adds the three names for a slide.
+
+**二 layouts removed** (白い熊, 2026-12-19) after builds 1.2.1+000 – 1.2.2+002 carried them.
+`SettingsRepository.dropRemovedLayouts` cleans stored ids. Builds 1.2.2+000 – +002 were test builds, never
+released; +002 swapped q/g in the stock 3p2 layouts and, by a one-time migration, in the user's copies —
+a misreading. Stock is restored, and `CustomLayoutStore.restoreQgOnce` (flag `restore_q_g_2026_12_19`)
+swaps copies with a `gfr` band back.
+
+The R8 mapping is in `.scratch/mapping-1.2.2+003.txt`. Fork releases: add `1.2.2+003`.
