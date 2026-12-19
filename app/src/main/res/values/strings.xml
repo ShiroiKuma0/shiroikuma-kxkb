@@ -1430,4 +1430,9 @@
     <string name="filter_measure_panel_radius_note">The rounding of the panel\'s corners.</string>
     <string name="library_switcher_for_folded">The ⇄ marks are those of the folded screen: what the switcher offers while the phone is folded.</string>
     <string name="library_switcher_for_open">The ⇄ marks are those of the open screen: what the switcher offers semi-folded and unfolded.</string>
+    <string name="keyedit_arm_ctrl">Ctrl for the next key (Ctrl, then c sends Ctrl+C)</string>
+    <string name="keyedit_arm_alt">Meta (Alt) for the next key (Meta, then x sends M-x)</string>
+    <string name="keyedit_arm_meta">Super (the Android Meta key) for the next key</string>
+    <string name="modifier_armed">%1$s + the next key</string>
+    <string name="modifier_released">Modifier released</string>
 </resources>

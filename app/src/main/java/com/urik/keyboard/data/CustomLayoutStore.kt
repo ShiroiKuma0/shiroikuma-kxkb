@@ -162,6 +162,67 @@ object CustomLayoutStore {
         LayoutRegistry.invalidate()
     }
 
+    /**
+     * Once: undo the q/g swap that build 1.2.2+002 made in the user's own copies of the 3p2 cluster layouts
+     * (白い熊, 2026-12-19: "the Q should be 2nd row, G 4th row"). A swapped copy is recognised by its gfr
+     * band; a copy that never went through that build has qfr and is left alone. Only cluster letters move.
+     */
+    fun restoreQgOnce(context: Context) {
+        try {
+            if (!context.isUserUnlocked) return
+            val prefs = context.getSharedPreferences("kxkb_layout_migrations", Context.MODE_PRIVATE)
+            if (prefs.getBoolean(QG_RESTORED, false)) return
+            for (entry in customEntries(context)) {
+                val file = layoutFile(context, entry.id)
+                if (!file.exists()) continue
+                val json = JSONObject(file.readText())
+                if (!hasBand(json, "gfr")) continue
+                forEachClusterVariant(json) { v ->
+                    v.put("cluster", swapQg(v.optString("cluster")))
+                    v.put("char", swapQg(v.optString("char")))
+                    v.optJSONObject("flick")?.let { f ->
+                        for (d in listOf("left", "right")) (f.opt(d) as? String)?.let { f.put(d, swapQg(it)) }
+                    }
+                }
+                file.writeText(json.toString(2))
+            }
+            LayoutRegistry.invalidate()
+            prefs.edit().putBoolean(QG_RESTORED, true).commit()
+        } catch (_: Exception) {
+        }
+    }
+
+    private const val QG_RESTORED = "restore_q_g_2026_12_19"
+
+    private fun swapQg(s: String): String = s.map {
+        when (it) { 'q' -> 'g'; 'g' -> 'q'; 'Q' -> 'G'; 'G' -> 'Q'; else -> it }
+    }.joinToString("")
+
+    private fun forEachClusterVariant(json: JSONObject, f: (JSONObject) -> Unit) {
+        val modes = json.optJSONObject("modes") ?: return
+        for (m in modes.keys()) {
+            val rows = modes.optJSONObject(m)?.optJSONArray("rows") ?: continue
+            for (r in 0 until rows.length()) {
+                val row = rows.optJSONArray(r) ?: continue
+                for (k in 0 until row.length()) {
+                    val key = row.optJSONObject(k) ?: continue
+                    if (key.optString("type") == "cluster") f(key)
+                    if (key.optString("type") == "case") {
+                        for (v in key.keys()) {
+                            key.optJSONObject(v)?.takeIf { it.optString("type") == "cluster" }?.let(f)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun hasBand(json: JSONObject, band: String): Boolean {
+        var found = false
+        forEachClusterVariant(json) { if (it.optString("cluster") == band) found = true }
+        return found
+    }
+
     fun deleteLayout(context: Context, id: String) {
         if (!context.isUserUnlocked) return
         layoutFile(context, id).delete()

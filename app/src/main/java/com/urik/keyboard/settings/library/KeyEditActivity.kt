@@ -536,9 +536,20 @@ class KeyEditActivity : AppCompatActivity() {
      * sets the spec field to `!action/<name>`, so the base-key commit path re-emits an action key.
      */
     private fun specialKeyPicker(target: EditText) {
+        // A slide can also arm a modifier for the next key (Ctrl, then c → C-c); a whole key cannot, since
+        // a key's own action names only the keys the keyboard draws.
+        val keys = if (isFlickSlot()) {
+            SPECIAL_KEYS + listOf(
+                "ctrl" to getString(R.string.keyedit_arm_ctrl),
+                "alt" to getString(R.string.keyedit_arm_alt),
+                "meta" to getString(R.string.keyedit_arm_meta)
+            )
+        } else {
+            SPECIAL_KEYS
+        }
         ChromeDialogs.choices(
-            this, getString(R.string.keyedit_special_key), SPECIAL_KEYS.map { it.second }, ChromeIcons.Icon.KEYCAP
-        ) { which -> target.setText("!action/" + SPECIAL_KEYS[which].first) }
+            this, getString(R.string.keyedit_special_key), keys.map { it.second }, ChromeIcons.Icon.KEYCAP
+        ) { which -> target.setText("!action/" + keys[which].first) }
     }
 
     /**

@@ -812,4 +812,9 @@
     <string name="filter_measure_panel_radius_note">パネルの角の丸みです。</string>
     <string name="library_switcher_for_folded">⇄ の印は折りたたみ画面のものです。折りたたんでいる間に切り替えに表示されるレイアウトです。</string>
     <string name="library_switcher_for_open">⇄ の印は開いた画面のものです。半開きと全開のときに切り替えに表示されるレイアウトです。</string>
+    <string name="keyedit_arm_ctrl">次のキーに Ctrl（Ctrl の後に c で Ctrl+C）</string>
+    <string name="keyedit_arm_alt">次のキーに Meta（Alt）（Meta の後に x で M-x）</string>
+    <string name="keyedit_arm_meta">次のキーに Super（Android の Meta キー）</string>
+    <string name="modifier_armed">%1$s ＋ 次のキー</string>
+    <string name="modifier_released">修飾キーを解除しました</string>
 </resources>

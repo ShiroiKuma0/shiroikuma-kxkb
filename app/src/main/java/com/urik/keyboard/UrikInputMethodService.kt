@@ -367,6 +367,7 @@ open class UrikInputMethodService :
     override fun onCreate() {
         super.onCreate()
         com.urik.keyboard.data.BfuLayoutPrefs.migrateOpenTo15c(this)
+        com.urik.keyboard.data.CustomLayoutStore.restoreQgOnce(this)
         com.urik.keyboard.chrome.AppLanguage.applyToKeyboard(this)
         // Before first unlock (Direct Boot), arrange to restart the process the instant the user unlocks, so
         // the IME comes back fully featured (real storage/prediction). Registered first, robustly, so it works
@@ -608,7 +609,9 @@ open class UrikInputMethodService :
                         if (!preserveBigrams) inputState.clearBigramPredictions()
                         // A key (e.g. a macro key) whose text is a special-key shortcut — a cursor pair,
                         // [Paste], a date template — runs the shortcut instead of committing the raw text.
-                        if (key is KeyboardKey.Character && SpecialTokens.isSpecial(key.value)) {
+                        if (spendArmedModifiers(key)) {
+                            // Sent as a chord with the armed Ctrl/Alt/Meta (C-c) — nothing is typed.
+                        } else if (key is KeyboardKey.Character && SpecialTokens.isSpecial(key.value)) {
                             applySpecialToken(key.value)
                             returnToLettersAfterAltKey()
                         } else {
@@ -756,6 +759,7 @@ open class UrikInputMethodService :
             // Fresh installs get the newbie switcher/layout defaults; upgrades freeze their
             // current curation first. Idempotent, one-time.
             settingsRepository.ensureLayoutDefaultsMigration()
+            settingsRepository.dropRemovedLayouts()
 
             val result = languageManager.initialize()
             if (result.isFailure) {
@@ -1473,9 +1477,98 @@ open class UrikInputMethodService :
     /** Dispatches a compass-key binding from the GNU layout (chords, function keys, layers). */
     private fun handleFlickBinding(binding: KeyboardKey.FlickBinding) {
         when (binding) {
-            is KeyboardKey.FlickBinding.Action -> handleGnuAction(binding.name)
-            is KeyboardKey.FlickBinding.Chord -> sendChord(binding.spec)
+            is KeyboardKey.FlickBinding.Action -> {
+                val flag = modifierFlagOfName(binding.name)
+                val code = actionNameKeyCode(binding.name)
+                when {
+                    flag != 0 -> armModifier(flag)
+                    armedMeta != 0 && code != null -> {
+                        val meta = armedMeta
+                        disarmModifiers()
+                        sendChordKeyEvent(code, meta)
+                    }
+                    else -> {
+                        disarmModifiers()
+                        handleGnuAction(binding.name)
+                    }
+                }
+            }
+            is KeyboardKey.FlickBinding.Chord -> {
+                val meta = armedMeta
+                disarmModifiers()
+                sendChord(binding.spec, meta)
+            }
+            // A layer switch keeps the modifier armed: Ctrl, then the symbols page, then the symbol.
             is KeyboardKey.FlickBinding.Layer -> handleLayerSwitch(binding.target)
+        }
+    }
+
+    /**
+     * One-shot command modifiers (白い熊, 2026-12-17): a binding named "ctrl", "alt" or "meta" — on any slide, set
+     * in the layout editor — arms its modifier, and the next key is sent combined with it (Ctrl, then c → C-c).
+     * A second press disarms. Shift, caps lock and page switches keep it armed; every other key spends it.
+     */
+    private var armedMeta = 0
+
+    private fun modifierFlagOfName(name: String?): Int = when (name) {
+        "ctrl" -> KeyEvent.META_CTRL_ON
+        "alt" -> KeyEvent.META_ALT_ON
+        "meta", "super" -> KeyEvent.META_META_ON
+        else -> 0
+    }
+
+    private fun armModifier(flag: Int) {
+        armedMeta = armedMeta xor flag
+        val names = buildList {
+            if (armedMeta and KeyEvent.META_CTRL_ON != 0) add("Ctrl")
+            // Alt is Emacs's Meta, and 白い熊 wants it named so (2026-12-17); the Android
+            // Meta key, which Emacs calls Super, is named that way to stay apart.
+            if (armedMeta and KeyEvent.META_ALT_ON != 0) add("Meta")
+            if (armedMeta and KeyEvent.META_META_ON != 0) add("Super")
+        }
+        KxkbToast.show(
+            this,
+            if (names.isEmpty()) getString(R.string.modifier_released) else getString(R.string.modifier_armed, names.joinToString("+"))
+        )
+    }
+
+    private fun disarmModifiers() {
+        armedMeta = 0
+    }
+
+    /** Sends [key] combined with the armed modifiers and spends them; false when nothing was armed or [key] keeps them. */
+    private fun spendArmedModifiers(key: KeyboardKey): Boolean {
+        val meta = armedMeta
+        if (meta == 0) return false
+        when (key) {
+            is KeyboardKey.Character -> {
+                val shown = viewModel.getCharacterForInput(key)
+                // An automatic sentence-start capital is not a Shift the user asked for: Ctrl, then c is C-c.
+                val text = if (viewModel.state.value.isAutoShift) shown.lowercase() else shown
+                val ch = text.singleOrNull()
+                disarmModifiers()
+                if (ch == null || !emitCharChord(ch, meta)) return false
+                viewModel.clearShiftAfterCharacter(key)
+                return true
+            }
+            is KeyboardKey.Action -> {
+                when (key.action) {
+                    KeyboardKey.ActionType.SHIFT,
+                    KeyboardKey.ActionType.CAPS_LOCK,
+                    KeyboardKey.ActionType.MODE_SWITCH_LETTERS,
+                    KeyboardKey.ActionType.MODE_SWITCH_NUMBERS,
+                    KeyboardKey.ActionType.MODE_SWITCH_SYMBOLS,
+                    KeyboardKey.ActionType.MODE_SWITCH_SYMBOLS_SECONDARY,
+                    KeyboardKey.ActionType.MODE_SWITCH_NUMPAD -> return false
+                    else -> Unit
+                }
+                val code = actionKeyCode(key)
+                disarmModifiers()
+                if (code == null) return false
+                sendChordKeyEvent(code, meta)
+                return true
+            }
+            else -> return false
         }
     }
 
@@ -1789,9 +1882,9 @@ open class UrikInputMethodService :
     }
 
     /** Parses an Emacs-style chord spec ("C-c", "M-x", "S-TAB", "C-S-x", "C--") and sends it. */
-    private fun sendChord(spec: String) {
+    private fun sendChord(spec: String, extraMeta: Int = 0) {
         var s = spec
-        var meta = 0
+        var meta = extraMeta
         while (s.length >= 2 && s[1] == '-' && (s[0] == 'C' || s[0] == 'M' || s[0] == 'S')) {
             meta = meta or when (s[0]) {
                 'C' -> KeyEvent.META_CTRL_ON
@@ -2724,6 +2817,7 @@ open class UrikInputMethodService :
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        if (!restarting) disarmModifiers()
         // The app language may have been changed on the kxkb UI page while the keyboard was hidden.
         com.urik.keyboard.chrome.AppLanguage.applyToKeyboard(this)
 
@@ -4067,12 +4161,12 @@ open class UrikInputMethodService :
      * modifiers are layout-driven (and thus relocatable / reassignable).
      */
     private fun modifierFlagOf(key: KeyboardKey?): Int = when (key) {
-        is KeyboardKey.FlickKey -> when ((key.bindings["center"] as? KeyboardKey.FlickBinding.Action)?.name) {
-            "ctrl" -> KeyEvent.META_CTRL_ON
-            "alt" -> KeyEvent.META_ALT_ON
-            "meta", "super" -> KeyEvent.META_META_ON
-            else -> 0
-        }
+        // The centre first; a key whose tap opens a page and whose slide arms Ctrl is Ctrl too.
+        is KeyboardKey.FlickKey ->
+            modifierFlagOfName((key.bindings["center"] as? KeyboardKey.FlickBinding.Action)?.name).takeIf { it != 0 }
+                ?: key.bindings.values.firstNotNullOfOrNull { b ->
+                    modifierFlagOfName((b as? KeyboardKey.FlickBinding.Action)?.name).takeIf { it != 0 }
+                } ?: 0
         else -> 0
     }
 
@@ -4111,7 +4205,12 @@ open class UrikInputMethodService :
             KeyboardKey.ActionType.TAB -> KeyEvent.KEYCODE_TAB
             else -> null
         }
-        is KeyboardKey.FlickKey -> when ((key.bindings["center"] as? KeyboardKey.FlickBinding.Action)?.name) {
+        is KeyboardKey.FlickKey -> actionNameKeyCode((key.bindings["center"] as? KeyboardKey.FlickBinding.Action)?.name)
+        else -> null
+    }
+
+    /** The keycode a named binding action sends under a modifier, or null. */
+    private fun actionNameKeyCode(name: String?): Int? = when (name) {
             "space" -> KeyEvent.KEYCODE_SPACE
             "enter" -> KeyEvent.KEYCODE_ENTER
             "backspace" -> KeyEvent.KEYCODE_DEL
@@ -4123,8 +4222,6 @@ open class UrikInputMethodService :
             "arrow_down" -> KeyEvent.KEYCODE_DPAD_DOWN
             else -> null
         }
-        else -> null
-    }
 
     /**
      * Send one [keyCode] down/up stamped with [metaState] (Ctrl/Alt/Meta/Shift). Unlike [sendKeyEventWithMeta]

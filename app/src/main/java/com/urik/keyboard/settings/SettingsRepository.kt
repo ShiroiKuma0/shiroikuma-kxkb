@@ -764,6 +764,38 @@ constructor(
     }
 
     /**
+     * The 二 cluster layouts (1.2.1+000 – 1.2.2+002) are gone (白い熊, 2026-12-19): take their ids out of both
+     * switcher sets, and point anything bound to one at the layout it was made from. Idempotent.
+     */
+    suspend fun dropRemovedLayouts() {
+        try {
+            if (!context.isUserUnlocked) return
+            val removed = Regex("((?:en|cs)_3p2_5r[94]c)_ni(_closed)?")
+            dataStore.edit { preferences ->
+                for (key in listOf(
+                    PreferenceKeys.VISIBLE_LAYOUTS_BY_LANGUAGE,
+                    PreferenceKeys.VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE
+                )) {
+                    val raw = preferences[key] ?: continue
+                    if (!removed.containsMatchIn(raw)) continue
+                    preferences[key] = encodeVisibleLayouts(
+                        decodeVisibleLayouts(raw).mapValues { (_, ids) -> ids.filterNot { removed.matches(it) }.toSet() }
+                    )
+                }
+                for (key in listOf(
+                    PreferenceKeys.ACTIVE_LAYOUT_BY_LANGUAGE,
+                    PreferenceKeys.PER_APP_LAYOUT_BINDINGS,
+                    PreferenceKeys.GEOMETRY_LAYOUTS
+                )) {
+                    val raw = preferences[key] ?: continue
+                    if (removed.containsMatchIn(raw)) preferences[key] = removed.replace(raw, "$1$2")
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    /**
      * The switcher sets of the open screen and of the folded one (白い熊, 2026-12-17: “mark only 閉 layouts as
      * available in folded state — but this shouldn't carry over into unfolded states”). The folded map holds
      * only the languages whose folded set was ever changed; every other language follows the open set.
