@@ -51,20 +51,6 @@
       "width": "9c"
     },
     {
-      "id": "en_3p2_5r9c_ni",
-      "lang": "en",
-      "name": "Cluster 9c二",
-      "kind": "cluster",
-      "width": "9c"
-    },
-    {
-      "id": "en_3p2_5r9c_ni_closed",
-      "lang": "en",
-      "name": "Cluster 9c閉二",
-      "kind": "cluster",
-      "width": "9c"
-    },
-    {
       "id": "en_3p2_5r4c",
       "lang": "en",
       "name": "Cluster 4c",
@@ -75,20 +61,6 @@
       "id": "en_3p2_5r4c_closed",
       "lang": "en",
       "name": "Cluster 4c閉",
-      "kind": "cluster",
-      "width": "4c"
-    },
-    {
-      "id": "en_3p2_5r4c_ni",
-      "lang": "en",
-      "name": "Cluster 4c二",
-      "kind": "cluster",
-      "width": "4c"
-    },
-    {
-      "id": "en_3p2_5r4c_ni_closed",
-      "lang": "en",
-      "name": "Cluster 4c閉二",
       "kind": "cluster",
       "width": "4c"
     },
@@ -107,20 +79,6 @@
       "width": "9c"
     },
     {
-      "id": "cs_3p2_5r9c_ni",
-      "lang": "cs",
-      "name": "Cluster 9c二",
-      "kind": "cluster",
-      "width": "9c"
-    },
-    {
-      "id": "cs_3p2_5r9c_ni_closed",
-      "lang": "cs",
-      "name": "Cluster 9c閉二",
-      "kind": "cluster",
-      "width": "9c"
-    },
-    {
       "id": "cs_3p2_5r4c",
       "lang": "cs",
       "name": "Cluster 4c",
@@ -131,20 +89,6 @@
       "id": "cs_3p2_5r4c_closed",
       "lang": "cs",
       "name": "Cluster 4c閉",
-      "kind": "cluster",
-      "width": "4c"
-    },
-    {
-      "id": "cs_3p2_5r4c_ni",
-      "lang": "cs",
-      "name": "Cluster 4c二",
-      "kind": "cluster",
-      "width": "4c"
-    },
-    {
-      "id": "cs_3p2_5r4c_ni_closed",
-      "lang": "cs",
-      "name": "Cluster 4c閉二",
       "kind": "cluster",
       "width": "4c"
     },
