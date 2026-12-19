@@ -1041,3 +1041,24 @@ a misreading. Stock is restored, and `CustomLayoutStore.restoreQgOnce` (flag `re
 swaps copies with a `gfr` band back.
 
 The R8 mapping is in `.scratch/mapping-1.2.2+003.txt`. Fork releases: add `1.2.2+003`.
+
+## 1.2.3+001 — the word before decides between same-tap words (2026-12-19)
+
+**Context ranking.** `SuggestionPipeline.rankPeersByContext` runs after `processWordInput` (the spell
+checker's cache is keyed by the buffer alone, so context cannot live there), only on a cluster board with
+an ambiguous buffer. `ContextPeerRanker.rerank` moves one peer to the leader's position: the peer with the
+highest own pair count of at least 2 (`WordFrequencyRepository.pairCounts`, pending updates included), else
+for English `EnglishContextRules.preferred` (about 95 rules, keyed by the previous word or `^` for a
+sentence start; `EnglishContextRulesTest` refuses two rules that contradict). A peer is a full-length,
+all-letter suggestion the taps really spell (`SpellCheckManager.spellsTaps`), never a user-dictionary
+word, a preferred form or an edit-distance correction — build 1.2.3+000 (test build, never released)
+lacked the last check and put “what” before “kept” after “it”.
+
+**Pairs and punctuation.** `PairBoundary` decides the key a pair is stored and looked up under: the plain
+previous word, or the word with its mark (`it.`, `it,`; dashes normalised to `–`) across `.,!?…:;–`;
+none across a new line, a bracket or a quotation mark alone. `recordWordUsage` and `showBigramPredictions`
+both use it; list numbers and caseless languages keep plain pairs (`usesPlainPairs`). Removing a learned
+word also deletes its marked first-word rows (`deleteByFirstWords`). Pairs stored before this build stay,
+false cross-sentence ones included; swipe scoring still uses the plain previous word.
+
+The R8 mapping is in `.scratch/mapping-1.2.3+001.txt`. Fork releases: add `1.2.3+001`.

@@ -15,7 +15,7 @@ candidate line, and walk capture — sentences spoken outside with the screen of
 Installs **side-by-side** with the official Urik and with any other keyboard (package
 `shiroikuma.kxkb`).
 
-**📥 Latest release: [`1.2.2+003`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
+**📥 Latest release: [`1.2.3+001`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
 
 </div>
 
@@ -31,6 +31,9 @@ word consistent with what you tapped and ranks them by frequency.
 
 - **Space commits** the highlighted candidate — both the word you’re typing *and* the next-word
   (bigram) prediction.
+- **The word before decides** between words on the same taps — “Show me”, not “Show we”; “Let’s
+  go”, but “What do”. Your own word pairs come first, in every language; a table of English rules
+  covers the rest. Pairs respect punctuation: after “it.” the row offers how you begin a sentence.
 - **Tab cycles** the highlight across the candidates the bar is showing; **long-press Space**
   inserts a literal space when you don’t want the prediction.
 - A **▾ expandable pane** opens a scrollable grid of the full long tail (tens of candidates).

@@ -6,7 +6,7 @@ digits, which rises with every build and starts again at `+000` on each new vers
 (Up to `0.23.1-beta+394` the version was Urik’s own, verbatim; up to `0.23.1+384` the name dropped
 Urik’s `-beta` and the counter was unpadded.)
 
-## Unreleased
+## 1.2.3+001 — 2026-12-19
 
 ### 白い熊 kxkb
 
@@ -30,6 +30,10 @@ Urik’s `-beta` and the counter was unpadded.)
   or a quotation mark alone no pair is kept. Pairs stored before this build stay as they are.
 - **Only words the taps really spell are re-ordered.** The test build 1.2.3+000 (never released) could
   put a spelling correction of the same length first — “it what” for “it kept”.
+
+### Upstream Urik
+
+Nothing new: the base is still `v0.23.1-beta`.
 
 ## 1.2.2+003 — 2026-12-19
 
