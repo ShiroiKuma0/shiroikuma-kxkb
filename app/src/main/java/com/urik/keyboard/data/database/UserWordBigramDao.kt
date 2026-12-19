@@ -3,6 +3,9 @@ package com.urik.keyboard.data.database
 import androidx.room.Dao
 import androidx.room.Query
 
+/** One row of [UserWordBigramDao.getPairCounts]. */
+data class BigramPairCount(val word: String, val count: Int)
+
 @Dao
 interface UserWordBigramDao {
     @Query(
@@ -46,6 +49,17 @@ interface UserWordBigramDao {
     )
     suspend fun getPredictions(languageTag: String, wordANormalized: String, limit: Int): List<String>
 
+    /** How often each of [wordsB] has been typed right after [wordANormalized]; absent pairs are left out. */
+    @Query(
+        """
+        SELECT word_b_normalized AS word, frequency AS count FROM user_word_bigram
+        WHERE language_tag = :languageTag
+        AND word_a_normalized = :wordANormalized
+        AND word_b_normalized IN (:wordsB)
+        """
+    )
+    suspend fun getPairCounts(languageTag: String, wordANormalized: String, wordsB: List<String>): List<BigramPairCount>
+
     @Query(
         """
         SELECT * FROM user_word_bigram
@@ -64,6 +78,10 @@ interface UserWordBigramDao {
         """
     )
     suspend fun deleteByWord(normalizedWord: String): Int
+
+    /** The pairs stored under a word WITH its mark ("it.", "it,"), which [deleteByWord] does not reach. */
+    @Query("DELETE FROM user_word_bigram WHERE word_a_normalized IN (:firstWords)")
+    suspend fun deleteByFirstWords(firstWords: List<String>): Int
 
     /** Every bigram row, for backup/export. */
     @Query("SELECT * FROM user_word_bigram")

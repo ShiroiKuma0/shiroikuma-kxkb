@@ -455,6 +455,32 @@ constructor(
         }
     }
 
+    /**
+     * How often each of [candidates] has been typed right after [wordA] — the evidence
+     * [com.urik.keyboard.service.ContextPeerRanker] decides between same-tap words on. Keyed by the
+     * candidate as it was passed in. Pairs still waiting for their debounced write are counted too, so a
+     * pair typed a moment ago already weighs. Never throws: no evidence is an empty map.
+     */
+    suspend fun pairCounts(wordA: String, candidates: List<String>, languageTag: String): Map<String, Int> =
+        withContext(ioDispatcher) {
+            try {
+                if (wordA.isBlank() || candidates.isEmpty()) return@withContext emptyMap()
+                val normalizedA = normalizeWord(wordA, languageTag)
+                val normalized = candidates.associateWith { normalizeWord(it, languageTag) }
+                val stored =
+                    userWordBigramDao
+                        .getPairCounts(languageTag, normalizedA, normalized.values.distinct())
+                        .associate { it.word to it.count }
+                normalized
+                    .mapValues { (_, b) ->
+                        (stored[b] ?: 0) +
+                            (pendingBigramUpdates["${languageTag}_${normalizedA}_$b"]?.incrementCount ?: 0)
+                    }.filterValues { it > 0 }
+            } catch (_: Exception) {
+                emptyMap()
+            }
+        }
+
     suspend fun preloadTopBigrams(languageTag: String): Result<Unit> = withContext(ioDispatcher) {
         try {
             val topBigrams = userWordBigramDao.getTopBigrams(languageTag, BIGRAM_CACHE_SIZE)

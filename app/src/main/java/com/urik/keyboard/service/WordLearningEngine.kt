@@ -1114,6 +1114,7 @@ class WordLearningEngine(
                 if (learnedWordDao.findLanguagesForWord(normalized).isEmpty()) {
                     userWordFrequencyDao.deleteByNormalizedWord(normalized)
                     userWordBigramDao.deleteByWord(normalized)
+                    userWordBigramDao.deleteByFirstWords(MARKED_PAIR_SUFFIXES.map { normalized + it })
                 }
             }
 
@@ -1149,6 +1150,7 @@ class WordLearningEngine(
                 }
                 userWordFrequencyDao.deleteByNormalizedWord(normalized)
                 userWordBigramDao.deleteByWord(normalized)
+                    userWordBigramDao.deleteByFirstWords(MARKED_PAIR_SUFFIXES.map { normalized + it })
             }
 
             learnedWordsCache.invalidateAll()
@@ -1201,6 +1203,9 @@ class WordLearningEngine(
     }
 
     private companion object {
+        /** The marks a pair's first word can carry; see [PairBoundary]. */
+        private val MARKED_PAIR_SUFFIXES = listOf(".", ",", "!", "?", "…", ":", ";", "–")
+
         const val LEARNED_WORDS_CACHE_SIZE = 100
         const val HOT_BUFFER_MAX_SIZE = 1000
 

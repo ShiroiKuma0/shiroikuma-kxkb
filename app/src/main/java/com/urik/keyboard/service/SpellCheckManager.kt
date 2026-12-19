@@ -1043,6 +1043,18 @@ constructor(
     }
 
     /**
+     * True when [word] is exactly what the taps of [buffer] spell on the active cluster board — every letter
+     * in the band of its tap, and no letter more. A correction the spell checker reached by edit distance
+     * ("what" off the taps of "kept") is NOT: [ContextPeerRanker] asks this before it lets the word before
+     * decide between two words, so that only genuine same-tap rivals are ever re-ordered.
+     */
+    fun spellsTaps(word: String, buffer: String): Boolean {
+        val bands = clusterBands
+        if (bands.isEmpty()) return false
+        return matchesTypedBuffer(foldedMatchKey(word), foldClusterBuffer(buffer), bands, exactLength = true)
+    }
+
+    /**
      * A stored single-letter learned surface is a sentence-start auto-cap artifact ("A" for Czech "a"),
      * never deliberate casing — fold it so it can't shadow the lowercase dictionary word and doesn't
      * display capitalized mid-sentence (sentence-start recasing still capitalizes it there).

@@ -8,6 +8,29 @@ Urik’s `-beta` and the counter was unpadded.)
 
 ## Unreleased
 
+### 白い熊 kxkb
+
+- **The word before decides between words on the same taps.** On a cluster board “me” and “we”, “do” and
+  “go”, “an” and “at”, “it”, “in” and “on”, “of”, “if” and “or”, “to” and “no” are the same taps, and the
+  bar ranked them the same way whatever the sentence — “Show me” offered “we”. Now the word that leads
+  among the words the taps spell in full follows the word before it.
+- **Your own pairs first.** A pair you have typed twice (“show me”, “let’s go”) puts its word first after
+  that word, in every language.
+- **English rules.** Where you have no pair yet, a built-in table of about 95 rules decides for the
+  common same-tap groups of English: “want to” but “Oh no”, “one of” but “even if”, “more than”, “I am”,
+  “to get” but “not yet”, “What do” but “Let’s go”, and at the start of a sentence “We”, “If”, “No”,
+  “So”, “What” and “How”. An own pair overrides a rule.
+- **Otherwise nothing changes.** Without a pair or a rule the order is as before; predictions of longer
+  words, the user dictionary and the preferred forms (“I’m”) are not touched.
+- **Word pairs respect punctuation.** A pair used to be stored for any two words typed one after the
+  other, so “… do it. What …” taught the keyboard “it → what”. Now a word that follows across a period,
+  a comma, a question or exclamation mark, a colon, a semicolon or a dash is stored under the word with
+  its mark: after “do” the next-word row offers “it”, after “it” what you type after “it” inside a
+  sentence, and after “it.” what you usually begin the next sentence with. Across a new line, a bracket
+  or a quotation mark alone no pair is kept. Pairs stored before this build stay as they are.
+- **Only words the taps really spell are re-ordered.** The test build 1.2.3+000 (never released) could
+  put a spelling correction of the same length first — “it what” for “it kept”.
+
 ## 1.2.2+003 — 2026-12-19
 
 ### 白い熊 kxkb

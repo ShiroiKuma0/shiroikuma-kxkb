@@ -50,7 +50,18 @@ class SuggestionPipeline(
                 try {
                     delay(suggestionDebounceDelay)
 
-                    val result = textInputProcessor.processWordInput(bufferSnapshot, inputMethod)
+                    val processed = textInputProcessor.processWordInput(bufferSnapshot, inputMethod)
+                    val result =
+                        if (processed is ProcessingResult.Success) {
+                            val ranked = rankPeersByContext(processed.wordState.suggestions, bufferSnapshot)
+                            if (ranked === processed.wordState.suggestions) {
+                                processed
+                            } else {
+                                processed.copy(wordState = processed.wordState.copy(suggestions = ranked))
+                            }
+                        } else {
+                            processed
+                        }
 
                     withContext(Dispatchers.Main) {
                         if (state.isSequenceCurrent(currentSequence, bufferSnapshot)) {
@@ -103,6 +114,49 @@ class SuggestionPipeline(
                     )
                 }
             }
+    }
+
+    /**
+     * Let the word before decide between the words the taps spell in full — "Show me", not "Show we"
+     * (白い熊, 2026-12-19); see [ContextPeerRanker]. Cluster keys only: on a flat board the buffer is the
+     * word. Applied here, after the spell checker, because its suggestion cache is keyed by the buffer alone
+     * and must stay free of the sentence around it. Any failure leaves the list as it came.
+     */
+    private suspend fun rankPeersByContext(
+        suggestions: List<SpellingSuggestion>,
+        buffer: String
+    ): List<SpellingSuggestion> {
+        if (suggestions.size < 2 || !state.clusterLayoutActive || !spellCheckManager.hasClusterAmbiguity(buffer)) {
+            return suggestions
+        }
+        return try {
+            val spellsTaps = { word: String -> spellCheckManager.spellsTaps(word, buffer) }
+            val peers = ContextPeerRanker.peerWords(suggestions, buffer.length, spellsTaps)
+            if (peers.size < 2) return suggestions
+            val textBefore = withContext(Dispatchers.Main) { outputBridge.safeGetTextBeforeCursor(CONTEXT_LOOKBACK) }
+            val context = ContextPeerRanker.contextOf(textBefore, buffer) ?: return suggestions
+            val language = languageManager.currentLayoutLanguage.value
+            val pairCounts =
+                context.pairKey
+                    ?.let { wordFrequencyRepository.pairCounts(it, peers, language) }
+                    .orEmpty()
+            ContextPeerRanker.rerank(
+                suggestions,
+                buffer.length,
+                context,
+                language.split("-").first(),
+                pairCounts,
+                spellsTaps
+            )
+        } catch (e: Exception) {
+            ErrorLogger.logException(
+                component = "SuggestionPipeline",
+                severity = ErrorLogger.Severity.LOW,
+                exception = e,
+                context = mapOf("operation" to "rankPeersByContext")
+            )
+            suggestions
+        }
     }
 
     fun coordinateStateTransition(newWordState: WordState) {
@@ -327,12 +381,12 @@ class SuggestionPipeline(
                 val currentLanguage = languageManager.currentLayoutLanguage.value
                 val bigramCount =
                     if (state.clusterLayoutActive) SpellCheckManager.CLUSTER_BAR_POOL else host.effectiveSuggestionCount()
+                // Looked up under what really stands before the cursor — "it", or "it." once the period is
+                // typed — so a sentence end offers what usually opens the next sentence. See [PairBoundary].
                 val allPredictions =
-                    wordFrequencyRepository.getBigramPredictions(
-                        state.lastCommittedWord,
-                        currentLanguage,
-                        bigramCount
-                    )
+                    predictionKeyFor(textBeforeForGate)
+                        ?.let { wordFrequencyRepository.getBigramPredictions(it, currentLanguage, bigramCount) }
+                        .orEmpty()
 
                 val predictions = allPredictions.filter { !spellCheckManager.isWordBlacklisted(it) }
                 val predictsAfterNumber = state.lastCommittedWord.let { word ->
@@ -411,6 +465,45 @@ class SuggestionPipeline(
         false
     }
 
+    /** A list number ("1.") and the scripts written without spaces keep the plain previous-word pairs. */
+    private fun usesPlainPairs(): Boolean {
+        val last = state.lastCommittedWord
+        return last.any { it.isDigit() } && last.none { it.isLetter() } ||
+            host.currentLayoutLanguage().split("-").first() in CASELESS_LANGUAGES
+    }
+
+    /**
+     * What the pair ending in [word] is stored under, read off the field: the word before it, that word
+     * with its mark when punctuation stands between ("it." → "What"), or null when no pair belongs here —
+     * see [PairBoundary]. Falls back to the remembered previous word only when the field cannot be read.
+     */
+    private fun pairKeyFor(word: String): String? {
+        val remembered = state.lastCommittedWord.takeIf { it.isNotBlank() }
+        if (usesPlainPairs()) return remembered
+        val text = try {
+            outputBridge.safeGetTextBeforeCursor(PAIR_LOOKBACK)
+        } catch (_: Exception) {
+            ""
+        }
+        return when (val boundary = PairBoundary.before(text, word)) {
+            is PairBoundary.Boundary.After -> boundary.key
+            PairBoundary.Boundary.None -> null
+            PairBoundary.Boundary.Unknown -> remembered
+        }
+    }
+
+    /**
+     * What the next-word row is looked up under, with the cursor standing in [textBefore] where the next
+     * word will begin; null when nothing should be predicted there.
+     */
+    private fun predictionKeyFor(textBefore: String): String? {
+        if (usesPlainPairs()) return state.lastCommittedWord
+        return when (val boundary = PairBoundary.of(textBefore)) {
+            is PairBoundary.Boundary.After -> boundary.key
+            else -> null
+        }
+    }
+
     internal fun recordWordUsage(word: String) {
         try {
             // Record under the LAYOUT language (the language actually being typed), NOT the primary language.
@@ -427,9 +520,7 @@ class SuggestionPipeline(
             // very next time its first letters are tapped, instead of after the cache happens to evict.
             spellCheckManager.invalidateWordCache(word)
 
-            if (state.lastCommittedWord.isNotBlank()) {
-                wordFrequencyRepository.recordBigram(state.lastCommittedWord, word, currentLanguage)
-            }
+            pairKeyFor(word)?.let { wordFrequencyRepository.recordBigram(it, word, currentLanguage) }
             state.lastCommittedWord = word
         } catch (e: Exception) {
             ErrorLogger.logException(
@@ -963,6 +1054,12 @@ class SuggestionPipeline(
         const val JA_REGISTER_SOURCE = "ja_register"
 
         private const val SUGGESTION_DEBOUNCE_MS = 10L
+
+        /** Characters read before the cursor to find the previous word; see [rankPeersByContext]. */
+        private const val CONTEXT_LOOKBACK = 80
+
+        /** Characters read before the cursor to find where a word pair begins; see [pairKeyFor]. */
+        private const val PAIR_LOOKBACK = 120
         private val CASELESS_LANGUAGES = setOf("ar", "fa", "ja")
     }
 }
