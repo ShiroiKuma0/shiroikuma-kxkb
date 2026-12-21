@@ -1062,3 +1062,25 @@ word also deletes its marked first-word rows (`deleteByFirstWords`). Pairs store
 false cross-sentence ones included; swipe scoring still uses the plain previous word.
 
 The R8 mapping is in `.scratch/mapping-1.2.3+001.txt`. Fork releases: add `1.2.3+001`.
+
+## 1.2.3+003 — bracket after bracket; English cluster copies made stock (2026-12-21)
+
+**Bracket after bracket.** `CursorEditingUtils.opensAgainstClosingBracket`: an opening bracket `([{`
+after a closing one `)]}` glues to it. `InputStateManager.bracketAddedSpace` marks the space a closing
+bracket wrote (`NonLetterInputHandler.commitPunctuationAfterClusterCommit` sets it); the opener eats that
+space only while the flag stands, so a pressed space stays. `SpaceInputHandler` swallows a Space pressed
+right after such a bracket and clears the flag; Backspace clears it. `SuggestionPipeline.
+coordinateSpecialCommit` applies the same rule to a custom-row bracket pair. Quotes are not brackets here.
+
+**Copies made stock** (白い熊, 2026-12-21). `en_3p2_5r9c.json` and `en_3p2_5r4c.json` are the content of
+白い熊's copies `en_3p2_5r9c_copy` / `en_3p2_5r4c_copy`, read from a layouts export of that day (the
+`EXPORT_STATE` broadcast with `items=layouts`); only the letters page differed. The 閉 variants were not
+changed. `SettingsRepository.adoptCopiesMadeStock` (flag `adopt_en_cluster_copies_2026_12_21` in
+`kxkb_layout_migrations`, called after `dropRemovedLayouts` in the IME and the Library) runs once:
+`CustomLayoutStore.dropCopiesMadeStock` deletes a copy that equals the stock asset
+(`AdoptedCopies.sameLayout`, `2` equal to `2.0`), then the ids are rewritten in both switcher sets, the
+active layout, `PER_APP_LAYOUT_BINDINGS`, `GEOMETRY_LAYOUTS`, `CURRENT_SIZE_TARGET` and the look map
+(`AdoptedCopies.rewriteLookMap`; the copy's size wins over the stock's).
+
+Build `1.2.3+002` (bracket change alone) was delivered but not released. The R8 mapping is in
+`.scratch/mapping-1.2.3+003.txt`. Fork releases: add `1.2.3+003`.
