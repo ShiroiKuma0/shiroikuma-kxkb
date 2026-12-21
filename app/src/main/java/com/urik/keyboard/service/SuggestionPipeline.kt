@@ -794,9 +794,23 @@ class SuggestionPipeline(
                 outputBridge.beginBatchEdit()
                 try {
                     outputBridge.finishComposingText()
+                    // A bracket pair straight after a closing bracket glues to it — "[666][|]" — taking
+                    // back the space the closer brought with it, like the typed opener does.
+                    val beforePair = outputBridge.safeGetTextBeforeCursor(2)
+                    val gluesToCloser = prefix.length == 1 &&
+                        CursorEditingUtils.opensAgainstClosingBracket(
+                            prefix.single(),
+                            beforePair,
+                            state.bracketAddedSpace
+                        )
+                    state.bracketAddedSpace = false
+                    if (gluesToCloser && beforePair.endsWith(" ")) {
+                        outputBridge.deleteSurroundingText(1, 0)
+                    }
                     // Japanese writes without inter-word spaces (「…」 must hug the text), and a space
                     // injected into "example.com/(" would break the address.
                     val leading = if (
+                        !gluesToCloser &&
                         suffix.isNotEmpty() &&
                         !isJapaneseLayout &&
                         !state.isUrlOrEmailField &&

@@ -351,6 +351,14 @@ class NonLetterInputHandler(
                 inputState.hasTapAddedSpace(outputBridge.safeGetTextBeforeCursor(it.length + 1))
             } == true
         inputState.tapAddedSpaceAfter = null
+        // An opening bracket straight after a closing one glues to it — "[666][", "[text](" — taking back
+        // the space the closer brought with it. A space PRESSED there stays. (白い熊, 2026-12-21.)
+        val gluesToCloser = CursorEditingUtils.opensAgainstClosingBracket(
+            punctuation,
+            outputBridge.safeGetTextBeforeCursor(2),
+            inputState.bracketAddedSpace
+        )
+        inputState.bracketAddedSpace = false
         outputBridge.beginBatchEdit()
         try {
             // A dash is set off by spaces only where the language always wants it (see dashIsSpacedHere).
@@ -366,7 +374,8 @@ class NonLetterInputHandler(
                 !wordJustCommitted &&
                 !tappedSpace &&
                 before == " "
-            val keepPreceding = punctuation in OPENING_BRACKETS_QUOTES || spacedDash || keepsPressedSpace
+            val keepPreceding =
+                (punctuation in OPENING_BRACKETS_QUOTES && !gluesToCloser) || spacedDash || keepsPressedSpace
             // Inside a pair („Ahoj|“) there IS no preceding space to keep — the word commit suppressed it —
             // so a mark that wants one has to write it itself, or it glues to the word („Ahoj(“, „Ahoj—“).
             val leading = if (keepPreceding && needsLeadingSpace(before)) " " else ""
@@ -406,6 +415,7 @@ class NonLetterInputHandler(
             val committed = "$leading$punctuation$trailing"
             outputBridge.commitText(committed, 1)
             inputState.pendingWordSeparator = suppressTrailing
+            inputState.bracketAddedSpace = trailing.isNotEmpty() && CursorEditingUtils.isClosingBracket(punctuation)
             swipeSpaceManager.clearAutoSpaceFlag()
             inputState.lastAutocorrection = null
             if (isSentenceEndingPunctuation(punctuation) && !inputState.requiresDirectCommit) {

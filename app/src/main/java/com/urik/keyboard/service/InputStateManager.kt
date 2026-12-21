@@ -109,6 +109,16 @@ class InputStateManager(
         return textBefore.endsWith("$word ", ignoreCase = true)
     }
 
+    /**
+     * True while the space before the cursor is one the KEYBOARD wrote after a closing bracket ("[666] ").
+     * An opening bracket typed next takes that space back — "[666][", "[text](", "a[i][j]" — while a space
+     * pressed with Space stands ("(a) (b)"). Space right after the bracket turns the added space into a
+     * pressed one instead of adding a second. Checked together with the text, so a stale flag is harmless.
+     * (白い熊, 2026-12-21.)
+     */
+    @Volatile
+    var bracketAddedSpace = false
+
     /** True while a cluster-key layout is active, gating Space-commits-candidate / Tab-advances behaviour. */
     @Volatile
     var clusterLayoutActive: Boolean = false

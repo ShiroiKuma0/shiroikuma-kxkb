@@ -25,6 +25,7 @@ class BackspaceHandler(
 ) {
     fun handle() {
         inputState.tapAddedSpaceAfter = null
+        inputState.bracketAddedSpace = false
         try {
             if (inputState.isTerminalField) {
                 outputBridge.sendBackspace()

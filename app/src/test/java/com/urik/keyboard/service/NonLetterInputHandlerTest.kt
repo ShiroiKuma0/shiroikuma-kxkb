@@ -450,6 +450,69 @@ class NonLetterInputHandlerTest {
     }
 
     @Test
+    fun `an opening bracket takes back the space a closing bracket brought with it`() {
+        realInputState.clusterLayoutActive = true
+        whenever(mockLanguageManager.currentLanguage)
+            .thenReturn(kotlinx.coroutines.flow.MutableStateFlow("en"))
+        // "[666] |" — the space is the one "]" wrote.
+        realInputState.bracketAddedSpace = true
+        whenever(mockOutputBridge.safeGetTextBeforeCursor(eq(1), any())).thenReturn(" ")
+        whenever(mockOutputBridge.safeGetTextBeforeCursor(eq(2), any())).thenReturn("] ")
+
+        handler.handle("[")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // "[666][|"
+        verify(mockOutputBridge).deleteSurroundingText(1, 0)
+        verify(mockOutputBridge).commitText("[", 1)
+        assert(!realInputState.bracketAddedSpace)
+    }
+
+    @Test
+    fun `an opening bracket keeps a space pressed after a closing bracket`() {
+        realInputState.clusterLayoutActive = true
+        whenever(mockLanguageManager.currentLanguage)
+            .thenReturn(kotlinx.coroutines.flow.MutableStateFlow("en"))
+        whenever(mockOutputBridge.safeGetTextBeforeCursor(eq(1), any())).thenReturn(" ")
+        whenever(mockOutputBridge.safeGetTextBeforeCursor(eq(2), any())).thenReturn(") ")
+
+        handler.handle("(")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        verify(mockOutputBridge).commitText("(", 1)
+        verify(mockOutputBridge, never()).deleteSurroundingText(1, 0)
+    }
+
+    @Test
+    fun `an opening bracket straight against a closing bracket writes no space`() {
+        realInputState.clusterLayoutActive = true
+        whenever(mockLanguageManager.currentLanguage)
+            .thenReturn(kotlinx.coroutines.flow.MutableStateFlow("en"))
+        // "([text]|)" — the closer's space was suppressed by the pair around it.
+        whenever(mockOutputBridge.safeGetTextBeforeCursor(eq(1), any())).thenReturn("]")
+        whenever(mockOutputBridge.safeGetTextBeforeCursor(eq(2), any())).thenReturn("t]")
+
+        handler.handle("(")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        verify(mockOutputBridge).commitText("(", 1)
+    }
+
+    @Test
+    fun `a closing bracket remembers the space it wrote`() {
+        realInputState.clusterLayoutActive = true
+        whenever(mockLanguageManager.currentLanguage)
+            .thenReturn(kotlinx.coroutines.flow.MutableStateFlow("en"))
+        whenever(mockOutputBridge.safeGetTextBeforeCursor(eq(1), any())).thenReturn("6")
+
+        handler.handle("]")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        verify(mockOutputBridge).commitText("] ", 1)
+        assert(realInputState.bracketAddedSpace)
+    }
+
+    @Test
     fun `opener right after another opener stays glued`() {
         realInputState.clusterLayoutActive = true
         whenever(mockLanguageManager.currentLanguage)

@@ -10,6 +10,8 @@ object CursorEditingUtils {
     private val nonPunctuationChars = setOf('#', '$', '%', '&', '*')
 
     private const val UNAMBIGUOUS_CLOSERS = ")]}»"
+    private const val OPENING_BRACKETS = "([{"
+    private const val CLOSING_BRACKETS = ")]}"
     private const val QUOTE_GLYPHS = "“”\"«"
 
     // Marks that END a word, so an opener/dash following one needs a separator space before it.
@@ -52,6 +54,29 @@ object CursorEditingUtils {
     fun needsSpaceBeforeOpeningPair(textBeforeCursor: String?): Boolean {
         val prev = textBeforeCursor?.lastOrNull() ?: return false
         return prev.isLetterOrDigit() || prev in WORD_ENDING_MARKS
+    }
+
+    /** `(`, `[` or `{` — the openers that glue to a closing bracket in front of them. Quotes are not brackets. */
+    fun isOpeningBracket(c: Char): Boolean = c in OPENING_BRACKETS
+
+    /** `)`, `]` or `}`. */
+    fun isClosingBracket(c: Char): Boolean = c in CLOSING_BRACKETS
+
+    /**
+     * True when an opening bracket typed now belongs straight against the closing bracket in front of it:
+     * "[666]" + "[" is "[666][", never "[666] [" — a reference chain, a Markdown link "[text](url)", an
+     * index "a[i][j]". [textBeforeCursor] is the last TWO characters. Either the closer is right there
+     * (inside a pair, where its space was suppressed), or one space stands between and the keyboard wrote
+     * it ([spaceWasAdded]) — a space pressed with Space is the writer's and stays.
+     */
+    fun opensAgainstClosingBracket(opener: Char, textBeforeCursor: String?, spaceWasAdded: Boolean): Boolean {
+        if (!isOpeningBracket(opener) || textBeforeCursor.isNullOrEmpty()) return false
+        val last = textBeforeCursor.last()
+        if (isClosingBracket(last)) return true
+        return spaceWasAdded &&
+            last == ' ' &&
+            textBeforeCursor.length >= 2 &&
+            isClosingBracket(textBeforeCursor[textBeforeCursor.length - 2])
     }
 
     /**

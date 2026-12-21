@@ -59,6 +59,18 @@ class SpaceInputHandler(
                     return@launch
                 }
 
+                // Space right after a closing bracket keeps the space that came with it — it now counts as
+                // pressed, so a following opening bracket leaves it standing ("(a) (b)") — and adds no
+                // second one.
+                val bracketSpace = inputState.bracketAddedSpace
+                inputState.bracketAddedSpace = false
+                if (bracketSpace && inputState.displayBuffer.isEmpty()) {
+                    val before = outputBridge.safeGetTextBeforeCursor(2)
+                    if (before.length == 2 && before[1] == ' ' && CursorEditingUtils.isClosingBracket(before[0])) {
+                        return@launch
+                    }
+                }
+
                 if (inputState.displayBuffer.isNotEmpty()) {
                     val actualTextBefore = outputBridge.safeGetTextBeforeCursor(1)
                     val actualTextAfter = outputBridge.safeGetTextAfterCursor(1)
