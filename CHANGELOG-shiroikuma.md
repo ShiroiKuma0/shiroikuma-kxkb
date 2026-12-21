@@ -6,6 +6,32 @@ digits, which rises with every build and starts again at `+000` on each new vers
 (Up to `0.23.1-beta+394` the version was Urik’s own, verbatim; up to `0.23.1+384` the name dropped
 Urik’s `-beta` and the counter was unpadded.)
 
+## 1.2.3+003 — 2026-12-21
+
+### 白い熊 kxkb
+
+- **A bracket straight after a bracket.** On a cluster board a closing bracket brings a space with it,
+  and an opening bracket typed next kept that space: “[666]” and “[” gave “[666] [”. Now an opening
+  bracket — “(”, “[” or “{” — typed after a closing one takes the space back: “[666][”, “[text](”,
+  “a[i][j]”. The bracket pairs of the custom row do the same (“[666][]” with the cursor inside).
+- **A space you press stays.** Space right after a closing bracket adds no second space; it makes the
+  one that is there yours, and the next opening bracket leaves it standing — “(a) (b)”. Quotation
+  marks are unchanged: an opening one after a closing bracket still gets its space.
+- **English Cluster 9c and Cluster 4c are 白い熊’s own boards now.** The stock layouts take the content
+  of the edited copies: on the “9” key slide-up is redo and slide-down undo; slide-down gives “/” on the key
+  where it sent Tab and, on 9c, on the “;” key where it hid the keyboard; on 4c the former Tab key
+  is two units wide. The folded (閉) variants are unchanged.
+- **The duplicate copies are removed.** Once, at the first start of this build, an own copy
+  “en_3p2_5r9c_copy” or “en_3p2_5r4c_copy” that equals the new stock layout is deleted, and what was
+  stored under its id moves to the stock layout: both switcher sets, the active layout, the per-app
+  and per-geometry bindings and the per-app sizes (where both had a size, the copy’s is kept). A copy
+  that differs from the new stock layout stays as a board of its own.
+- Build 1.2.3+002 (never released) carried the bracket change alone.
+
+### Upstream Urik
+
+Nothing new: the base is still `v0.23.1-beta`.
+
 ## 1.2.3+001 — 2026-12-19
 
 ### 白い熊 kxkb

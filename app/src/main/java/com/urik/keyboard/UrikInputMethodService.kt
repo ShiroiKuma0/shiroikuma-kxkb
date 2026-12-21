@@ -760,6 +760,7 @@ open class UrikInputMethodService :
             // current curation first. Idempotent, one-time.
             settingsRepository.ensureLayoutDefaultsMigration()
             settingsRepository.dropRemovedLayouts()
+            settingsRepository.adoptCopiesMadeStock()
 
             val result = languageManager.initialize()
             if (result.isFailure) {

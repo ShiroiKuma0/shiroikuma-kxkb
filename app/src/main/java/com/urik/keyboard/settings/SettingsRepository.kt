@@ -12,6 +12,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.withTransaction
+import com.urik.keyboard.data.AdoptedCopies
+import com.urik.keyboard.data.CustomLayoutStore
 import com.urik.keyboard.data.database.KeyboardDatabase
 import com.urik.keyboard.model.KeyboardDisplayMode
 import com.urik.keyboard.service.GeometryBucket
@@ -791,6 +793,51 @@ constructor(
                     if (removed.containsMatchIn(raw)) preferences[key] = removed.replace(raw, "$1$2")
                 }
             }
+        } catch (_: Exception) {
+        }
+    }
+
+    /**
+     * Once: the own copies that became stock layouts (白い熊, 2026-12-21 — see [AdoptedCopies]) are removed, and
+     * everything stored under a removed copy's id moves to the stock id: both switcher sets, the active
+     * layout, the per-app and per-geometry bindings, and the per-app sizes. Runs once, so a copy made
+     * later under the same id is never touched.
+     */
+    suspend fun adoptCopiesMadeStock() {
+        try {
+            if (!context.isUserUnlocked) return
+            val flags = context.getSharedPreferences("kxkb_layout_migrations", Context.MODE_PRIVATE)
+            if (flags.getBoolean(COPIES_ADOPTED, false)) return
+            val gone = CustomLayoutStore.dropCopiesMadeStock(context)
+            if (gone.isNotEmpty()) {
+                dataStore.edit { preferences ->
+                    for (key in listOf(
+                        PreferenceKeys.VISIBLE_LAYOUTS_BY_LANGUAGE,
+                        PreferenceKeys.VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE
+                    )) {
+                        val raw = preferences[key] ?: continue
+                        // Through the set, so a switcher that offered both the copy and the stock lists it once.
+                        preferences[key] = encodeVisibleLayouts(
+                            decodeVisibleLayouts(raw).mapValues { (_, ids) ->
+                                ids.map { AdoptedCopies.rewrite(it, gone) }.toSet()
+                            }
+                        )
+                    }
+                    for (key in listOf(
+                        PreferenceKeys.ACTIVE_LAYOUT_BY_LANGUAGE,
+                        PreferenceKeys.PER_APP_LAYOUT_BINDINGS,
+                        PreferenceKeys.GEOMETRY_LAYOUTS,
+                        PreferenceKeys.CURRENT_SIZE_TARGET
+                    )) {
+                        val raw = preferences[key] ?: continue
+                        preferences[key] = AdoptedCopies.rewrite(raw, gone)
+                    }
+                    preferences[PreferenceKeys.PER_GEOMETRY_LOOK]?.let {
+                        preferences[PreferenceKeys.PER_GEOMETRY_LOOK] = AdoptedCopies.rewriteLookMap(it, gone)
+                    }
+                }
+            }
+            flags.edit().putBoolean(COPIES_ADOPTED, true).commit()
         } catch (_: Exception) {
         }
     }
@@ -1894,6 +1941,7 @@ constructor(
         const val RAW_KEY_VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE = "visible_layouts_folded_by_language"
         const val RAW_KEY_PER_APP_LAYOUT_LANGUAGES = "per_app_layout_languages"
         const val RAW_KEY_PER_APP_LAYOUT_BINDINGS = "per_app_layout_bindings"
+        private const val COPIES_ADOPTED = "adopt_en_cluster_copies_2026_12_21"
         const val RAW_KEY_GEOMETRY_LAYOUTS = "geometry_layouts"
         const val RAW_KEY_CUSTOM_SUGGESTIONS = "custom_suggestions"
         const val RAW_KEY_CUSTOM_SUGGESTIONS_BY_LANG = "custom_suggestions_by_lang"

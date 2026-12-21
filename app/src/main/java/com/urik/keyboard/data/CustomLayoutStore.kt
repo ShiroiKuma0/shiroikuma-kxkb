@@ -223,6 +223,34 @@ object CustomLayoutStore {
         return found
     }
 
+    /**
+     * Delete the own copies whose content is now the stock layout ([AdoptedCopies.STOCK_OF]) — but only a copy
+     * that still equals that stock; one edited since stays as a board of its own. Returns the copy ids that
+     * no longer exist (removed here, or never there), i.e. the ids whose stored bindings may move to the
+     * stock id.
+     */
+    fun dropCopiesMadeStock(context: Context): Set<String> {
+        val gone = mutableSetOf<String>()
+        for ((copy, stock) in AdoptedCopies.STOCK_OF) {
+            val file = layoutFile(context, copy)
+            if (!file.exists()) {
+                gone += copy
+                continue
+            }
+            val same = try {
+                val asset = context.assets.open("layouts/$stock.json").bufferedReader().use { it.readText() }
+                AdoptedCopies.sameLayout(JSONObject(file.readText()), JSONObject(asset))
+            } catch (_: Exception) {
+                false
+            }
+            if (same) {
+                deleteLayout(context, copy)
+                gone += copy
+            }
+        }
+        return gone
+    }
+
     fun deleteLayout(context: Context, id: String) {
         if (!context.isUserUnlocked) return
         layoutFile(context, id).delete()

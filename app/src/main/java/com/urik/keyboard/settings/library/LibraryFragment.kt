@@ -212,6 +212,7 @@ class LibraryFragment : Fragment() {
         lifecycleScope.launch {
             settingsRepository.ensureLayoutDefaultsMigration()
             settingsRepository.dropRemovedLayouts()
+            settingsRepository.adoptCopiesMadeStock()
             registry = LayoutRegistry.load(requireContext())
             look = settingsRepository.getLibraryLook()
             val langs = registry.entries.map { it.lang }.distinct()

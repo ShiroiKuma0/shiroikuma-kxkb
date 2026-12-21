@@ -88,12 +88,14 @@
             "char": "9",
             "flick": {
               "up": {
-                "action": "undo",
-                "label": "↶"
-              },
-              "down": {
+                "type": "action",
                 "action": "redo",
                 "label": "↷"
+              },
+              "down": {
+                "type": "action",
+                "action": "undo",
+                "label": "↶"
               }
             },
             "width": 2.0
@@ -394,8 +396,8 @@
                 "right": ")",
                 "up": "6",
                 "down": {
-                  "action": "tab",
-                  "label": "⇥"
+                  "type": "character",
+                  "char": "/"
                 }
               },
               "width": 2.0
@@ -409,8 +411,8 @@
                 "right": ")",
                 "up": "6",
                 "down": {
-                  "action": "tab",
-                  "label": "⇥"
+                  "type": "character",
+                  "char": "/"
                 }
               },
               "width": 2.0
@@ -418,7 +420,7 @@
             "attributes": {
               "widthClass": "Custom2"
             },
-            "width": 1.0
+            "width": 2.0
           }
         ],
         [
