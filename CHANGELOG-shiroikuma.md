@@ -6,6 +6,38 @@ digits, which rises with every build and starts again at `+000` on each new vers
 (Up to `0.23.1-beta+394` the version was Urik’s own, verbatim; up to `0.23.1+384` the name dropped
 Urik’s `-beta` and the counter was unpadded.)
 
+## 1.3.3+000 — 2026-12-22
+
+### 白い熊 kxkb
+
+One addition to the transcription of a recording for the sister apps (the automation door's `voice_*`
+methods).
+
+- **A memo can be forgotten.** The new method `voice_forget` (`utterance`), open to the same pinned
+  callers as the other voice methods, removes a memo from the keyboard: its entry, the audio kept for
+  it and — where the memo was corrected or accepted — its row in the voice corpus together with what it
+  taught. The caller's own file is not touched; offered again, it is a new memo and is decoded afresh.
+  The answer is `OK` with the utterance. Refused with `ERR:unknown_utterance` (also for a memo already
+  forgotten), `ERR:not_done` while the memo is being decoded or waits its turn, and `ERR:unreadable`
+  where the entry could not be deleted, in which case nothing is removed. Until now a memo, once
+  transcribed, could only stay. 白い熊 自由作業盤 names the method in its contract document from
+  1.5.0+003 (section 12).
+- **The answers say what a memo was made from.** `voice_transcribe`, `voice_status`, `voice_correct`
+  and `voice_accept` now carry `name` — the name the caller gave, otherwise the file's own — and, for a
+  memo that came by path, `path`, in every state, so that a caller can tell its memos apart before it
+  acts on one.
+- **Checked on the phone** on 2026-12-22: fifteen test memos were forgotten one by one, and the fifteen
+  real memos beside them answered utterance, revision, name and text exactly as before.
+
+The test memos came from a comparison of Ogg Opus (32 kbit/s, 16 kHz mono) with FLAC on fifteen
+recordings: Ogg is 35–41 % of the size, but its first decode takes 0.9–3.7 s longer and the text
+differed by a word or two in six of fifteen, more often for the worse. Memos stay FLAC; the keyboard goes
+on accepting WAV, FLAC and Ogg Opus alike.
+
+### Upstream Urik
+
+Nothing new: the base is unchanged, `v0.23.1-beta`.
+
 ## 1.3.2+001 — 2026-12-22
 
 ### 白い熊 kxkb

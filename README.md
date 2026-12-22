@@ -15,7 +15,7 @@ candidate line, and walk capture — sentences spoken outside with the screen of
 Installs **side-by-side** with the official Urik and with any other keyboard (package
 `shiroikuma.kxkb`).
 
-**📥 Latest release: [`1.3.2+001`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
+**📥 Latest release: [`1.3.3+000`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
 
 </div>
 
@@ -122,6 +122,8 @@ its place in time — so that 白い熊 MPV 拡張 can play the memo and correct
 - **Words that lie on the speech**: each word is placed where a voice was heard, and breaks at the
   pauses; a Japanese sentence is cut into words that can be corrected one by one.
 - **WAV, FLAC or Ogg Opus**, at any rate.
+- **Forgotten on request**: the app that sent a memo can have it removed again — its entry, the
+  audio kept for it and what it taught.
 - **Alternatives where the recogniser was unsure** — the words you taught it that lie close, then the
   dictionary's — offered to the correcting app and, in its text field, on the keyboard's own
   candidate bar.

@@ -1188,4 +1188,4 @@ device with `1.3.3+000` by the 自由作業盤 chat: the fifteen Ogg memos found
 files put back byte for byte), `name` ending in `.ogg`, `voice_forget` → `OK`, `voice_status` →
 `ERR:unknown_utterance`; the fifteen real memos answered utterance, revision, name and text identically
 before and after. The contract's wording is section 12 of the contract file there.
-R8 mapping in `.scratch/mapping-1.3.3+000.txt`.
+R8 mapping in `.scratch/mapping-1.3.3+000.txt`. Fork releases: add `1.3.3+000`.
