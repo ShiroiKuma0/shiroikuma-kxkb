@@ -14,8 +14,16 @@ class VoiceTranscript(
     val languageCode: String?,
     val rawWords: List<String>?,
     val rawConfidences: FloatArray?,
-    val samples: FloatArray?
+    val samples: FloatArray?,
+    /**
+     * Phrase marks, only from a decode made with timestamps on: where each run of [rawWords] begins and
+     * ends in the audio that was decoded. Null for dictation, and where the engine gave none.
+     */
+    val segments: List<Segment>? = null
 ) {
+    /** [wordCount] consecutive raw words, from [startMs] to [endMs] of the decoded audio (-1: no mark). */
+    class Segment(val startMs: Int, val endMs: Int, val wordCount: Int)
+
     /** One confidence per whitespace word of [text] (null where no raw word could be matched). */
     fun wordConfidences(): List<Float?> = alignConfidences(splitWords(text), rawWords, rawConfidences)
 

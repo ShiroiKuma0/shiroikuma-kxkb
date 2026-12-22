@@ -85,7 +85,15 @@ constructor(
     private var continuousActive = false
     private var stopRequested = false
     private var beepsEnabled = false
+    private var beepVolumePercent = KeyboardSettings.DEFAULT_VOICE_BEEP_VOLUME
     private var beepPcm: ShortArray? = null
+    private var beepPcmVolume = -1
+
+    /** The end triple has sounded for this session (the key asked for the end) — never twice. */
+    private var endSignalled = false
+
+    /** The recorder's delayed opening, while the start signal still sounds; null once it has opened. */
+    private var pendingStart: Runnable? = null
     private var requestedLanguage = "en"
     private var requestedAction = Recognizer.ACTION_TRANSCRIBE
 
@@ -134,30 +142,64 @@ constructor(
         continuousActive = settings.voiceContinuous && settings.voiceAutoStop
         stopRequested = false
         beepsEnabled = settings.voiceBeeps
+        beepVolumePercent = settings.voiceBeepVolume
+        endSignalled = false
         val myGeneration = generation
         ensureRecognizer()
+        val newRecorder: VoiceRecorder
         if (continuousActive) {
             setState(State.DICTATING)
-            recorder = VoiceRecorder(
+            newRecorder = VoiceRecorder(
                 useVad = true,
                 silenceDurationMs = settings.voiceSilenceMs,
                 chunkMode = true,
                 sessionEndMs = settings.voiceSessionEndMs,
                 onChunk = { samples -> mainHandler.post { onChunkReady(samples, myGeneration) } },
                 onFinished = { mainHandler.post { onSessionRecorderDone(myGeneration) } }
-            ).also { it.start() }
+            )
         } else {
             setState(State.LISTENING)
-            recorder = VoiceRecorder(
+            newRecorder = VoiceRecorder(
                 useVad = settings.voiceAutoStop,
                 silenceDurationMs = settings.voiceSilenceMs,
                 onFinished = { samples -> mainHandler.post { onUtteranceFinished(samples, myGeneration) } }
-            ).also { it.start() }
+            )
         }
+        recorder = newRecorder
+        if (!beepsEnabled) {
+            newRecorder.start()
+            return
+        }
+        // The start signal: two beeps, and the recorder opens only once they have sounded — so the
+        // signal is never in the recording, and 白い熊 knows that what follows the second beep is heard.
+        playBeeps(2)
+        val open = Runnable {
+            pendingStart = null
+            if (myGeneration == generation && recorder === newRecorder) newRecorder.start()
+        }
+        pendingStart = open
+        mainHandler.postDelayed(open, START_SIGNAL_MS)
     }
 
     /** Mic key pressed while active: single mode transcribes; continuous mode ends the session. */
     fun finishListening() {
+        val active = _state.value == State.LISTENING || _state.value == State.DICTATING
+        if (active && recorder != null && !endSignalled) {
+            // The end signal sounds at the moment the key asks for the end, not when the decode tail is
+            // through — a hair late, so that the closing recorder does not catch its first beep.
+            endSignalled = true
+            playBeeps(3, END_SIGNAL_DELAY_MS)
+        }
+        val unopened = pendingStart
+        if (unopened != null) {
+            // Pressed again before the recorder opened: nothing was recorded, so there is nothing to decode.
+            mainHandler.removeCallbacks(unopened)
+            pendingStart = null
+            recorder = null
+            continuousActive = false
+            setState(State.IDLE)
+            return
+        }
         if (continuousActive) stopRequested = true
         recorder?.stop()
     }
@@ -165,6 +207,8 @@ constructor(
     /** Keyboard hidden / field gone: discard recording and never commit an in-flight result. */
     fun cancel() {
         generation++
+        pendingStart?.let { mainHandler.removeCallbacks(it) }
+        pendingStart = null
         recorder?.cancel()
         recorder = null
         pendingChunks.clear()
@@ -243,13 +287,14 @@ constructor(
         val wasContinuous = continuousActive
         continuousActive = false
         setState(State.IDLE)
-        if (wasContinuous) playBeeps(3)
+        // A session that silence ended gets its triple here; one the key ended has had it already.
+        if (wasContinuous && !endSignalled) playBeeps(3)
     }
 
     /** Short beeps, 80 ms each — under the VAD's 200 ms speech threshold, so no phantom chunk. */
-    private fun playBeeps(count: Int) {
-        if (!beepsEnabled) return
-        repeat(count) { i -> mainHandler.postDelayed({ playOneBeep() }, i * BEEP_SPACING_MS) }
+    private fun playBeeps(count: Int, delayMs: Long = 0L) {
+        if (!beepsEnabled || beepVolumePercent <= 0) return
+        repeat(count) { i -> mainHandler.postDelayed({ playOneBeep() }, delayMs + i * BEEP_SPACING_MS) }
     }
 
     /**
@@ -258,7 +303,11 @@ constructor(
      */
     private fun playOneBeep() {
         try {
-            val pcm = beepPcm ?: buildBeepPcm().also { beepPcm = it }
+            val pcm = beepPcm?.takeIf { beepPcmVolume == beepVolumePercent }
+                ?: buildBeepPcm(beepVolumePercent).also {
+                    beepPcm = it
+                    beepPcmVolume = beepVolumePercent
+                }
             val track = AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()
@@ -294,8 +343,12 @@ constructor(
         }
     }
 
-    /** 1 kHz sine, 5 ms fade ramps against clicks, moderate level (media volume does the rest). */
-    private fun buildBeepPcm(): ShortArray {
+    /**
+     * 1 kHz sine, 5 ms fade ramps against clicks. [volumePercent] scales the amplitude; 100 is the level
+     * every build before the slider had (0.6 of full scale), and media volume does the rest.
+     */
+    private fun buildBeepPcm(volumePercent: Int): ShortArray {
+        val level = BEEP_FULL_LEVEL * volumePercent.coerceIn(0, 100) / 100.0
         val n = BEEP_SAMPLE_RATE * BEEP_MS / 1000
         val ramp = BEEP_SAMPLE_RATE * 5 / 1000
         return ShortArray(n) { i ->
@@ -304,7 +357,7 @@ constructor(
                 i > n - ramp -> (n - i) / ramp.toFloat()
                 else -> 1f
             }
-            (kotlin.math.sin(2.0 * Math.PI * BEEP_HZ * i / BEEP_SAMPLE_RATE) * envelope * 0.6 * Short.MAX_VALUE)
+            (kotlin.math.sin(2.0 * Math.PI * BEEP_HZ * i / BEEP_SAMPLE_RATE) * envelope * level * Short.MAX_VALUE)
                 .toInt().toShort()
         }
     }
@@ -321,6 +374,12 @@ constructor(
 
     /** Submitted before the engine finished loading — handed over by [flushQueuedBatch]. */
     private var batchQueued: Pair<FloatArray, String>? = null
+
+    /** The decode in flight asks for phrase marks (a memo's piece); dictation and the capture page do not. */
+    private var batchTimestamps = false
+
+    /** The marks of the result about to arrive — written and read on the recogniser's thread only. */
+    private var arrivingSegments: List<VoiceTranscript.Segment>? = null
 
     private val batchTimeout = Runnable { resolveBatch(null) }
 
@@ -361,11 +420,16 @@ constructor(
      * decode came back empty. No recorder, no [Listener], no state change: the mic state machine's
      * watchdogs are about a live recording and have nothing to say about a file.
      */
-    suspend fun transcribeSamples(samples: FloatArray, language: String): VoiceTranscript? =
+    suspend fun transcribeSamples(
+        samples: FloatArray,
+        language: String,
+        timestamps: Boolean = false
+    ): VoiceTranscript? =
         withContext(Dispatchers.Main) {
             if (samples.isEmpty() || _state.value != State.IDLE || batchPending != null) {
                 return@withContext null
             }
+            batchTimestamps = timestamps
             ensureRecognizer()
             if (recognizerFailed) return@withContext null
             suspendCancellableCoroutine { continuation ->
@@ -388,7 +452,11 @@ constructor(
             resolveBatch(null)
             return
         }
-        engine.recognize(samples, BEAM_SIZE, language, Recognizer.ACTION_TRANSCRIBE)
+        if (batchTimestamps) {
+            engine.recognizeWithTimestamps(samples, BEAM_SIZE, language)
+        } else {
+            engine.recognize(samples, BEAM_SIZE, language, Recognizer.ACTION_TRANSCRIBE)
+        }
     }
 
     private fun flushQueuedBatch() {
@@ -485,8 +553,16 @@ constructor(
                     wordConfidences: FloatArray?
                 ) {
                     val myGeneration = generation
+                    val segments = arrivingSegments
+                    arrivingSegments = null
                     mainHandler.post {
-                        onRecognized(text, languageCode, words?.toList(), wordConfidences, myGeneration)
+                        onRecognized(text, languageCode, words?.toList(), wordConfidences, myGeneration, segments)
+                    }
+                }
+
+                override fun onSpeechRecognizedSegments(startMs: IntArray, endMs: IntArray, wordCounts: IntArray) {
+                    arrivingSegments = startMs.indices.map {
+                        VoiceTranscript.Segment(startMs[it], endMs[it], wordCounts[it])
                     }
                 }
 
@@ -509,7 +585,8 @@ constructor(
         languageCode: String?,
         words: List<String>?,
         wordConfidences: FloatArray?,
-        myGeneration: Int
+        myGeneration: Int,
+        segments: List<VoiceTranscript.Segment>? = null
     ) {
         val cleaned = text?.trim().orEmpty()
         val usable = cleaned.isNotEmpty() && cleaned != Recognizer.UNDEFINED_TEXT
@@ -518,7 +595,7 @@ constructor(
         if (batchPending != null) {
             val batch = batchSamples
             resolveBatch(
-                if (usable) VoiceTranscript(cleaned, languageCode, words, wordConfidences, batch) else null
+                if (usable) VoiceTranscript(cleaned, languageCode, words, wordConfidences, batch, segments) else null
             )
             return
         }
@@ -625,5 +702,10 @@ constructor(
         private const val BEEP_HZ = 1000
         private const val BEEP_MS = 80
         private const val BEEP_SPACING_MS = 160L
+        private const val BEEP_FULL_LEVEL = 0.6
+
+        /** Two beeps (160 ms apart, 80 ms each) and the output latency, before the recorder opens. */
+        private const val START_SIGNAL_MS = 360L
+        private const val END_SIGNAL_DELAY_MS = 60L
     }
 }

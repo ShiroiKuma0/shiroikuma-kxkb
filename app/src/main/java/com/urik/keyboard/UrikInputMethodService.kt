@@ -207,6 +207,15 @@ open class UrikInputMethodService :
     lateinit var voiceInputController: VoiceInputController
 
     @Inject
+    lateinit var voiceMemoTranscriber: com.urik.keyboard.service.voice.VoiceMemoTranscriber
+
+    /**
+     * The alternatives of the memo word the focused field is correcting (白い熊 MPV 拡張 names it in the
+     * field's `privateImeOptions`), shown in place of the custom row; null in every other field.
+     */
+    private var voiceMemoAlternatives: List<String>? = null
+
+    @Inject
     lateinit var voiceCorpusRepository: com.urik.keyboard.data.VoiceCorpusRepository
 
     @Inject
@@ -2902,6 +2911,9 @@ open class UrikInputMethodService :
         // is async, so on a fresh focus its first emission can land AFTER this method's clearSuggestionDisplay()
         // below — leaving the default row blank even though entries are configured. Re-parsing the already-held
         // currentSettings here makes the row correct immediately. (Bug C — empty custom row after newline/focus.)
+        voiceMemoAlternatives = info
+            ?.takeIf { it.packageName in com.urik.keyboard.service.voice.VoiceMemoTranscriber.IME_OPTION_PACKAGES }
+            ?.let { runCatching { voiceMemoTranscriber.alternativesFor(it.privateImeOptions) }.getOrNull() }
         applyCustomSuggestions(currentSettings)
 
         val targetMode = KeyboardModeUtils.determineTargetMode(info, viewModel.state.value.currentMode)
@@ -3339,6 +3351,13 @@ open class UrikInputMethodService :
             // a real top prediction (isCustomSuggestion excludes words that are also live predictions), so
             // this only fires for the empty-buffer default row or the appended custom suffix.
             if (inputState.isCustomSuggestion(suggestion)) {
+                // An alternative for a memo's word REPLACES what the field holds — the field is that one
+                // word — instead of being added to it.
+                if (voiceMemoAlternatives?.contains(suggestion) == true) {
+                    currentInputConnection?.performContextMenuAction(android.R.id.selectAll)
+                    suggestionPipeline.coordinateCustomSuggestionSelection(suggestion) { }
+                    return@launch
+                }
                 // Toolbar special-key shortcuts (cursor pairs like “…”, [Paste], date templates) DO their
                 // action; everything else commits its literal text as before.
                 if (SpecialTokens.isSpecial(suggestion)) {
@@ -3538,6 +3557,11 @@ open class UrikInputMethodService :
      * and hand the parsed list to the input state.
      */
     private fun applyCustomSuggestions(settings: KeyboardSettings = currentSettings) {
+        // A field correcting one word of a transcribed memo: that word's alternatives ARE the row.
+        voiceMemoAlternatives?.let {
+            inputState.setCustomSuggestions(it)
+            return
+        }
         val lang = languageManager.currentLayoutLanguage.value
         val raw = CustomSuggestionDefaults.effective(lang, settings.customSuggestionsByLang)
         inputState.setCustomSuggestions(CustomSuggestionRow.parse(raw))

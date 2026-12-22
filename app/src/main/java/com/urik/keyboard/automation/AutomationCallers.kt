@@ -51,6 +51,15 @@ object AutomationCallers {
     )
 
     /**
+     * Callers let in for the four `voice_*` methods ONLY — never for the data door. 白い熊 MPV 拡張 corrects
+     * the words of a transcribed memo; it has no business exporting this keyboard's data, so it is not in
+     * [CALLERS], and [verify] admits it only when the method asked for is one of the voice ones.
+     */
+    private val VOICE_CALLERS = mapOf(
+        "shiroikuma.mpvkakucho" to "f878d2fdec9a152c88cc138f35962f877f49cfc9422a117ed98efcb3f547c8ba",
+    )
+
+    /**
      * Where those hashes come from, so the next person can re-derive them rather than trust them.
      *
      * ```
@@ -83,10 +92,11 @@ object AutomationCallers {
         data class Refused(val why: String) : Verdict
     }
 
-    fun verify(context: Context, declared: String?): Verdict {
+    fun verify(context: Context, declared: String?, voiceMethod: Boolean = false): Verdict {
         val name = declared?.takeIf { it.isNotEmpty() }
             ?: return Verdict.Refused("ERROR:caller unknown")
-        val pin = CALLERS[name] ?: return Verdict.Refused("ERROR:caller not permitted: $name")
+        val pin = CALLERS[name] ?: VOICE_CALLERS[name]?.takeIf { voiceMethod }
+            ?: return Verdict.Refused("ERROR:caller not permitted: $name")
 
         // The kernel's answer, not the caller's. A package may declare an attribution it does not
         // own; the uid cannot be borrowed.

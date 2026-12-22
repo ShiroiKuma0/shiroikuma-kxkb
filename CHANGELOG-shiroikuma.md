@@ -6,6 +6,40 @@ digits, which rises with every build and starts again at `+000` on each new vers
 (Up to `0.23.1-beta+394` the version was Urik’s own, verbatim; up to `0.23.1+384` the name dropped
 Urik’s `-beta` and the counter was unpadded.)
 
+## Unreleased
+
+### 白い熊 kxkb
+
+- **Dictation: a start and an end signal.** With the beeps on, the mic key now answers with two beeps
+  before the recorder opens — speak after the second; the signal is never in the recording. Three
+  beeps sound at the moment the key asks for the end, no longer when the last sentence has been
+  decoded; a session that silence ends still gets its three beeps then. The single beep keeps its
+  meaning: the sentence is captured, keep talking. The signals hold in every mode, so the switch
+  moved out of the continuous-dictation options.
+- **Beep volume.** A slider beside the switch, 5–100 %; 100 % is the loudness the beeps had so far,
+  and the default is 30 %.
+- **Transcription of a recording for the sister apps.** Four new methods on the automation door —
+  `voice_transcribe`, `voice_status`, `voice_correct`, `voice_accept` — let 白い熊 自由作業盤 hand over a
+  voice memo (a 16 kHz mono WAV, by path or by descriptor) and 白い熊 MPV 拡張 correct its words one by
+  one: replace, split, merge, insert, delete, accept. The recording is copied into the voice corpus at
+  once, cut at pauses into pieces of at most 28 s and decoded under a notification; the same file
+  always gives the same utterance with the corrections made so far. Every correction teaches the
+  keyboard exactly as its own review does; a deleted word teaches nothing. Word times are estimated
+  inside exact pieces, and a boundary set while correcting is kept. 白い熊 MPV 拡張 is let in for these
+  four methods only, by its pinned signing certificate.
+- **Phrase marks in a transcribed memo.** A memo is now decoded with the recogniser's own timestamps
+  on, so its pieces are the phrases it marked — a few seconds each instead of up to 28 s — and the
+  estimated word times lie that much closer to the words. Dictation is decoded as before. Where the
+  decode with marks gives nothing, the plain one is used and the stretch stays one piece.
+- **Alternatives for a memo's doubtful words.** A word marked as uncertain or unknown is offered up to
+  five replacements: the words you taught the voice corpus that lie close to it, then the
+  dictionary's close words — each carrying the word's own punctuation and capital. A word an earlier
+  correction replaced still offers first what the recogniser heard.
+- **The alternatives on the candidate bar.** A field of 白い熊 MPV 拡張 that corrects one word of a memo
+  names it in its `privateImeOptions`; the keyboard then shows that word's alternatives in place of
+  the custom row, and a tap replaces the field's content with the one chosen. The keyboard records
+  nothing itself — the correction still arrives through `voice_correct`.
+
 ## 1.2.3+010 — 2026-12-22
 
 ### 白い熊 kxkb

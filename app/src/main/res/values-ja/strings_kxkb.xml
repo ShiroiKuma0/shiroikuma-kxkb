@@ -431,6 +431,9 @@
     <string name="automation_data_channel">自動化データ</string>
     <string name="automation_data_exporting">キーボードのデータをバックアップ中…</string>
     <string name="automation_data_importing">キーボードのデータを復元中…</string>
+    <string name="voice_memo_channel">音声覚書の文字起こし</string>
+    <string name="voice_memo_transcribing">音声覚書を文字起こし中…</string>
+    <string name="voice_memo_progress">%1$s — %2$d %%</string>
     <string name="export_import_title">エクスポート／インポート</string>
     <string name="export_import_summary">キーボードのバックアップと復元 — 色、レイアウト、辞書など。</string>
     <string name="export_import_intro">バックアップする項目を選び、ディレクトリを一度指定したら、「エクスポート」または「インポート」を押します。バックアップは普通の .zip ファイルなので、どこへでもコピーできます。</string>
@@ -515,7 +518,9 @@
     <string name="voice_opt_session_end">無音で音声入力を終了</string>
     <string name="voice_opt_session_end_value">%1$d 秒</string>
     <string name="voice_opt_beeps">音声入力の通知音</string>
-    <string name="voice_opt_beeps_desc">間を置いて文が確定されたときに1回鳴ります（そのまま話し続けられます）。音声入力が終了したときは3回鳴ります。</string>
+    <string name="voice_opt_beeps_desc">録音が始まる前に2回鳴ります（2回目の後に話してください）。間を置いて文が確定されたときに1回鳴ります（そのまま話し続けられます）。音声入力が終了したときは3回鳴ります。</string>
+    <string name="voice_opt_beep_volume">通知音の音量</string>
+    <string name="voice_opt_beep_volume_value">%1$d %%</string>
     <string name="voice_opt_review">音声入力した単語を確認</string>
     <string name="voice_opt_review_desc">音声入力の後、候補バーに入力されたすべての単語が表示されます。認識に自信のない単語は赤、辞書にない単語はオレンジ、以前の修正に基づいて自動的に置き換えられた単語は青で示されます（タップして変更するか、↺ で認識された単語に戻せます）。バー上または本文中の単語をタップすると修正できます。複数の単語を1つにまとめたいときは、修正欄の ◂ と ▸ で隣の単語を取り込めます。✓（または次の音声入力）で、そのまま残した単語を承認します。✕ は何も学習せずにバーを閉じます。入力欄を離れても承認にはなりません。戻ればバーもまた表示されます。修正と承認した単語は録音とともにこの端末に保存されるので、同じ単語が再び印を付けられることはありません。</string>
     <string name="voice_opt_underline">本文中の不確かな単語に下線</string>

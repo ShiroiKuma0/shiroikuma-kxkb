@@ -150,8 +150,10 @@ data class KeyboardSettings(
      */
     val voiceContinuous: Boolean = true,
     val voiceSessionEndMs: Int = 2500,
-    /** Dictation beeps: one when a pause commits the sentence, three when the session ends. */
+    /** Dictation beeps: two before the recorder opens, one when a pause commits the sentence, three at the end. */
     val voiceBeeps: Boolean = true,
+    /** Loudness of the beeps in percent; 100 is the level of the builds before the slider. */
+    val voiceBeepVolume: Int = DEFAULT_VOICE_BEEP_VOLUME,
     /** Dictation review: mark uncertain / unknown words, tap to correct, keep the corrections as a corpus. */
     val voiceReview: Boolean = true,
     /** Also underline the marked words in the text field (best effort — app-dependent). */
@@ -227,6 +229,9 @@ data class KeyboardSettings(
         const val MAX_SUGGESTION_COUNT = 3
 
         const val DEFAULT_LANGUAGE = "en"
+
+        /** 30 % of the loudness the beeps had before the slider (白い熊, 2026-12-22). */
+        const val DEFAULT_VOICE_BEEP_VOLUME = 30
 
         /**
          * Default custom-suggestion list, newline-separated, re-derived in spirit from the design-

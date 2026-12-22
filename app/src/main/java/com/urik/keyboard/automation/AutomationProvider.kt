@@ -11,6 +11,9 @@ import com.urik.keyboard.data.VoiceCaptureStore
 import com.urik.keyboard.data.VoiceHandoffOutbox
 import com.urik.keyboard.service.BackupManager
 import com.urik.keyboard.service.BackupPart
+import com.urik.keyboard.service.voice.VoiceMemo
+import com.urik.keyboard.service.voice.VoiceMemoTranscriber
+import dagger.hilt.android.EntryPointAccessors
 import com.urik.keyboard.utils.isUserUnlocked
 import org.json.JSONArray
 import org.json.JSONObject
@@ -73,7 +76,8 @@ class AutomationProvider : ContentProvider() {
         val ctx = context?.applicationContext ?: return fail("ERROR:not ready")
 
         // WHO, before WHAT. A caller we cannot identify gets the same answer whatever it asked for.
-        when (val verdict = AutomationCallers.verify(ctx, callingPackage)) {
+        val voice = method in VOICE_METHODS
+        when (val verdict = AutomationCallers.verify(ctx, callingPackage, voiceMethod = voice)) {
             is AutomationCallers.Verdict.Refused -> return fail(verdict.why)
             AutomationCallers.Verdict.Allowed -> Unit
         }
@@ -84,10 +88,10 @@ class AutomationProvider : ContentProvider() {
         if (method != METHOD_CANCEL && !ctx.isUserUnlocked) {
             // The walk-capture offer has the contract's own shorter word for it, which tells 自由作業盤 to keep
             // its clips and offer them again rather than to treat the refusal as permanent.
-            val why = if (method == METHOD_VOICE_CAPTURE_OFFER) {
-                "ERROR:locked"
-            } else {
-                "ERROR:device locked (before first unlock)"
+            val why = when {
+                voice -> "ERR:locked"
+                method == METHOD_VOICE_CAPTURE_OFFER -> "ERROR:locked"
+                else -> "ERROR:device locked (before first unlock)"
             }
             return fail(why)
         }
@@ -103,6 +107,9 @@ class AutomationProvider : ContentProvider() {
             METHOD_VOICE_CAPTURE_OFFER -> voiceCaptureOffer(ctx, extras)
             METHOD_GENGOSHIMA_PULL -> gengoshimaPull(ctx, extras)
             METHOD_GENGOSHIMA_ACK -> gengoshimaAck(ctx, extras)
+            METHOD_VOICE_TRANSCRIBE, METHOD_VOICE_STATUS, METHOD_VOICE_CORRECT, METHOD_VOICE_ACCEPT ->
+                runCatching { voiceMemo(ctx, method, extras) }
+                    .getOrElse { fail("ERR:${it.javaClass.simpleName}") }
             else -> fail("ERROR:unknown method: $method")
         }
     }
@@ -214,6 +221,68 @@ class AutomationProvider : ContentProvider() {
     private fun gengoshimaAck(ctx: Context, extras: Bundle?): Bundle =
         ok(GengoshimaHandoff(VoiceHandoffOutbox(ctx)).ack(extras?.getString(KEY_ITEMS)))
 
+    /**
+     * The four methods of the transcription contract (`sister-app-contract-kxkb-voice-transcribe.md`, kept
+     * by 自由作業盤). Their refusals are `ERR:<reason>`, as that contract writes them — the older methods of
+     * this door keep `ERROR:…`; a caller treats every result that does not begin with `OK` as an error.
+     */
+    private fun voiceMemo(ctx: Context, method: String, extras: Bundle?): Bundle {
+        val transcriber = EntryPointAccessors
+            .fromApplication(ctx, VoiceMemoTranscriber.Access::class.java)
+            .voiceMemoTranscriber()
+        val id = extras?.getString(KEY_UTTERANCE)
+        val answer = when (method) {
+            METHOD_VOICE_TRANSCRIBE -> {
+                @Suppress("DEPRECATION")
+                val descriptor = extras?.getParcelable<ParcelFileDescriptor>(KEY_FD)
+                // Read inside the call and not kept: the caller closes its copy when the call returns.
+                transcriber.transcribe(
+                    extras?.getString(KEY_PATH),
+                    descriptor,
+                    extras?.getString(KEY_NAME),
+                    extras?.getString(KEY_LANGUAGE)
+                )
+            }
+            METHOD_VOICE_STATUS -> transcriber.status(id)
+            METHOD_VOICE_ACCEPT -> transcriber.accept(id)
+            else -> {
+                val text = extras?.getString(KEY_TEXT)
+                val word = extras?.getString(KEY_WORD)
+                val boundary = extras?.takeIf { it.containsKey(KEY_BOUNDARY_MS) }?.getInt(KEY_BOUNDARY_MS)
+                val revision = extras?.getInt(KEY_REVISION, -1) ?: -1
+                transcriber.correct(id, revision) { memo ->
+                    when (extras?.getString(KEY_OP)) {
+                        "replace" -> memo.replace(word.orEmpty(), text.orEmpty())
+                        "split" -> memo.split(word.orEmpty(), text.orEmpty(), boundary)
+                        "merge" -> memo.merge(extras.getStringArray(KEY_WORDS)?.toList().orEmpty(), text)
+                        "insert" -> memo.insert(extras.getString(KEY_AFTER), text.orEmpty(), boundary)
+                        "delete" -> memo.delete(word.orEmpty())
+                        "accept" -> memo.accept(word.orEmpty())
+                        else -> VoiceMemo.Outcome("ERR:unknown_op")
+                    }
+                }
+            }
+        }
+        val memo = answer.memo ?: return fail(answer.error ?: "ERR:unknown_utterance")
+        return synchronized(memo) {
+            Bundle().apply {
+                putString(KEY_RESULT, answer.error ?: "OK")
+                putString(KEY_UTTERANCE, memo.id)
+                putString(KEY_STATE, memo.state.tag)
+                putInt(KEY_PROGRESS, memo.progress)
+                memo.error?.let { putString(KEY_ERROR, it) }
+                if (memo.state == VoiceMemo.State.DONE) {
+                    putString(KEY_TEXT, memo.text())
+                    putInt(KEY_REVISION, memo.revision)
+                    putString(KEY_LANGUAGE, memo.language)
+                    putBoolean(KEY_REVIEWED, memo.reviewed)
+                    putString(KEY_WORDS, memo.wordsJson())
+                    putString(KEY_PIECES, memo.piecesJson())
+                }
+            }
+        }
+    }
+
     private fun ok(result: String) = Bundle().apply { putString(KEY_RESULT, result) }
 
     private fun fail(why: String) = Bundle().apply { putString(KEY_RESULT, why) }
@@ -250,6 +319,31 @@ class AutomationProvider : ContentProvider() {
          */
         const val METHOD_GENGOSHIMA_PULL = "gengoshima_pull"
         const val METHOD_GENGOSHIMA_ACK = "gengoshima_ack"
+
+        /** Transcription of a recording for a sister app — the contract's sections 1 to 4. */
+        const val METHOD_VOICE_TRANSCRIBE = "voice_transcribe"
+        const val METHOD_VOICE_STATUS = "voice_status"
+        const val METHOD_VOICE_CORRECT = "voice_correct"
+        const val METHOD_VOICE_ACCEPT = "voice_accept"
+        private val VOICE_METHODS =
+            setOf(METHOD_VOICE_TRANSCRIBE, METHOD_VOICE_STATUS, METHOD_VOICE_CORRECT, METHOD_VOICE_ACCEPT)
+
+        const val KEY_UTTERANCE = "utterance"
+        const val KEY_PATH = "path"
+        const val KEY_NAME = "name"
+        const val KEY_LANGUAGE = "language"
+        const val KEY_STATE = "state"
+        const val KEY_PROGRESS = "progress"
+        const val KEY_ERROR = "error"
+        const val KEY_TEXT = "text"
+        const val KEY_REVISION = "revision"
+        const val KEY_REVIEWED = "reviewed"
+        const val KEY_WORDS = "words"
+        const val KEY_PIECES = "pieces"
+        const val KEY_OP = "op"
+        const val KEY_WORD = "word"
+        const val KEY_AFTER = "after"
+        const val KEY_BOUNDARY_MS = "boundary_ms"
 
         const val KEY_RESULT = "result"
         const val KEY_FD = "fd"

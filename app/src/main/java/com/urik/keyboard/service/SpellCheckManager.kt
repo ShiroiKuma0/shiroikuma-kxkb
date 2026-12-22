@@ -538,6 +538,32 @@ constructor(
         return@withContext results
     }
 
+    /**
+     * Dictionary words close to [word] in [languageCode] alone, best first — for a word that was HEARD, not
+     * typed: no typing state, no prefix completions, no cluster reading, none of the active-language mix.
+     * The alternatives of a transcribed memo's doubtful words come from here.
+     */
+    suspend fun closeWords(word: String, languageCode: String, max: Int): List<String> =
+        withContext(Dispatchers.Default) {
+            try {
+                if (!isValidInput(word) || !ensureInitialized()) return@withContext emptyList()
+                val lang = languageCode.substringBefore("-")
+                queryUrikSuggestions(word.lowercase().trim(), lang, mutableSetOf())
+                    .sortedByDescending { it.confidence }
+                    .map { it.word }
+                    .distinct()
+                    .take(max)
+            } catch (e: Exception) {
+                ErrorLogger.logException(
+                    component = "SpellCheckManager",
+                    severity = ErrorLogger.Severity.LOW,
+                    exception = e,
+                    context = mapOf("operation" to "closeWords")
+                )
+                emptyList()
+            }
+        }
+
     /** Simpler API wrapping [getSpellingSuggestionsWithConfidence]. */
     suspend fun generateSuggestions(word: String, maxSuggestions: Int = 3): List<String> {
         return try {

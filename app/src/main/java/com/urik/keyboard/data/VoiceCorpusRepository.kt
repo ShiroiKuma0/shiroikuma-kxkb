@@ -163,6 +163,71 @@ constructor(
         }
     }
 
+    // ---- a memo transcribed for a sister app ------------------------------------------------------------
+
+    /** One word-level lesson from outside the keyboard: the recogniser heard [recognized], it reads [corrected]. */
+    class ExternalLesson(
+        val wordIndex: Int,
+        val recognized: String,
+        val corrected: String,
+        val confidence: Float?,
+        val reason: String?
+    )
+
+    /**
+     * A memo corrected through the automation door ([com.urik.keyboard.service.voice.VoiceMemoTranscriber]):
+     * the same evidence a dictation review stores, without a ledger — there is no field the words sit in.
+     * The recording already lies in the corpus directory as [clipName]; the row is made on the first call
+     * and its text follows every later one. No [lessons] is the decode itself entering the corpus.
+     */
+    fun recordExternal(
+        utteranceId: String,
+        language: String,
+        recognizedText: String,
+        finalText: String,
+        clipName: String,
+        lessons: List<ExternalLesson>
+    ) {
+        val lang = language.substringBefore("-")
+        for (l in lessons) cache(lang, l.recognized, l.corrected, kindOf(l).tag)
+        if (!enabled) return
+        scope.launch {
+            writeMutex.withLock {
+                try {
+                    dao.insertUtterance(
+                        id = utteranceId,
+                        languageTag = lang,
+                        recognizedText = recognizedText,
+                        finalText = finalText,
+                        clipFile = clipName.takeIf { clipFile(it) != null },
+                        sampleCount = sampleCountOf(clipName),
+                        createdAt = System.currentTimeMillis()
+                    )
+                    savedUtterances.add(utteranceId)
+                    for (l in lessons) {
+                        dao.insertEvent(
+                            utteranceId = utteranceId,
+                            languageTag = lang,
+                            wordIndex = l.wordIndex,
+                            recognized = l.recognized,
+                            corrected = l.corrected,
+                            kind = kindOf(l).tag,
+                            confidence = l.confidence,
+                            reason = l.reason,
+                            createdAt = System.currentTimeMillis()
+                        )
+                    }
+                    dao.updateFinalText(utteranceId, finalText)
+                } catch (e: Exception) {
+                    log("recordExternal", e)
+                }
+            }
+        }
+    }
+
+    private fun kindOf(l: ExternalLesson): VoiceWordEventKind =
+        if (l.corrected == l.recognized) VoiceWordEventKind.CONFIRMED else VoiceWordEventKind.CORRECTED
+
     // ---- the corpus page -------------------------------------------------------------------------------
 
     /** One kept dictation for the corpus page: the row, its recording (if on disk) and its word evidence. */

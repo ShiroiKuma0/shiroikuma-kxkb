@@ -380,6 +380,9 @@ class VoiceCaptureStore(private val context: Context) {
 
     class Pcm(val offset: Long, val bytes: Long)
 
+    /** The same, but only for audio in the agreed format (16 kHz mono PCM16) — null for anything else. */
+    fun agreedPcmOf(clip: File): Pcm? = readHeader(clip)?.takeIf { it.agreed }?.let { Pcm(it.dataOffset, it.dataBytes) }
+
     /**
      * Drop a sentence from the inbox. [deleteClip] false hands the audio on instead (an accepted sentence
      * whose clip moves into the voice corpus) — the uuid is remembered either way.

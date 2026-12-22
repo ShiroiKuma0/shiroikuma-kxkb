@@ -162,6 +162,7 @@ constructor(
         /** Sub-second session-end silence (slider); the legacy SEC key migrates on read. */
         val VOICE_SESSION_END_MS = intPreferencesKey("voice_session_end_ms")
         val VOICE_BEEPS = booleanPreferencesKey("voice_beeps")
+        val VOICE_BEEP_VOLUME = intPreferencesKey("voice_beep_volume")
         val VOICE_REVIEW = booleanPreferencesKey("voice_review")
         val VOICE_UNDERLINE = booleanPreferencesKey("voice_underline")
         val VOICE_SPOKEN_PUNCTUATION = booleanPreferencesKey("voice_spoken_punctuation")
@@ -347,6 +348,8 @@ constructor(
                     voiceSessionEndMs = preferences[PreferenceKeys.VOICE_SESSION_END_MS]
                         ?: preferences[PreferenceKeys.VOICE_SESSION_END_SEC]?.times(1000) ?: 2500,
                     voiceBeeps = preferences[PreferenceKeys.VOICE_BEEPS] ?: true,
+                    voiceBeepVolume = preferences[PreferenceKeys.VOICE_BEEP_VOLUME]
+                        ?: KeyboardSettings.DEFAULT_VOICE_BEEP_VOLUME,
                     voiceReview = preferences[PreferenceKeys.VOICE_REVIEW] ?: true,
                     voiceUnderline = preferences[PreferenceKeys.VOICE_UNDERLINE] ?: true,
                     voiceSpokenPunctuation = preferences[PreferenceKeys.VOICE_SPOKEN_PUNCTUATION] ?: true,
@@ -1708,6 +1711,13 @@ constructor(
 
     suspend fun updateVoiceBeeps(enabled: Boolean): Result<Unit> = try {
         dataStore.edit { it[PreferenceKeys.VOICE_BEEPS] = enabled }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun updateVoiceBeepVolume(percent: Int): Result<Unit> = try {
+        dataStore.edit { it[PreferenceKeys.VOICE_BEEP_VOLUME] = percent.coerceIn(5, 100) }
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)

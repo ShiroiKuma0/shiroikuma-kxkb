@@ -181,13 +181,25 @@ class VoiceSettingsFragment : Fragment() {
                             String.format(java.util.Locale.getDefault(), "%.1f s", it / 1000f)
                         }
                     ) { ms -> lifecycleScope.launch { settingsRepository.updateVoiceSessionEndMs(ms) } })
-
-                    root.addView(optionCheckbox(
-                        getString(R.string.voice_opt_beeps),
-                        getString(R.string.voice_opt_beeps_desc),
-                        settings.voiceBeeps
-                    ) { checked -> lifecycleScope.launch { settingsRepository.updateVoiceBeeps(checked); rebuild() } })
                 }
+            }
+
+            // The beeps belong to every mode since the start and end signals: outside the pause options.
+            root.addView(optionCheckbox(
+                getString(R.string.voice_opt_beeps),
+                getString(R.string.voice_opt_beeps_desc),
+                settings.voiceBeeps
+            ) { checked -> lifecycleScope.launch { settingsRepository.updateVoiceBeeps(checked); rebuild() } })
+
+            if (settings.voiceBeeps) {
+                root.addView(sliderRow(
+                    getString(R.string.voice_opt_beep_volume),
+                    min = 5,
+                    max = 100,
+                    step = 5,
+                    current = settings.voiceBeepVolume,
+                    format = { getString(R.string.voice_opt_beep_volume_value, it) }
+                ) { percent -> lifecycleScope.launch { settingsRepository.updateVoiceBeepVolume(percent) } })
             }
 
             root.addView(optionCheckbox(

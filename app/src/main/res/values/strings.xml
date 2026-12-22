@@ -789,6 +789,9 @@
     <string name="automation_data_channel">Automation data</string>
     <string name="automation_data_exporting">Backing up keyboard data…</string>
     <string name="automation_data_importing">Restoring keyboard data…</string>
+    <string name="voice_memo_channel">Voice memo transcription</string>
+    <string name="voice_memo_transcribing">Transcribing a voice memo…</string>
+    <string name="voice_memo_progress">%1$s — %2$d %%</string>
 
     <!-- Export / import -->
     <string name="export_import_title">Export / import</string>
@@ -945,7 +948,9 @@
     <string name="voice_opt_session_end">End dictation after silence</string>
     <string name="voice_opt_session_end_value">%1$d s</string>
     <string name="voice_opt_beeps">Dictation beeps</string>
-    <string name="voice_opt_beeps_desc">One beep when a pause commits the sentence — keep talking; three beeps when the dictation session ends.</string>
+    <string name="voice_opt_beeps_desc">Two beeps before the recording starts — speak after the second; one beep when a pause commits the sentence — keep talking; three beeps when the dictation ends.</string>
+    <string name="voice_opt_beep_volume">Beep volume</string>
+    <string name="voice_opt_beep_volume_value">%1$d %%</string>
     <string name="voice_opt_review">Review dictated words</string>
     <string name="voice_opt_review_desc">After a dictation, the suggestion strip shows every dictated word: the ones the recogniser was unsure of in red, words not in the dictionary in orange, words replaced automatically by a correction you made before in blue (tap one to change it, or ↺ to put the recognised word back). Tap a word — on the strip or in the text — to correct it; ◂ and ▸ in the correction box take in the neighbouring words when several should be one. ✓ (or the next dictation) accepts the words you left as they are; ✕ closes the strip without learning anything. Leaving the field does not accept — the strip comes back with it. Corrections and accepted words are kept with their recording on this device, so the same word is not marked again.</string>
     <string name="voice_opt_underline">Underline uncertain words in the text</string>
