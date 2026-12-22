@@ -1183,6 +1183,9 @@ in 1; mostly Czech); language detection equal in all; a first decode takes 0.9�
 per second of speech) — the platform hands a FLAC out as finished 16 kHz PCM in 14–53 ms, while Opus goes
 through the decoder in 20 ms packets (0.4–1.8 s for 10–20 s of speech, measured with the intake's loop
 alone) and comes out at 48 kHz for `Resampler`. Speeding that up was dropped with the decision. The door
-admits no adb shell, so every call in the comparison came from a task in 自由作業盤. Not checked on the
-device: `voice_forget` and the new extras.
+admits no adb shell, so every call in the comparison came from a task in 自由作業盤. Checked on the
+device with `1.3.3+000` by the 自由作業盤 chat: the fifteen Ogg memos found by hash (`find_only`, the
+files put back byte for byte), `name` ending in `.ogg`, `voice_forget` → `OK`, `voice_status` →
+`ERR:unknown_utterance`; the fifteen real memos answered utterance, revision, name and text identically
+before and after. The contract's wording is section 12 of the contract file there.
 R8 mapping in `.scratch/mapping-1.3.3+000.txt`.
