@@ -6,9 +6,11 @@ digits, which rises with every build and starts again at `+000` on each new vers
 (Up to `0.23.1-beta+394` the version was Urik’s own, verbatim; up to `0.23.1+384` the name dropped
 Urik’s `-beta` and the counter was unpadded.)
 
-## Unreleased
+## 1.3.1+000 — 2026-12-22
 
 ### 白い熊 kxkb
+
+Builds 1.3.0+000 and 1.3.0+001 were delivered but never released; this section holds what they brought.
 
 - **Dictation: a start and an end signal.** With the beeps on, the mic key now answers with two beeps
   before the recorder opens — speak after the second; the signal is never in the recording. Three

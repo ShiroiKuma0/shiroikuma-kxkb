@@ -15,7 +15,7 @@ candidate line, and walk capture — sentences spoken outside with the screen of
 Installs **side-by-side** with the official Urik and with any other keyboard (package
 `shiroikuma.kxkb`).
 
-**📥 Latest release: [`1.2.3+010`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
+**📥 Latest release: [`1.3.1+000`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
 
 </div>
 
@@ -102,6 +102,24 @@ correct it, **edit the punctuation** where the recogniser ended a sentence mid-b
   queue only once the other side says it holds it.
 - Built for the [白い熊 自由作業盤](https://github.com/ShiroiKuma0/shiroikuma-jiyusagyoban) sentence
   workflow, which records the clips and files the finished sentences.
+
+## 📝 Voice memos — transcribed here, corrected word by word
+
+A voice memo recorded by [白い熊 自由作業盤](https://github.com/ShiroiKuma0/shiroikuma-jiyusagyoban) is
+handed to the keyboard's recogniser, decoded under a notification and stored in the private voice
+corpus. The transcript goes back as words — each with its mark, its confidence, its alternatives and
+its place in time — so that 白い熊 MPV 拡張 can play the memo and correct it word by word.
+
+- **Every correction teaches the keyboard exactly as its own review does** — replace, split, merge,
+  insert and accept; the next dictation and the next memo are decoded with it.
+- **The same file is the same memo**: asked again, it comes back with the corrections made so far,
+  never as a fresh decoding.
+- **Pieces of a few seconds**: the memo is decoded with the recogniser's own timestamps, so the
+  phrases it marked say where each run of words lies in the recording.
+- **Alternatives where the recogniser was unsure** — the words you taught it that lie close, then the
+  dictionary's — offered to the correcting app and, in its text field, on the keyboard's own
+  candidate bar.
+- **A double beep says “speak”, a triple beep “done”** on the mic key, at a loudness you set.
 
 ---
 

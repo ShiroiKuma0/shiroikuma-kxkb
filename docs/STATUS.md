@@ -1103,3 +1103,30 @@ key under it “Meta” = tap `alt1`, up `alt` (“M-”); Tab and Esc without `
 uncapitalised. Open: “Give we” still offered “we” first although “give → me” was stored three times —
 cause not found. Not checked on the device beyond 白い熊's screenshots. R8 mappings in
 `.scratch/mapping-1.2.3+004.txt` … `+010.txt`. Fork releases: add `1.2.3+010`.
+
+**Voice memos through the door, mic-key signals** (白い熊, 2026-12-22; release `1.3.1+000`, builds
+`1.3.0+000` and `1.3.0+001` delivered, not released; project 音声覚書). Mic key: `VoiceInputController`
+plays two beeps and opens the recorder `START_SIGNAL_MS` (360 ms) later (`pendingStart`), three beeps
+`END_SIGNAL_DELAY_MS` after `finishListening` (`endSignalled` keeps `finishSession` from repeating them);
+`voiceBeepVolume` (default 30, slider 5–100) scales `BEEP_FULL_LEVEL`; the beeps switch left the
+continuous-dictation block of `VoiceSettingsFragment`. The door: `AutomationProvider.voiceMemo` serves
+`voice_transcribe` / `voice_status` / `voice_correct` / `voice_accept` (refusals `ERR:…`, unlike the
+older methods' `ERROR:…`); `AutomationCallers.VOICE_CALLERS` pins `shiroikuma.mpvkakucho` for those four
+only (also in the manifest's `<queries>`). `service/voice/VoiceMemo` is the memo and its word
+operations (pure, `VoiceMemoTest`), `data/VoiceMemoStore` one JSON per memo under `filesDir/voice_memo/`,
+`VoiceMemoTranscriber` (singleton, own scope; Hilt entry point `Access`) copies the audio to
+`voice_corpus/<id>.wav` inside the call, plans the cuts with `VoiceLongSplit`, decodes cut by cut with
+`transcribeSamples(timestamps = true)` and teaches through `VoiceCorpusRepository.recordExternal`;
+`automation/VoiceTranscribeService` is only the foreground notification. Phrase marks: submodule
+`Recognizer.recognizeWithTimestamps` → `RecognizerListener.onSpeechRecognizedSegments` →
+`VoiceTranscript.segments` → `VoiceMemo.addCut` (cuts are the decode units, pieces the phrases); the
+plain decode is the fallback. `VoiceMemoAlternatives` + `SpellCheckManager.closeWords` fill a doubtful
+word's alternatives; `UrikInputMethodService.voiceMemoAlternatives` puts them in place of the custom
+row for a field whose `privateImeOptions` holds `shiroikuma.kxkb.voice=<utterance>:<word id>` (fields
+of MPV 拡張 and 自由作業盤 only), and a tap replaces the field's content. The contract is
+`docs/sister-app-contract-kxkb-voice-transcribe.md` in the 自由作業盤 repository (section 7 holds what
+kxkb answers beyond it). Known limits: the mic does not start while a cut is being decoded; a Japanese
+piece is one word; no true word times (the model export gives no attention weights). Not checked on
+the device: the beeps, the decode with timestamps, the four methods, the candidate bar — the timestamp
+rules ran only as a Python copy on the PC. R8 mapping in `.scratch/mapping-1.3.1+000.txt` (those of
+`1.3.0+000` and `+001` were not kept). Fork releases: add `1.3.1+000`.
