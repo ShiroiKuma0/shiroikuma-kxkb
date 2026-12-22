@@ -58,6 +58,17 @@ class VoiceMemoStore(private val context: Context) {
         false
     }
 
+    /**
+     * The memo [id] is no longer kept: its file, and one half-written beside it. True when no file of it is
+     * left — also when there never was one.
+     */
+    fun delete(id: String): Boolean {
+        if (!VoiceCaptureStore.isSafeUuid(id)) return false
+        File(dir, "$id.json.part").delete()
+        val file = File(dir, "$id.json")
+        return !file.exists() || file.delete()
+    }
+
     private fun log(operation: String, e: Exception) {
         ErrorLogger.logException(
             component = "VoiceMemoStore",

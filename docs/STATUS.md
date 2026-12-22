@@ -1167,3 +1167,21 @@ extras (it answers only pinned callers), a Japanese memo (no recording existed; 
 text). The contract is `docs/sister-app-contract-kxkb-voice-transcribe.md` in the 自由作業盤 repository.
 R8 mapping in `.scratch/mapping-1.3.2+001.txt` (those of `1.3.1+001` and `1.3.2+000` were not kept).
 Fork releases: add `1.3.2+001`.
+
+**Voice memos: a memo can be forgotten; Ogg against FLAC measured** (白い熊, 2026-12-22; not built yet,
+ordered through the 自由作業盤 chat as hub). `voice_forget` (pinned voice callers, `utterance`):
+`VoiceMemoTranscriber.forget` takes the memo's turn in `active` the way a decode does (so `ERR:not_done`
+while one runs or waits), then `VoiceMemoStore.delete` (the JSON and a `.part`), the kept audio
+(`voice_corpus/<id>.wav`, `.wav.part`, `.src`) and `VoiceCorpusRepository.delete` (row, word evidence,
+what it taught); the caller's own file is not touched. Answers `OK` with the utterance, nothing else.
+The memo answers of the other four methods now carry `name` and, where the file came by path, `path`.
+`VoiceMemoForgetTest`. The reason: a comparison of Ogg Opus (MediaCodec, 32 kbit/s, 16 kHz mono — the
+recorder's settings in 自由作業盤) with FLAC on 15 memos left 15 Ogg entries in the store with no way
+to remove them. Its result, on which 白い熊 decided that memos stay FLAC: Ogg is 35–41 % of the size;
+texts identical in 7, different in writing only in 2, in words in 6 (FLAC better in 4, Ogg in 1, mixed
+in 1; mostly Czech); language detection equal in all; a first decode takes 0.9–3.7 s longer (0.09–0.18 s
+per second of speech) — the platform hands a FLAC out as finished 16 kHz PCM in 14–53 ms, while Opus goes
+through the decoder in 20 ms packets (0.4–1.8 s for 10–20 s of speech, measured with the intake's loop
+alone) and comes out at 48 kHz for `Resampler`. Speeding that up was dropped with the decision. The door
+admits no adb shell, so every call in the comparison came from a task in 自由作業盤. Not checked on the
+device: `voice_forget` and the new extras.

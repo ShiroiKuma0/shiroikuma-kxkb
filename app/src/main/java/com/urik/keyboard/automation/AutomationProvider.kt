@@ -107,7 +107,8 @@ class AutomationProvider : ContentProvider() {
             METHOD_VOICE_CAPTURE_OFFER -> voiceCaptureOffer(ctx, extras)
             METHOD_GENGOSHIMA_PULL -> gengoshimaPull(ctx, extras)
             METHOD_GENGOSHIMA_ACK -> gengoshimaAck(ctx, extras)
-            METHOD_VOICE_TRANSCRIBE, METHOD_VOICE_STATUS, METHOD_VOICE_CORRECT, METHOD_VOICE_ACCEPT ->
+            METHOD_VOICE_TRANSCRIBE, METHOD_VOICE_STATUS, METHOD_VOICE_CORRECT, METHOD_VOICE_ACCEPT,
+            METHOD_VOICE_FORGET ->
                 runCatching { voiceMemo(ctx, method, extras) }
                     .getOrElse { fail("ERR:${it.javaClass.simpleName}") }
             else -> fail("ERROR:unknown method: $method")
@@ -231,6 +232,11 @@ class AutomationProvider : ContentProvider() {
             .fromApplication(ctx, VoiceMemoTranscriber.Access::class.java)
             .voiceMemoTranscriber()
         val id = extras?.getString(KEY_UTTERANCE)
+        if (method == METHOD_VOICE_FORGET) {
+            // Nothing of the memo is left to describe: the answer is the word and the utterance it was.
+            transcriber.forget(id)?.let { return fail(it) }
+            return ok("OK").apply { putString(KEY_UTTERANCE, id) }
+        }
         val answer = when (method) {
             METHOD_VOICE_TRANSCRIBE -> {
                 @Suppress("DEPRECATION")
@@ -272,6 +278,10 @@ class AutomationProvider : ContentProvider() {
                 putString(KEY_UTTERANCE, memo.id)
                 putString(KEY_STATE, memo.state.tag)
                 putInt(KEY_PROGRESS, memo.progress)
+                // What the memo was made from, so that a caller can tell its memos apart before it acts on
+                // one: the name it gave (the file's own otherwise) and where the file lay, if it had a path.
+                putString(KEY_NAME, memo.name)
+                memo.sourcePath?.let { putString(KEY_PATH, it) }
                 memo.error?.let { putString(KEY_ERROR, it) }
                 putString(KEY_LANGUAGES, transcriber.languagesJson())
                 if (memo.state == VoiceMemo.State.DONE) {
@@ -329,8 +339,16 @@ class AutomationProvider : ContentProvider() {
         const val METHOD_VOICE_STATUS = "voice_status"
         const val METHOD_VOICE_CORRECT = "voice_correct"
         const val METHOD_VOICE_ACCEPT = "voice_accept"
-        private val VOICE_METHODS =
-            setOf(METHOD_VOICE_TRANSCRIBE, METHOD_VOICE_STATUS, METHOD_VOICE_CORRECT, METHOD_VOICE_ACCEPT)
+
+        /** A memo is removed from this keyboard: its entry, its kept audio, its place in the corpus. */
+        const val METHOD_VOICE_FORGET = "voice_forget"
+        private val VOICE_METHODS = setOf(
+            METHOD_VOICE_TRANSCRIBE,
+            METHOD_VOICE_STATUS,
+            METHOD_VOICE_CORRECT,
+            METHOD_VOICE_ACCEPT,
+            METHOD_VOICE_FORGET
+        )
 
         const val KEY_UTTERANCE = "utterance"
         const val KEY_PATH = "path"

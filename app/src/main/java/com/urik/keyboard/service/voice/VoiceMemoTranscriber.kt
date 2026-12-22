@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -243,6 +244,35 @@ constructor(
             teach(memo, outcome.lessons)
             return Answer(memo, null)
         }
+    }
+
+    /**
+     * `voice_forget`: the memo is gone from this keyboard — its entry, the audio kept for it and, where it
+     * taught anything, its place in the voice corpus (what it taught goes with it, as for a dictation
+     * deleted on the corpus page). The caller's own file is not ours and is not touched. The error word, or
+     * null when it is done.
+     *
+     * Refused while the memo is being decoded or waits its turn: the decode works on these very files. The
+     * turn is taken here the way a decode takes it, so that none can start in the middle of the removal.
+     */
+    fun forget(id: String?): String? {
+        val memo = find(id) ?: return ERR_UNKNOWN_UTTERANCE
+        if (!active.add(memo.id)) return ERR_NOT_DONE
+        try {
+            synchronized(memo) {
+                if (!synchronized(store) { store.delete(memo.id) }) return ERR_UNREADABLE
+                memos.remove(memo.id)
+                for (kept in listOf("${memo.id}.wav", "${memo.id}.wav.part", "${memo.id}$FOREIGN")) {
+                    File(corpusDir, kept).delete()
+                }
+            }
+            runBlocking { corpus.delete(memo.id) }
+        } catch (e: Exception) {
+            log("forget", e)
+        } finally {
+            active.remove(memo.id)
+        }
+        return null
     }
 
     /**
