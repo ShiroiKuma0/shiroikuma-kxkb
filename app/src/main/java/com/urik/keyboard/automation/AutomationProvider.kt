@@ -240,7 +240,8 @@ class AutomationProvider : ContentProvider() {
                     extras?.getString(KEY_PATH),
                     descriptor,
                     extras?.getString(KEY_NAME),
-                    extras?.getString(KEY_LANGUAGE)
+                    extras?.getString(KEY_LANGUAGE),
+                    findOnly = extras?.getBoolean(KEY_FIND_ONLY, false) == true
                 )
             }
             METHOD_VOICE_STATUS -> transcriber.status(id)
@@ -347,6 +348,9 @@ class AutomationProvider : ContentProvider() {
 
         const val KEY_RESULT = "result"
         const val KEY_FD = "fd"
+
+        /** `voice_transcribe`: only say whether the file has an utterance already; start nothing. */
+        const val KEY_FIND_ONLY = "find_only"
         const val KEY_TOKEN = "token"
         const val KEY_JOB_ID = "job_id"
         const val KEY_ITEMS = "items"

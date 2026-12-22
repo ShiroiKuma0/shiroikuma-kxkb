@@ -2,6 +2,8 @@ package com.urik.keyboard.service.voice
 
 import android.content.Context
 import android.os.ParcelFileDescriptor
+import android.system.Os
+import android.system.OsConstants
 import com.urik.keyboard.automation.VoiceTranscribeService
 import com.urik.keyboard.data.UserDictionaryRepository
 import com.urik.keyboard.data.VoiceCaptureStore
@@ -93,9 +95,21 @@ constructor(
      * path with its size and time of writing; where that finds nothing — a file moved, or one that came as
      * a descriptor — the SHA-256 of the bytes. The audio is copied into the corpus directory HERE, inside
      * the call: the caller may close its descriptor, and delete its file, the moment this returns.
+     *
+     * With [findOnly] the call only LOOKS: the utterance this file already has, by the same identity, or
+     * [ERR_UNKNOWN_UTTERANCE] — nothing is copied, nothing enters the corpus and no decode is started, so
+     * a player may ask about any sound file it opens, music included. It needs no model either.
      */
-    fun transcribe(path: String?, descriptor: ParcelFileDescriptor?, name: String?, language: String?): Answer {
-        if (voiceInput.modelStatus() != VoiceModelStore.Status.INSTALLED) return Answer(null, ERR_NO_MODEL)
+    fun transcribe(
+        path: String?,
+        descriptor: ParcelFileDescriptor?,
+        name: String?,
+        language: String?,
+        findOnly: Boolean = false
+    ): Answer {
+        if (!findOnly && voiceInput.modelStatus() != VoiceModelStore.Status.INSTALLED) {
+            return Answer(null, ERR_NO_MODEL)
+        }
         val source = path?.takeIf { it.isNotEmpty() }?.let(::File)
         if (source == null && descriptor == null) return Answer(null, ERR_UNREADABLE)
         if (source != null) {
@@ -103,19 +117,22 @@ constructor(
             synchronized(store) { store.findBySource(source.absolutePath, source.length(), source.lastModified()) }
                 ?.let { return Answer(resumed(shared(it)), null) }
         }
-        val part = File(corpusDir, "memo-${UUID.randomUUID()}.part")
+        val part = if (findOnly) null else File(corpusDir, "memo-${UUID.randomUUID()}.part")
         val sha = try {
+            // A descriptor shares its place in the file with the caller's copy: read it from the start, so
+            // that a question asked with it does not leave the next call an empty file.
+            if (source == null) rewind(descriptor!!)
             val input: InputStream =
                 if (source != null) FileInputStream(source) else FileInputStream(descriptor!!.fileDescriptor)
-            input.use { copyHashing(it, part) }
+            input.use { copyHashing(it, part) }.also { if (source == null) rewind(descriptor!!) }
         } catch (e: Exception) {
-            part.delete()
+            part?.delete()
             log("copy", e)
             return Answer(null, ERR_UNREADABLE)
         }
         synchronized(store) {
             store.findByHash(sha)?.let { found ->
-                part.delete()
+                part?.delete()
                 val memo = shared(found)
                 if (source != null) {
                     // The same bytes under a new name: remember where they lie now, so the next call finds
@@ -127,6 +144,7 @@ constructor(
                 }
                 return Answer(resumed(memo), null)
             }
+            if (part == null) return Answer(null, ERR_UNKNOWN_UTTERANCE)
             if (capture.agreedPcmOf(part) == null) {
                 part.delete()
                 return Answer(null, ERR_FORMAT)
@@ -442,20 +460,29 @@ constructor(
         store.save(memo)
     }
 
-    private fun copyHashing(input: InputStream, target: File): String {
+    /** The SHA-256 of [input], which is also written to [target] where there is one. */
+    private fun copyHashing(input: InputStream, target: File?): String {
         val digest = MessageDigest.getInstance("SHA-256")
-        FileOutputStream(target).use { out ->
+        val out = target?.let(::FileOutputStream)
+        try {
             val buffer = ByteArray(64 * 1024)
             while (true) {
                 val read = input.read(buffer)
                 if (read <= 0) break
                 digest.update(buffer, 0, read)
-                out.write(buffer, 0, read)
+                out?.write(buffer, 0, read)
             }
-            out.flush()
-            out.fd.sync()
+            out?.flush()
+            out?.fd?.sync()
+        } finally {
+            out?.close()
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /** Back to the first byte; a descriptor that cannot seek (a pipe) is read from where it stands. */
+    private fun rewind(descriptor: ParcelFileDescriptor) {
+        runCatching { Os.lseek(descriptor.fileDescriptor, 0L, OsConstants.SEEK_SET) }
     }
 
     private fun log(operation: String, e: Exception) {
