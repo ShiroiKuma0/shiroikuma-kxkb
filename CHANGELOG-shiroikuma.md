@@ -6,6 +6,63 @@ digits, which rises with every build and starts again at `+000` on each new vers
 (Up to `0.23.1-beta+394` the version was Urik’s own, verbatim; up to `0.23.1+384` the name dropped
 Urik’s `-beta` and the counter was unpadded.)
 
+## 1.2.3+010 — 2026-12-22
+
+### 白い熊 kxkb
+
+Builds 1.2.3+004 to +009 were delivered but never released; this section holds what they brought.
+
+- **Word pairs page.** A new list of every pair of words the keyboard has stored from your typing,
+  with how often each was typed: “give → me 3”. A pair typed twice decides between words that share
+  their taps and fills the next-word row, so a pair stored by mistake kept coming back. A tap on a row
+  edits the pair (word before, word after, count); the bin forgets it. The house filter narrows the
+  list by search and by “typed twice or more” / “typed once”, and sorts it by the word before (the
+  default), by the word after or by count; “Delete the pairs shown” in the menu removes what the
+  filter shows.
+- **Learned words and Word pairs are one page with two tabs.** The tabs are the house tab bar, the
+  look of 白い熊 天気 and 白い熊 書類管理: one line under the bar that rises around the chosen tab,
+  the others lower and shaded; each tab has its coloured icon. The tab last shown is remembered; the
+  space menu, the kxkb UI page (Lists) and the Privacy page each open the page on their own tab.
+  Three new colours on the UI page, under Bars: the chosen label, the other labels, the outline.
+- **A second row of tabs, by language.** Each of the two tabs has a smaller row of the same tabs
+  beneath it, one per language with the number of its entries. The language chosen is shared by both
+  tabs and remembered; where it has nothing on the other tab, the first language with entries is
+  shown. A sideways fling on Learned words steps through the languages. The share bar under the
+  search field shows the split inside the language — typed and registered words; pairs typed twice
+  or more and once.
+- **Both lists are alphabetical, under folding letters.** The rows sort in one alphabet and stand
+  under letter headings in the UI page's heading format — bold, underlined, the number of rows beside
+  it, › folded and ⌄ open; marks under “#” and digits under “0–9” lead, each letter once. A letter is
+  folded until it is opened; the open letters are kept per page, survive a restart and travel in the
+  export. A search shows every letter it finds something under. The menu has “Unfold all letters” and
+  “Fold all letters”. Sorted by count, Word pairs is a flat list.
+- **A new look for the rows.** Each row has an icon coloured as the filter chips are: light blue for
+  a word learned from typing, orange with a ＋ badge for a registered word; orange with a check for a
+  pair typed twice or more, light blue for a pair typed once, the count in a badge of the same
+  colour. The bin is a red-framed pill of 64 × 40 dp. Every colour comes from the roles of the UI
+  page.
+- **Two words before decide where one cannot.** After “is” both “to” and “no” are ordinary, so the
+  bar kept its order and “The goal is” offered “no”. The English rules may now look two words back:
+  “to” leads after a noun of intention and is/was/are/were (“the goal is to”, “my plan was to”, “the
+  options are to”), “no” after there/it/this/that/here and is/was (“there is no”).
+- **Brackets and quotation marks at the end of the line.** When the candidates do not all fit on the
+  bar, the quotation pair of the language, the round and the square brackets — “…”, (…), […], Czech
+  „…“ — stand at the right end of the line as they are written in the custom row, and the candidates
+  fill the room before them; the rest is in the pane behind ▾. In every fold state. Tab still walks
+  the chips in the order they stand.
+- **The second word inside brackets or quotation marks gets its space.** A word predicted for the next
+  place and entered from the bar — by Space or by a tap — right after a word typed inside a pair was
+  glued to it: “(recordingrules)”. It now writes the space first, as a typed word does.
+- **Cluster 9c, English and Czech, open and 閉: Ctrl and Meta wait for the next key.** A tap on the
+  Ctrl key opens the symbols page, a slide up (“C-”) arms Ctrl for the next key, a slide down still
+  opens the number pad. The key beneath it — a leftover that typed Enter — is “Meta”: a tap opens the
+  altGr page, a slide up (“M-”) arms Alt. Tab and Esc no longer open the altGr page on a slide up.
+  The three names are drawn small enough to fit whole, Esc a third larger than Ctrl and Meta; the
+  size is the per-key font scale of the keyboard editor.
+- **Shift no longer capitalises a label that is a name.** A slide bound to an action, a chord or a
+  page keeps its label as written under Shift — “Ctrl”, “Meta”, “Esc”, “Num” — where it used to read
+  “CTRL”, “META”. Letters are capitalised as before. On every layout.
+
 ## 1.2.3+003 — 2026-12-21
 
 ### 白い熊 kxkb

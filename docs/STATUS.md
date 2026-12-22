@@ -1084,3 +1084,22 @@ active layout, `PER_APP_LAYOUT_BINDINGS`, `GEOMETRY_LAYOUTS`, `CURRENT_SIZE_TARG
 
 Build `1.2.3+002` (bracket change alone) was delivered but not released. The R8 mapping is in
 `.scratch/mapping-1.2.3+003.txt`. Fork releases: add `1.2.3+003`.
+
+**Word lists, house tabs, 9c modifiers** (白い熊, 2026-12-22; release `1.2.3+010`, builds `+004`–`+009`
+delivered, not released). `settings/wordlists/WordListsFragment` hosts `LearnedWordsFragment` and the new
+`settings/wordpairs/` (`WordPairsFragment`, `WordPairsViewModel`, `WordPairDialog`; repository
+`allPairs` / `deletePair` / `savePair`, DAO `deleteById`) as child fragments under `chrome/TabRow.top`;
+each child puts `TabRow.sub` (languages, one shared key `tab_word_lists_language` in the chrome
+preferences) above its `FilterBar`, whose states are now typed / registered and deciding / once.
+`TabRow` is the house tab bar re-derived from 白い熊 天気 (roles `TAB_LABEL`, `TAB_DIM`, `TAB_FRAME`,
+added through `.scratch/gen_roles.py`). `chrome/LetterList` groups rows by letter (one heading per
+letter, “#” and “0–9” first; open letters in `ChromePageState`). `EnglishContextRules` takes two-word
+keys (`WordContext.wordBefore`); `CustomSuggestionRow.pinned` / `layOut` keep the pairs at the end of
+the bar (`SwipeKeyboardView.activeSuggestionIndices` maps chips to list indices);
+`CursorEditingUtils.predictionNeedsLeadingSpace` writes the owed space before a committed prediction.
+The four 9c layouts (`en`/`cs`, open and 閉): Ctrl key = tap `alt0`, up `ctrl` (“C-”), down `alt3`; the
+key under it “Meta” = tap `alt1`, up `alt` (“M-”); Tab and Esc without `altGr`; `appearance.fontScale`
+0.36 (Ctrl, Meta) and 0.48 (Esc). `KeyboardLayoutManager.flickFace` leaves a slot with a binding
+uncapitalised. Open: “Give we” still offered “we” first although “give → me” was stored three times —
+cause not found. Not checked on the device beyond 白い熊's screenshots. R8 mappings in
+`.scratch/mapping-1.2.3+004.txt` … `+010.txt`. Fork releases: add `1.2.3+010`.
