@@ -1168,7 +1168,7 @@ text). The contract is `docs/sister-app-contract-kxkb-voice-transcribe.md` in th
 R8 mapping in `.scratch/mapping-1.3.2+001.txt` (those of `1.3.1+001` and `1.3.2+000` were not kept).
 Fork releases: add `1.3.2+001`.
 
-**Voice memos: a memo can be forgotten; Ogg against FLAC measured** (白い熊, 2026-12-22; not built yet,
+**Voice memos: a memo can be forgotten; Ogg against FLAC measured** (白い熊, 2026-12-22; build `1.3.3+000`, delivered, not released;
 ordered through the 自由作業盤 chat as hub). `voice_forget` (pinned voice callers, `utterance`):
 `VoiceMemoTranscriber.forget` takes the memo's turn in `active` the way a decode does (so `ERR:not_done`
 while one runs or waits), then `VoiceMemoStore.delete` (the JSON and a `.part`), the kept audio
@@ -1185,3 +1185,4 @@ through the decoder in 20 ms packets (0.4–1.8 s for 10–20 s of speech, measu
 alone) and comes out at 48 kHz for `Resampler`. Speeding that up was dropped with the decision. The door
 admits no adb shell, so every call in the comparison came from a task in 自由作業盤. Not checked on the
 device: `voice_forget` and the new extras.
+R8 mapping in `.scratch/mapping-1.3.3+000.txt`.
