@@ -169,4 +169,55 @@ class VoiceMemoTest {
         assertEquals(back.words.size, back.words.map { it.id }.toSet().size)
         assertEquals("low_confidence", JSONArray(back.wordsJson()).getJSONObject(1).getString("mark"))
     }
+
+    @Test
+    fun `with the speech known the words lie on it and break at the pause`() {
+        val m = VoiceMemo("u3", "m.wav", "en", null, 0, 0, "h", 0)
+        m.cuts.add(VoiceMemo.Piece(0, 1890))
+        m.planned = true
+        val speech = BooleanArray(120)
+        for (i in 0 until 10) speech[i] = true
+        for (i in 20 until 58) speech[i] = true
+        m.addCut(0, listOf(heard("Well,"), heard("this"), heard("is"), heard("a"), heard("second"), heard("test.")), null, speech, 30)
+        assertEquals(0L, m.words[0].startMs)
+        assertEquals(300L, m.words[0].endMs)
+        assertEquals(600L, m.words[1].startMs)
+        assertEquals(1740L, m.words.last().endMs)
+        assertEquals(VoiceMemo.TIMING_ESTIMATED, m.words[0].timing)
+        assertOrdered(m)
+    }
+
+    @Test
+    fun `decoded again a memo keeps its id and its revision goes on, its words are gone`() {
+        val m = memo("ja", heard("one"), heard("two"))
+        m.replace(m.words[0].id, "won")
+        m.acceptAll()
+        val revision = m.revision
+        val lastId = m.words.last().id
+        m.languageConfidence = 0.4f
+        m.restart("en")
+        assertEquals("u1", m.id)
+        assertEquals(VoiceMemo.State.QUEUED, m.state)
+        assertEquals("en", m.language)
+        assertNull(m.languageConfidence)
+        assertFalse(m.reviewed)
+        assertFalse(m.planned)
+        assertTrue(m.words.isEmpty() && m.pieces.isEmpty() && m.cuts.isEmpty())
+        assertEquals(revision + 1, m.revision)
+        m.cuts.add(VoiceMemo.Piece(0, 1000))
+        m.addCut(0, listOf(heard("three")))
+        assertTrue("word ids are never used twice", m.words[0].id != lastId && m.words[0].id != "w1")
+        val back = VoiceMemo.fromJson(m.toJson())
+        assertEquals(m.revision, back.revision)
+        assertEquals("three", back.text())
+    }
+
+    @Test
+    fun `the detection's confidence survives the store`() {
+        val m = memo("en", heard("one"))
+        m.languageConfidence = 0.75f
+        assertEquals(0.75f, VoiceMemo.fromJson(m.toJson()).languageConfidence!!, 1e-6f)
+        m.languageConfidence = null
+        assertNull(VoiceMemo.fromJson(m.toJson()).languageConfidence)
+    }
 }

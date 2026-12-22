@@ -19,7 +19,12 @@ class VoiceTranscript(
      * Phrase marks, only from a decode made with timestamps on: where each run of [rawWords] begins and
      * ends in the audio that was decoded. Null for dictation, and where the engine gave none.
      */
-    val segments: List<Segment>? = null
+    val segments: List<Segment>? = null,
+    /**
+     * How sure an "auto" decode was of [languageCode], 0–1, among the languages it could choose from.
+     * Null where the language was given, and for dictation.
+     */
+    val languageConfidence: Float? = null
 ) {
     /** [wordCount] consecutive raw words, from [startMs] to [endMs] of the decoded audio (-1: no mark). */
     class Segment(val startMs: Int, val endMs: Int, val wordCount: Int)

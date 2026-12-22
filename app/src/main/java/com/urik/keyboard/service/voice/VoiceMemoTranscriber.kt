@@ -12,6 +12,7 @@ import com.urik.keyboard.data.VoiceMemoStore
 import com.urik.keyboard.service.SpellCheckManager
 import com.urik.keyboard.settings.KeyboardSettings
 import com.urik.keyboard.settings.SettingsRepository
+import com.whisperonnx.voice_translation.neural_networks.voice.Recognizer
 import com.urik.keyboard.utils.ErrorLogger
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -99,14 +100,23 @@ constructor(
      * With [findOnly] the call only LOOKS: the utterance this file already has, by the same identity, or
      * [ERR_UNKNOWN_UTTERANCE] — nothing is copied, nothing enters the corpus and no decode is started, so
      * a player may ask about any sound file it opens, music included. It needs no model either.
+     *
+     * With [again] a file that has an utterance is decoded once more ([VoiceMemo.restart]) — the way out of
+     * a memo decoded in the wrong language. [findOnly] wins over it.
+     *
+     * No [language], or `auto`, leaves the language to the recogniser; the layout the keyboard happens to
+     * be on plays no part in what a recording is.
      */
     fun transcribe(
         path: String?,
         descriptor: ParcelFileDescriptor?,
         name: String?,
         language: String?,
-        findOnly: Boolean = false
+        findOnly: Boolean = false,
+        again: Boolean = false
     ): Answer {
+        val wanted = language?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: LANGUAGE_AUTO
+        val redo = again && !findOnly
         if (!findOnly && voiceInput.modelStatus() != VoiceModelStore.Status.INSTALLED) {
             return Answer(null, ERR_NO_MODEL)
         }
@@ -115,7 +125,7 @@ constructor(
         if (source != null) {
             if (!source.isFile || !source.canRead()) return Answer(null, ERR_UNREADABLE)
             synchronized(store) { store.findBySource(source.absolutePath, source.length(), source.lastModified()) }
-                ?.let { return Answer(resumed(shared(it)), null) }
+                ?.let { return known(shared(it), redo, wanted) }
         }
         val part = if (findOnly) null else File(corpusDir, "memo-${UUID.randomUUID()}.part")
         val sha = try {
@@ -142,22 +152,25 @@ constructor(
                     memo.sourceMtime = source.lastModified()
                     store.save(memo)
                 }
-                return Answer(resumed(memo), null)
+                return known(memo, redo, wanted)
             }
             if (part == null) return Answer(null, ERR_UNKNOWN_UTTERANCE)
-            if (capture.agreedPcmOf(part) == null) {
+            // The corpus's own format goes in as it is. Anything else the platform can read — FLAC, Opus
+            // in an Ogg — is kept as it came and made into that format by the job, not inside this call.
+            val own = capture.agreedPcmOf(part) != null
+            if (!own && !VoiceAudioIntake.hasAudio(part)) {
                 part.delete()
                 return Answer(null, ERR_FORMAT)
             }
             val id = UUID.randomUUID().toString()
-            if (!part.renameTo(File(corpusDir, "$id.wav"))) {
+            if (!part.renameTo(File(corpusDir, if (own) "$id.wav" else "$id$FOREIGN"))) {
                 part.delete()
                 return Answer(null, ERR_UNREADABLE)
             }
             val memo = VoiceMemo(
                 id = id,
                 name = name?.takeIf { it.isNotBlank() } ?: source?.name ?: id,
-                language = language?.takeIf { it.isNotBlank() } ?: LANGUAGE_CURRENT,
+                language = wanted,
                 sourcePath = source?.absolutePath,
                 sourceSize = source?.length() ?: 0L,
                 sourceMtime = source?.lastModified() ?: 0L,
@@ -166,12 +179,35 @@ constructor(
             )
             if (!store.save(memo)) {
                 File(corpusDir, "$id.wav").delete()
+                File(corpusDir, "$id$FOREIGN").delete()
                 return Answer(null, ERR_UNREADABLE)
             }
             memos[id] = memo
             enqueue(memo)
             return Answer(memo, null)
         }
+    }
+
+    /** A file that has its utterance already: as it stands, or — asked for [again] — decoded once more. */
+    private fun known(memo: VoiceMemo, again: Boolean, language: String): Answer {
+        if (!again) return Answer(resumed(memo), null)
+        synchronized(memo) {
+            val settled = memo.state == VoiceMemo.State.DONE || memo.state == VoiceMemo.State.FAILED
+            if (!settled || memo.id in active) return Answer(resumed(memo), ERR_NOT_DONE)
+            memo.restart(language)
+            store.save(memo)
+        }
+        enqueue(memo)
+        return Answer(memo, null)
+    }
+
+    /** The languages a memo may be decoded as: the keyboard's own, code and name. */
+    fun languagesJson(): String {
+        val out = org.json.JSONArray()
+        for (code in voiceInput.keyboardLanguages()) {
+            out.put(org.json.JSONObject().put("code", code).put("name", VoiceLanguages.displayName(code)))
+        }
+        return out.toString()
     }
 
     /** `voice_status`. A job left half-done by a dead process is taken up again by being asked about. */
@@ -276,15 +312,24 @@ constructor(
 
     private suspend fun decode(memo: VoiceMemo) {
         val clip = File(corpusDir, "${memo.id}.wav")
-        val pcm = capture.agreedPcmOf(clip) ?: return fail(memo, "audio missing")
         memo.state = VoiceMemo.State.DECODING
         _running.value = Running(memo.name, memo.progress)
+        val foreign = File(corpusDir, "${memo.id}$FOREIGN")
+        if (!clip.isFile && foreign.isFile) {
+            val part = File(corpusDir, "${memo.id}.wav.part")
+            val made = withContext(Dispatchers.IO) { VoiceAudioIntake.toWav(foreign, part) && part.renameTo(clip) }
+            part.delete()
+            if (!made) return fail(memo, "format")
+        }
+        foreign.delete()
+        val pcm = capture.agreedPcmOf(clip) ?: return fail(memo, "audio missing")
+        // Where somebody is speaking, frame by frame: the cut plan is made of it, and so are the words'
+        // places in time. Taken again by a job that was interrupted — it is the file read once.
+        val speech = withContext(Dispatchers.IO) {
+            VoiceLongSplit.Detector().use { VoiceLongSplit.verdicts(clip, pcm.offset, pcm.bytes, it) }
+        }
         if (!memo.planned) {
-            val plan = withContext(Dispatchers.IO) {
-                VoiceLongSplit.Detector().use { detector ->
-                    VoiceLongSplit.plan(VoiceLongSplit.verdicts(clip, pcm.offset, pcm.bytes, detector))
-                }
-            }
+            val plan = VoiceLongSplit.plan(speech)
             memo.cuts.clear()
             memo.pieces.clear()
             memo.words.clear()
@@ -294,7 +339,9 @@ constructor(
         }
         store.save(memo)
         val settings = settingsRepository.settings.first()
-        if (memo.language == LANGUAGE_CURRENT) memo.language = voiceInput.resolveLanguage(settings)
+        // A memo stored by a build that still took the keyboard's language at this point.
+        if (memo.language == LANGUAGE_CURRENT) memo.language = LANGUAGE_AUTO
+        val candidates = voiceInput.keyboardLanguages()
         val threshold = settings.voiceUncertaintyPercent / 100f
         withContext(Dispatchers.Main) { voiceInput.beginBatch() }
         try {
@@ -303,12 +350,15 @@ constructor(
                 val index = memo.decodedCuts
                 val piece = memo.cuts[index]
                 val samples = withContext(Dispatchers.IO) { samplesOf(clip, pcm.offset, piece) }
-                val transcript = decodePiece(samples, memo.language)
-                val detected = transcript?.languageCode?.takeIf { it.isNotBlank() }
-                if (memo.language == LANGUAGE_AUTO && detected != null) memo.language = detected
+                val transcript = decodePiece(samples, memo.language, candidates)
+                val detected = transcript?.languageCode?.takeIf { it in Recognizer.LANGUAGES }
+                if (memo.language == LANGUAGE_AUTO && detected != null) {
+                    memo.language = detected
+                    memo.languageConfidence = transcript.languageConfidence
+                }
                 val heard = transcript?.let { heardOf(it, memo.language, threshold, settings) }.orEmpty()
                 val phrases = transcript?.segments?.map { it.startMs to it.endMs }
-                synchronized(memo) { memo.addCut(index, heard, phrases) }
+                synchronized(memo) { memo.addCut(index, heard, phrases, speech, VoiceLongSplit.FRAME_MS) }
                 store.save(memo)
                 _running.value = Running(memo.name, memo.progress)
             }
@@ -327,17 +377,21 @@ constructor(
      * out rather than raced, and a decode that came back empty because the mic took the engine in the same
      * moment is tried again.
      */
-    private suspend fun decodePiece(samples: FloatArray, language: String): VoiceTranscript? {
+    private suspend fun decodePiece(
+        samples: FloatArray,
+        language: String,
+        candidates: List<String>
+    ): VoiceTranscript? {
         repeat(DECODE_TRIES) {
             while (voiceInput.busy) delay(BUSY_POLL_MS)
             // With timestamps on: the phrase marks are what makes a piece a few seconds long.
-            val transcript = voiceInput.transcribeSamples(samples, language, timestamps = true)
+            val transcript = voiceInput.transcribeSamples(samples, language, timestamps = true, autoLanguages = candidates)
             if (transcript != null) return transcript
             if (!voiceInput.busy) {
                 // Nothing came back and the mic did not take the engine: the decode with marks failed or
                 // ran away. The plain decode is the one dictation has always used — the cut then stays one
                 // piece, which is worse timing and never a lost sentence.
-                return voiceInput.transcribeSamples(samples, language)
+                return voiceInput.transcribeSamples(samples, language, autoLanguages = candidates)
             }
         }
         return null
@@ -377,6 +431,7 @@ constructor(
         )
         val words = VoiceTranscript.splitWords(judged.transcript.text)
         val phraseOf = phrasesOf(words, transcript)
+        if (lang == "ja") return japanese(words, judged, phraseOf)
         val vocabulary = corpus.vocabulary(language)
         return words.mapIndexed { i, word ->
             val original = judged.originals[i]
@@ -408,6 +463,35 @@ constructor(
                 phrase = phraseOf[i]
             )
         }
+    }
+
+    /**
+     * Japanese is written without spaces, so what the recogniser hands over as one "word" is a whole
+     * phrase: it is cut into words here ([JapaneseWords]). The judge's verdict was on the phrase — a
+     * spelling check has nothing to say about one — so only its doubt about what it HEARD is passed down,
+     * to every word of the phrase alike; an earlier correction that replaced the phrase stays one word.
+     */
+    private fun japanese(words: List<String>, judged: VoiceJudging.Judged, phraseOf: IntArray): List<VoiceMemo.Heard> {
+        val out = ArrayList<VoiceMemo.Heard>()
+        words.forEachIndexed { i, phrase ->
+            val original = judged.originals[i]
+            val doubted = judged.judgements.getOrNull(i)?.reason == SuspectReason.LOW_CONFIDENCE
+            val parts = if (original != null) listOf(phrase) else JapaneseWords.split(phrase)
+            for (part in parts) {
+                out.add(
+                    VoiceMemo.Heard(
+                        text = part,
+                        recognized = original ?: part,
+                        confidence = judged.confidences.getOrNull(i),
+                        suspect = if (original == null && doubted) VoiceMemo.MARK_LOW_CONFIDENCE else VoiceMemo.MARK_NONE,
+                        alternatives = VoiceMemoAlternatives.of(part, original, null, emptySet(), emptyList()),
+                        replaced = original != null,
+                        phrase = phraseOf[i]
+                    )
+                )
+            }
+        }
+        return out
     }
 
     /**
@@ -509,6 +593,8 @@ constructor(
         const val ERR_NOT_DONE = "ERR:not_done"
 
         /** No language given: the dictation language of the moment the decode starts. */
+        /** Not yet in the corpus's own format: the file as it came, until the job has made a WAV of it. */
+        private const val FOREIGN = ".src"
         private const val LANGUAGE_CURRENT = ""
         private const val LANGUAGE_AUTO = "auto"
 

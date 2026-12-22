@@ -241,7 +241,8 @@ class AutomationProvider : ContentProvider() {
                     descriptor,
                     extras?.getString(KEY_NAME),
                     extras?.getString(KEY_LANGUAGE),
-                    findOnly = extras?.getBoolean(KEY_FIND_ONLY, false) == true
+                    findOnly = extras?.getBoolean(KEY_FIND_ONLY, false) == true,
+                    again = extras?.getBoolean(KEY_AGAIN, false) == true
                 )
             }
             METHOD_VOICE_STATUS -> transcriber.status(id)
@@ -272,10 +273,12 @@ class AutomationProvider : ContentProvider() {
                 putString(KEY_STATE, memo.state.tag)
                 putInt(KEY_PROGRESS, memo.progress)
                 memo.error?.let { putString(KEY_ERROR, it) }
+                putString(KEY_LANGUAGES, transcriber.languagesJson())
                 if (memo.state == VoiceMemo.State.DONE) {
                     putString(KEY_TEXT, memo.text())
                     putInt(KEY_REVISION, memo.revision)
                     putString(KEY_LANGUAGE, memo.language)
+                    memo.languageConfidence?.let { putFloat(KEY_LANGUAGE_CONFIDENCE, it) }
                     putBoolean(KEY_REVIEWED, memo.reviewed)
                     putString(KEY_WORDS, memo.wordsJson())
                     putString(KEY_PIECES, memo.piecesJson())
@@ -351,6 +354,15 @@ class AutomationProvider : ContentProvider() {
 
         /** `voice_transcribe`: only say whether the file has an utterance already; start nothing. */
         const val KEY_FIND_ONLY = "find_only"
+
+        /** `voice_transcribe`: decode a file that has an utterance once more, from the start. */
+        const val KEY_AGAIN = "again"
+
+        /** In an answer: how sure the recogniser was of a language it detected itself (Float, 0–1). */
+        const val KEY_LANGUAGE_CONFIDENCE = "language_confidence"
+
+        /** In an answer: the languages a memo may be decoded as — a JSON array of `code` and `name`. */
+        const val KEY_LANGUAGES = "languages"
         const val KEY_TOKEN = "token"
         const val KEY_JOB_ID = "job_id"
         const val KEY_ITEMS = "items"

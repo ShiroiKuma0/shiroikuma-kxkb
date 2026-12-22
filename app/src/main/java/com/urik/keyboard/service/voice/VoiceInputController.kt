@@ -129,6 +129,18 @@ constructor(
         return if (settings.voiceUseAlternate) alternate else primary
     }
 
+    /**
+     * The languages this keyboard has layouts switched on for, as Whisper codes (GNU counts as English) —
+     * what a recording of unknown language is taken to be one of.
+     */
+    fun keyboardLanguages(): List<String> =
+        languageManager.activeLanguages.value
+            .map { it.substringBefore("-").lowercase() }
+            .map { if (it == "gnu") "en" else it }
+            .filter { it in Recognizer.LANGUAGES }
+            .distinct()
+            .ifEmpty { listOf("en") }
+
     /** Start recording. No-op unless idle. */
     fun startListening(settings: KeyboardSettings, listener: Listener) {
         // One engine, one serial queue: a mic press during a walk-capture decode would interleave two
@@ -381,6 +393,13 @@ constructor(
     /** The marks of the result about to arrive — written and read on the recogniser's thread only. */
     private var arrivingSegments: List<VoiceTranscript.Segment>? = null
 
+    /** What "auto" may choose among in the decode in flight; null = everything the model knows. */
+    private var batchAutoLanguages: List<String>? = null
+
+    /** How sure the result about to arrive was of its language — set by the recogniser's thread. */
+    @Volatile
+    private var arrivingLanguageConfidence: Float? = null
+
     private val batchTimeout = Runnable { resolveBatch(null) }
 
     /** True while the microphone or a batch decode holds the engine. */
@@ -423,13 +442,15 @@ constructor(
     suspend fun transcribeSamples(
         samples: FloatArray,
         language: String,
-        timestamps: Boolean = false
+        timestamps: Boolean = false,
+        autoLanguages: List<String>? = null
     ): VoiceTranscript? =
         withContext(Dispatchers.Main) {
             if (samples.isEmpty() || _state.value != State.IDLE || batchPending != null) {
                 return@withContext null
             }
             batchTimestamps = timestamps
+            batchAutoLanguages = autoLanguages
             ensureRecognizer()
             if (recognizerFailed) return@withContext null
             suspendCancellableCoroutine { continuation ->
@@ -452,6 +473,9 @@ constructor(
             resolveBatch(null)
             return
         }
+        // Only a file's decode is narrowed: what "auto" may choose among is set for this one decode and
+        // taken back when it answers, so dictation detects as it always has.
+        engine.setAutoLanguages(batchAutoLanguages?.toTypedArray())
         if (batchTimestamps) {
             engine.recognizeWithTimestamps(samples, BEAM_SIZE, language)
         } else {
@@ -473,6 +497,8 @@ constructor(
         batchSamples = null
         batchToken++
         mainHandler.removeCallbacks(batchTimeout)
+        recognizer?.setAutoLanguages(null)
+        arrivingLanguageConfidence = null
         resolve(transcript)
         return true
     }
@@ -555,9 +581,15 @@ constructor(
                     val myGeneration = generation
                     val segments = arrivingSegments
                     arrivingSegments = null
+                    val sure = arrivingLanguageConfidence
+                    arrivingLanguageConfidence = null
                     mainHandler.post {
-                        onRecognized(text, languageCode, words?.toList(), wordConfidences, myGeneration, segments)
+                        onRecognized(text, languageCode, words?.toList(), wordConfidences, myGeneration, segments, sure)
                     }
+                }
+
+                override fun onSpeechRecognizedLanguage(languageCode: String?, confidence: Float) {
+                    arrivingLanguageConfidence = confidence
                 }
 
                 override fun onSpeechRecognizedSegments(startMs: IntArray, endMs: IntArray, wordCounts: IntArray) {
@@ -586,7 +618,8 @@ constructor(
         words: List<String>?,
         wordConfidences: FloatArray?,
         myGeneration: Int,
-        segments: List<VoiceTranscript.Segment>? = null
+        segments: List<VoiceTranscript.Segment>? = null,
+        languageConfidence: Float? = null
     ) {
         val cleaned = text?.trim().orEmpty()
         val usable = cleaned.isNotEmpty() && cleaned != Recognizer.UNDEFINED_TEXT
@@ -595,7 +628,11 @@ constructor(
         if (batchPending != null) {
             val batch = batchSamples
             resolveBatch(
-                if (usable) VoiceTranscript(cleaned, languageCode, words, wordConfidences, batch, segments) else null
+                if (usable) {
+                    VoiceTranscript(cleaned, languageCode, words, wordConfidences, batch, segments, languageConfidence)
+                } else {
+                    null
+                }
             )
             return
         }

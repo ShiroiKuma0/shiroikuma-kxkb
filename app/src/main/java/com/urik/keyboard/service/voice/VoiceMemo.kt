@@ -31,6 +31,9 @@ class VoiceMemo(
     var state: State = State.QUEUED
     var error: String? = null
 
+    /** How sure the recogniser was of a [language] it detected itself, 0–1; null where it was given. */
+    var languageConfidence: Float? = null
+
     /** Rises with every correction; an operation carrying an older one is refused as stale. */
     var revision: Int = 0
     var reviewed: Boolean = false
@@ -137,18 +140,33 @@ class VoiceMemo(
      * The words of cut [cutIndex], in order, and the phrases the recogniser marked in it: [phrases] are
      * (start, end) in milliseconds from the start of the CUT, -1 where a mark is missing; null or empty
      * makes the whole cut one piece. Each phrase that holds a word becomes a piece. The words' times are
-     * **estimated**: the piece's own span is exact, and its words are spread through it in proportion to
-     * their lengths — the recogniser gives no word times.
+     * **estimated** — the recogniser gives no word times — but not blindly: [speech] is the detector's
+     * verdict on every frame of [frameMs] of the file, and with it the words lie on the stretches of speech
+     * and break at the pauses ([VoiceWordTimes]). Without it they share the piece by their lengths.
      */
-    fun addCut(cutIndex: Int, heard: List<Heard>, phrases: List<Pair<Int, Int>>? = null) {
+    fun addCut(
+        cutIndex: Int,
+        heard: List<Heard>,
+        phrases: List<Pair<Int, Int>>? = null,
+        speech: BooleanArray? = null,
+        frameMs: Int = 0
+    ) {
         val cut = cuts[cutIndex]
-        val spans = phraseSpans(cut, phrases)
+        val spans = VoiceWordTimes.snapMarks(
+            phraseSpans(cut, phrases),
+            VoiceWordTimes.islands(speech, frameMs, cut.startMs, cut.endMs)
+        )
         val byPhrase = heard.groupBy { it.phrase.coerceIn(0, spans.lastIndex) }
         for (p in spans.indices) {
             val group = byPhrase[p] ?: continue
             val pieceIndex = pieces.size
             pieces.add(Piece(spans[p].first, spans[p].second))
-            val times = spread(spans[p].first, spans[p].second, group.map { it.text })
+            val times = VoiceWordTimes.place(
+                spans[p].first,
+                spans[p].second,
+                group.map { it.text },
+                VoiceWordTimes.islands(speech, frameMs, spans[p].first, spans[p].second)
+            )
             group.forEachIndexed { i, h ->
                 words.add(
                     Word(
@@ -186,6 +204,26 @@ class VoiceMemo(
             floor = end
         }
         return out
+    }
+
+    /**
+     * `voice_transcribe` with `again`: the memo is to be decoded once more, from the start, as [newLanguage].
+     * Its words, its pieces and its acceptance go; its id, its recording and what its corrections already
+     * taught the corpus stay. The revision goes ON rising and word ids are never used twice, so a caller
+     * still holding the old words is refused as stale rather than answered about words that are gone.
+     */
+    fun restart(newLanguage: String) {
+        cuts.clear()
+        pieces.clear()
+        words.clear()
+        planned = false
+        decodedCuts = 0
+        reviewed = false
+        error = null
+        language = newLanguage
+        languageConfidence = null
+        state = State.QUEUED
+        revision++
     }
 
     // ---- the operations of `voice_correct` ---------------------------------------------------------
@@ -453,6 +491,7 @@ class VoiceMemo(
             .put("id", id)
             .put("name", name)
             .put("language", language)
+            .put("language_confidence", languageConfidence?.toDouble() ?: JSONObject.NULL)
             .put("source_path", sourcePath ?: JSONObject.NULL)
             .put("source_size", sourceSize)
             .put("source_mtime", sourceMtime)
@@ -525,6 +564,8 @@ class VoiceMemo(
             )
             memo.state = State.of(o.optString("state"))
             memo.error = if (o.isNull("error")) null else o.optString("error")
+            memo.languageConfidence =
+                if (o.isNull("language_confidence")) null else o.optDouble("language_confidence").toFloat()
             memo.revision = o.optInt("revision")
             memo.reviewed = o.optBoolean("reviewed")
             memo.planned = o.optBoolean("planned")
