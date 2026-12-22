@@ -502,7 +502,7 @@ class PrivacyDataFragment : PreferenceFragmentCompat() {
     private fun navigateToLearnedWords() {
         parentFragmentManager
             .beginTransaction()
-            .replace(R.id.settings_container, LearnedWordsFragment())
+            .replace(R.id.settings_container, com.urik.keyboard.settings.wordlists.WordListsFragment.newInstance(com.urik.keyboard.settings.wordlists.WordListsFragment.TAB_WORDS))
             .addToBackStack(null)
             .commit()
     }

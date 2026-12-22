@@ -44,6 +44,16 @@ object CursorEditingUtils {
     }
 
     /**
+     * True when a word committed whole with nothing typed (a next-word prediction) must write its own
+     * separator first: one is [owed] — deferred by the word before, or due after a closing pair — and the
+     * text does not already end in whitespace. Nothing before the cursor means nothing to separate from.
+     */
+    fun predictionNeedsLeadingSpace(owed: Boolean, textBeforeCursor: String?): Boolean {
+        val prev = textBeforeCursor?.lastOrNull() ?: return false
+        return owed && !prev.isWhitespace()
+    }
+
+    /**
      * The mirror of [needsSpaceAfterClosingPair]: true when an OPENING mark (a typed `(`/`“`/dash, or a
      * whole cursor pair `(…)` tapped on the custom row) would glue to what precedes it. Only a real word
      * end earns the separator — a letter/digit, or a mark that closed one (`.,?!:;`, `)]}"”»`, `…`).

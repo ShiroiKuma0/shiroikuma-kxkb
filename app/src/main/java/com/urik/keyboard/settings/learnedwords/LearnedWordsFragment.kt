@@ -36,9 +36,11 @@ import kotlinx.coroutines.launch
 class LearnedWordsFragment : Fragment() {
     private lateinit var viewModel: LearnedWordsViewModel
     private lateinit var eventHandler: SettingsEventHandler
-    private lateinit var adapter: LearnedWordsAdapter
+    private lateinit var adapter: com.urik.keyboard.chrome.LetterList<LearnedWordRow>
     private var filterBar: FilterBar? = null
     private var lastState: LearnedWordsUiState? = null
+    private var languageTabs: android.widget.FrameLayout? = null
+    private var language: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,7 +59,30 @@ class LearnedWordsFragment : Fragment() {
         val emptyView = view.findViewById<TextView>(R.id.learned_words_empty)
         val loadingView = view.findViewById<ProgressBar>(R.id.learned_words_loading)
 
-        adapter = LearnedWordsAdapter { row -> viewModel.deleteWord(row) }
+        adapter = com.urik.keyboard.chrome.LetterList(
+            requireContext(), LETTERS_PAGE,
+            createRow = { context ->
+                val mark = com.urik.keyboard.chrome.LetterList.badge(context).apply { text = "＋" }
+                com.urik.keyboard.chrome.LetterList.row(
+                    context, com.urik.keyboard.chrome.LetterList.label(context).apply { tag = WORD }, mark.apply { tag = MARK }
+                )
+            },
+            bindRow = { view, row ->
+                // The icon and its colour say where the word comes from, as the filter chips do: a word
+                // you registered (orange, with the ＋ badge) or one learned from your typing (light blue).
+                val registered = row.userDictId != null
+                val color = ChromeColors[if (registered) ChromeRole.SEC_REACH else ChromeRole.SEC_WORDS]
+                com.urik.keyboard.chrome.LetterList.setIcon(
+                    view, if (registered) ChromeIcons.Icon.ADD else ChromeIcons.Icon.KEYBOARD, color
+                )
+                view.findViewWithTag<TextView>(WORD).text = row.word
+                view.findViewWithTag<TextView>(MARK).apply {
+                    visibility = if (registered) View.VISIBLE else View.GONE
+                    com.urik.keyboard.chrome.LetterList.paintBadge(this, color)
+                }
+                com.urik.keyboard.chrome.LetterList.onDelete(view) { viewModel.deleteWord(row) }
+            }
+        )
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
         recyclerView.adapter = adapter
 
@@ -69,7 +94,7 @@ class LearnedWordsFragment : Fragment() {
             object : GestureDetector.SimpleOnGestureListener() {
                 override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
                     if (kotlin.math.abs(vx) > kotlin.math.abs(vy) * 1.5f && kotlin.math.abs(vx) > 800f) {
-                        filterBar?.stepState(if (vx < 0) 1 else -1)
+                        stepLanguage(if (vx < 0) 1 else -1)
                         return true
                     }
                     return false
@@ -96,8 +121,11 @@ class LearnedWordsFragment : Fragment() {
         filterBar = bar
         (tabLayout.parent as ViewGroup).let { parent ->
             val at = parent.indexOfChild(tabLayout)
-            parent.addView(bar.head, at + 1)
-            parent.addView(bar.panel, at + 2)
+            val tabsHost = android.widget.FrameLayout(requireContext())
+            languageTabs = tabsHost
+            parent.addView(tabsHost, at + 1)
+            parent.addView(bar.head, at + 2)
+            parent.addView(bar.panel, at + 3)
         }
 
         requireActivity().addMenuProvider(
@@ -108,6 +136,10 @@ class LearnedWordsFragment : Fragment() {
                 }
 
                 override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+                    if (menuItem.itemId == R.id.action_unfold_letters || menuItem.itemId == R.id.action_fold_letters) {
+                        adapter.setAllOpen(menuItem.itemId == R.id.action_unfold_letters)
+                        return true
+                    }
                     if (menuItem.itemId == R.id.action_delete_all) {
                         showDeleteAllConfirmation()
                         return true
@@ -127,6 +159,7 @@ class LearnedWordsFragment : Fragment() {
 
                         if (!state.isLoading) {
                             lastState = state
+                            showLanguages(state)
                             filterBar?.setSpec(spec(state))
                             applyFilter()
                         }
@@ -142,17 +175,51 @@ class LearnedWordsFragment : Fragment() {
         }
     }
 
-    private fun spec(state: LearnedWordsUiState): FilterBar.Spec {
+    /** The language tabs: one per language that has words, the one last chosen (or the first) selected. */
+    private fun showLanguages(state: LearnedWordsUiState) {
+        val host = languageTabs ?: return
         val counts = state.allRows.groupingBy { it.languageTag }.eachCount()
-        val states = state.tabs.mapIndexed { i, tab ->
-            FilterBar.Option(tab.tag, tab.displayName, ChromeIcons.Icon.GLOBE, FilterBar.stateColor(i), counts[tab.tag] ?: 0)
+        val tags = state.tabs.map { it.tag }
+        if (language !in tags) {
+            language = com.urik.keyboard.chrome.TabRow.stored(requireContext(), LANGUAGE_PREF)?.takeIf { it in tags }
+                ?: state.selectedTag ?: tags.firstOrNull()
         }
-        val show = FilterBar.Group(
-            SHOW, getString(R.string.filter_group_show_only), ChromeIcons.Icon.EYE, ChromeColors[ChromeRole.SEC_WORDS],
-            listOf(
-                FilterBar.Option(REGISTERED, getString(R.string.filter_learned_registered), ChromeIcons.Icon.ADD, ChromeColors[ChromeRole.SEC_REACH], state.allRows.count { it.userDictId != null }),
-                FilterBar.Option(LEARNED, getString(R.string.filter_learned_typed), ChromeIcons.Icon.KEYBOARD, ChromeColors[ChromeRole.SEC_WORDS], state.allRows.count { it.userDictId == null })
-            )
+        host.removeAllViews()
+        host.addView(
+            com.urik.keyboard.chrome.TabRow.sub(
+                requireContext(),
+                state.tabs.mapIndexed { i, tab ->
+                    com.urik.keyboard.chrome.TabRow.Tab(
+                        tab.tag, tab.displayName, ChromeIcons.Icon.GLOBE, FilterBar.stateColor(i), counts[tab.tag] ?: 0
+                    )
+                },
+                language
+            ) { chooseLanguage(it) }
+        )
+    }
+
+    private fun chooseLanguage(tag: String) {
+        val state = lastState ?: return
+        language = tag
+        com.urik.keyboard.chrome.TabRow.store(requireContext(), LANGUAGE_PREF, tag)
+        showLanguages(state)
+        filterBar?.setSpec(spec(state))
+        applyFilter()
+    }
+
+    /** A fling moves one language tab on (finger left) or back. */
+    private fun stepLanguage(delta: Int) {
+        val tags = lastState?.tabs?.map { it.tag } ?: return
+        val next = tags.getOrNull(tags.indexOf(language) + delta) ?: return
+        chooseLanguage(next)
+    }
+
+    private fun spec(state: LearnedWordsUiState): FilterBar.Spec {
+        // The share bar shows where the words of this language come from — every word is one or the other.
+        val rows = state.allRows.filter { it.languageTag == language }
+        val states = listOf(
+            FilterBar.Option(LEARNED, getString(R.string.filter_learned_typed), ChromeIcons.Icon.KEYBOARD, ChromeColors[ChromeRole.SEC_WORDS], rows.count { it.userDictId == null }),
+            FilterBar.Option(REGISTERED, getString(R.string.filter_learned_registered), ChromeIcons.Icon.ADD, ChromeColors[ChromeRole.SEC_REACH], rows.count { it.userDictId != null })
         )
         val sort = FilterBar.Group(
             SORT, getString(R.string.filter_group_sort), ChromeIcons.Icon.LIST, ChromeColors[ChromeRole.SEC_BASE],
@@ -162,7 +229,7 @@ class LearnedWordsFragment : Fragment() {
             ),
             sort = true, defaultKey = AZ, explain = R.string.filter_explain_sort
         )
-        return FilterBar.Spec(states, listOf(show, sort))
+        return FilterBar.Spec(states, listOf(sort))
     }
 
     private fun applyFilter() {
@@ -171,24 +238,30 @@ class LearnedWordsFragment : Fragment() {
         val sel = bar.selection
         val q = sel.query.trim().lowercase()
         var rows = state.allRows.filter { row ->
-            (sel.state == null || row.languageTag == sel.state) &&
-                when (sel.on(SHOW)) {
+            row.languageTag == language &&
+                when (sel.state) {
                     REGISTERED -> row.userDictId != null
                     LEARNED -> row.userDictId == null
                     else -> true
                 } &&
                 (q.isEmpty() || row.word.lowercase().contains(q))
         }
+        // One alphabet over everything shown (白い熊, 2026-12-22), in the chosen language's own order.
+        val collator = java.text.Collator.getInstance(
+            language?.let { java.util.Locale.forLanguageTag(it) } ?: java.util.Locale.ROOT
+        )
+        rows = rows.sortedWith(compareBy(collator) { it.word })
         if (sel.on(SORT) == ZA) rows = rows.reversed()
-        bar.setCounts(rows.size, state.allRows.size)
+        bar.setCounts(rows.size, state.allRows.count { it.languageTag == language })
         val view = view ?: return
         val empty = rows.isEmpty()
         view.findViewById<View>(R.id.learned_words_list).visibility = if (empty) View.GONE else View.VISIBLE
         view.findViewById<TextView>(R.id.learned_words_empty).apply {
             visibility = if (empty) View.VISIBLE else View.GONE
+            setTextColor(ChromeColors.note)
             setText(if (state.allRows.isEmpty()) R.string.learned_words_empty else R.string.filter_nothing_found)
         }
-        adapter.submitList(rows)
+        adapter.submit(rows, letterOf = { it.word }, allOpen = q.isNotEmpty())
     }
 
     private fun showDeleteAllConfirmation() {
@@ -203,7 +276,11 @@ class LearnedWordsFragment : Fragment() {
     }
 
     private companion object {
-        const val SHOW = "show"
+        /** The key the open letters of this page are kept under. */
+        const val LETTERS_PAGE = "letters_learned_words"
+        const val WORD = "word"
+        const val MARK = "mark"
+        const val LANGUAGE_PREF = "word_lists_language"
         const val REGISTERED = "registered"
         const val LEARNED = "learned"
         const val SORT = "sort"

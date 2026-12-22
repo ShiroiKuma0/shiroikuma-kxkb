@@ -10,6 +10,8 @@ package com.urik.keyboard.service
  * asked. The groups come from running the whole `en.urik` against the 3+2 board's bands (153 groups with
  * two common members); the rules cover those where the previous word really decides.
  *
+ * A key in [Rule.after] is one word ("give") or two ("goal is"); the two-word key is asked first.
+ *
  * Deliberately conservative. A previous word that goes with both members ("know me" / "know we",
  * "is in" / "is it") is in NEITHER list, and the order the bar already had stands. No rule may contradict
  * another — `EnglishContextRulesTest` checks the whole table for that.
@@ -70,6 +72,22 @@ object EnglishContextRules {
         "show shows showed showing tell tells told telling ask asks asked asking remind reminds reminded"
     )
 
+    /** Nouns that name an intention — "the goal is to …", "my plan was to …". */
+    private val AIM_NOUNS = words(
+        """
+        goal aim plan idea point purpose job task trick key way intention objective mission hope dream
+        solution answer option approach step thing priority challenge duty role target strategy
+        """
+    )
+
+    private val AIM_NOUNS_PLURAL = words(
+        "goals aims plans ideas jobs tasks intentions objectives hopes dreams solutions options steps priorities"
+    )
+
+    /** Two-word keys: each of [first] followed by each word of [second] — "goal is", "goal was". */
+    private fun pairs(first: Set<String>, second: String): Set<String> =
+        first.flatMap { a -> words(second).map { b -> "$a $b" } }.toSet()
+
     private val POSSESSIVES = words("my your his her their our its")
 
     init {
@@ -115,6 +133,11 @@ object EnglishContextRules {
                 """
             )
         )
+        // "is" alone goes with both ("there is no", "the goal is to"), so it is in neither list above; the
+        // word before it decides (白い熊, 2026-12-22: "The goal is no"). A two-word rule is asked first, so
+        // "the plans are to" also wins over the plain "are" above.
+        rule("to", over = "no", after = pairs(AIM_NOUNS, "is was") + pairs(AIM_NOUNS_PLURAL, "are were"))
+        rule("no", over = "to", after = pairs(words("there it this that here"), "is was"))
 
         // ---- of / if / or ----------------------------------------------------------------------------
         rule(
@@ -900,6 +923,12 @@ object EnglishContextRules {
      */
     fun preferred(context: ContextPeerRanker.WordContext, leader: String, peers: Collection<String>): String? {
         val key = if (context.sentenceStart) START else context.previousWord ?: return null
-        return byLeader[leader]?.firstOrNull { key in it.after && it.prefer in peers }?.prefer
+        val candidates = byLeader[leader] ?: return null
+        // The two words before speak first: they know more than the last one alone.
+        val twoWords = context.wordBefore?.takeUnless { context.sentenceStart }?.let { "$it $key" }
+        if (twoWords != null) {
+            candidates.firstOrNull { twoWords in it.after && it.prefer in peers }?.let { return it.prefer }
+        }
+        return candidates.firstOrNull { key in it.after && it.prefer in peers }?.prefer
     }
 }

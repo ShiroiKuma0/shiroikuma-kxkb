@@ -53,4 +53,9 @@ object ChromePageState {
         if (open) set.add(key) else set.remove(key)
         try { ChromeColors.prefs(context)?.edit()?.putString(openKey(page), set.joinToString(","))?.commit() } catch (_: Throwable) {}
     }
+
+    /** Replace the open set of [page] in one write — "Unfold all" and "Fold all". */
+    fun setOpenSet(context: Context, page: String, keys: Set<String>) {
+        try { ChromeColors.prefs(context)?.edit()?.putString(openKey(page), keys.joinToString(","))?.commit() } catch (_: Throwable) {}
+    }
 }

@@ -55,6 +55,9 @@ constructor(
     private val touchCoordinateTransformer = TouchCoordinateTransformer(this)
     private val suggestionViewPool = mutableListOf<TextView>()
     private val activeSuggestionViews = mutableListOf<TextView>()
+
+    /** For each chip of [activeSuggestionViews], the place of its candidate in the list the bar was given. */
+    private val activeSuggestionIndices = mutableListOf<Int>()
     // Cluster typing: highlight the candidate that Space will commit (Tab advances it). Off for plain layouts.
     private var selectedSuggestionIndex = 0
     private var suggestionSelectionEnabled = false
@@ -1046,7 +1049,11 @@ constructor(
     fun advanceSelection(): Int {
         val n = visibleSuggestionCount
         if (!suggestionSelectionEnabled || n <= 0) return -1
-        selectedSuggestionIndex = (selectedSuggestionIndex + 1) % n
+        // The highlight walks the chips as they stand on the line; what it returns is the candidate's
+        // place in the LIST, which is what Space and Enter commit by — the two differ once the pinned
+        // pairs stand at the end of the line ahead of candidates that did not fit.
+        val at = activeSuggestionIndices.indexOf(selectedSuggestionIndex)
+        selectedSuggestionIndex = activeSuggestionIndices.getOrNull((at + 1) % n) ?: return -1
         applySuggestionHighlights()
         return selectedSuggestionIndex
     }
@@ -1062,7 +1069,11 @@ constructor(
         if (isDestroyed) return
         activeSuggestionViews.forEachIndexed { i, view ->
             view.background =
-                if (suggestionSelectionEnabled && i == selectedSuggestionIndex) suggestionHighlightDrawable() else null
+                if (suggestionSelectionEnabled && activeSuggestionIndices.getOrNull(i) == selectedSuggestionIndex) {
+                    suggestionHighlightDrawable()
+                } else {
+                    null
+                }
         }
     }
 
@@ -1428,15 +1439,18 @@ constructor(
         suggestionMeasurePaint.textSize = spToPx(suggestionTextSizeSp * suggestionScale)
         suggestionMeasurePaint.typeface = tf
 
-        var used = 0
+        // Which candidates the line shows: all of them in order while they fit; otherwise the bracket and
+        // quotation pairs of the custom row keep the end of the line (CustomSuggestionRow.layOut).
+        val widths = suggestions.map {
+            (suggestionMeasurePaint.measureText(it).toInt() + chipHPad * 2).coerceAtMost(available)
+        }
+        val order = com.urik.keyboard.service.CustomSuggestionRow.layOut(suggestions, widths, available, chipGap)
+        activeSuggestionIndices.clear()
         var shown = 0
-        for (suggestion in suggestions) {
+        for (listIndex in order) {
             if (isDestroyed) break
-            val textW = suggestionMeasurePaint.measureText(suggestion).toInt()
-            val chipW = (textW + chipHPad * 2).coerceAtMost(available)
-            val needed = chipW + if (shown > 0) chipGap else 0
-            if (shown > 0 && used + needed > available) break
-            used += needed
+            val suggestion = suggestions[listIndex]
+            activeSuggestionIndices.add(listIndex)
 
             val btn = getOrCreateSuggestionView()
             btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, suggestionTextSizeSp * suggestionScale)
@@ -1472,7 +1486,9 @@ constructor(
             shown++
         }
         visibleSuggestionCount = shown
-        if (selectedSuggestionIndex >= shown) selectedSuggestionIndex = 0
+        if (selectedSuggestionIndex >= 0 && selectedSuggestionIndex !in activeSuggestionIndices) {
+            selectedSuggestionIndex = 0
+        }
         // Left-align the chips; the weighted spacer pushes the ▾ + emoji buttons to the right edge.
         bar.addView(View(context).apply {
             layoutParams = LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
@@ -1566,6 +1582,7 @@ constructor(
                 }
             }
             activeSuggestionViews.clear()
+            activeSuggestionIndices.clear()
 
             activeDividerViews.forEach { view ->
                 if (dividerViewPool.size < 10) {

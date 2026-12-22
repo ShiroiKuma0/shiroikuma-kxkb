@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The small round outline around a list row's tag. No colour here: the class paints it from its role. -->
-<drawable xmlns:android="http://schemas.android.com/apk/res/android"
-    class="com.urik.keyboard.chrome.ChromeTagOutline" />

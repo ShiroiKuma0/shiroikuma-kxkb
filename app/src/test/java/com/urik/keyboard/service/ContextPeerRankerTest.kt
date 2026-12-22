@@ -141,8 +141,8 @@ class ContextPeerRankerTest {
 
     @Test
     fun `context is read off the text before the word`() {
-        assertEquals(WordContext("show", false, "show"), ContextPeerRanker.contextOf("Please Show wa", "wa"))
-        assertEquals(WordContext("don't", false, "don't"), ContextPeerRanker.contextOf("I don\u2019t wa", "wa"))
+        assertEquals(WordContext("show", false, "show", "please"), ContextPeerRanker.contextOf("Please Show wa", "wa"))
+        assertEquals(WordContext("don't", false, "don't", "i"), ContextPeerRanker.contextOf("I don\u2019t wa", "wa"))
         assertEquals(WordContext(null, true), ContextPeerRanker.contextOf("wa", "wa"))
         assertEquals(WordContext(null, true), ContextPeerRanker.contextOf("Done.\nwa", "wa"))
         // A sentence end is a sentence start for the rules; own pairs are looked up under the marked word.
@@ -154,5 +154,26 @@ class ContextPeerRankerTest {
         assertNull(ContextPeerRanker.contextOf("at 9 wa", "wa"))
         assertNull(ContextPeerRanker.contextOf("see (wa", "wa"))
         assertNull(ContextPeerRanker.contextOf("show wa", "xy"))
+    }
+
+    @Test
+    fun `two words before decide where one cannot`() {
+        // "is" alone goes with both; the word before it tells (白い熊, 2026-12-22: "The goal is no").
+        assertEquals("to", lead(bar("no", "to"), 2, "The goal is ").first())
+        assertEquals("to", lead(bar("no", "to"), 2, "My plan was ").first())
+        assertEquals("to", lead(bar("no", "to"), 2, "the options are ").first())
+        assertEquals("no", lead(bar("to", "no"), 2, "There is ").first())
+        assertEquals("no", lead(bar("to", "no"), 2, "it was ").first())
+        // Unknown subject: the order stands after "is", the one-word rule after "are".
+        assertEquals("no", lead(bar("no", "to"), 2, "the cat is ").first())
+        assertEquals("to", lead(bar("to", "no"), 2, "the cat is ").first())
+        assertEquals("no", lead(bar("to", "no"), 2, "the cats are ").first())
+        // A mark between the two words breaks the pair of words.
+        assertEquals("no", lead(bar("no", "to"), 2, "the goal, is ").first())
+    }
+
+    @Test
+    fun `give me`() {
+        assertEquals("me", lead(bar("we", "me"), 2, "Give ").first())
     }
 }

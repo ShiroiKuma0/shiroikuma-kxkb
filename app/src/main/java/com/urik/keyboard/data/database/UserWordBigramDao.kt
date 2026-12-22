@@ -83,6 +83,10 @@ interface UserWordBigramDao {
     @Query("DELETE FROM user_word_bigram WHERE word_a_normalized IN (:firstWords)")
     suspend fun deleteByFirstWords(firstWords: List<String>): Int
 
+    /** One pair, by its row — the Word pairs page deletes and rewrites single rows. */
+    @Query("DELETE FROM user_word_bigram WHERE id = :id")
+    suspend fun deleteById(id: Long): Int
+
     /** Every bigram row, for backup/export. */
     @Query("SELECT * FROM user_word_bigram")
     suspend fun getAll(): List<UserWordBigram>

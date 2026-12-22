@@ -516,6 +516,12 @@
     <string name="chrome_role_status_bar_note">画面上端のシステムのバーです。</string>
     <string name="chrome_role_nav_bar">ナビゲーションバー</string>
     <string name="chrome_role_nav_bar_note">画面下端のシステムのバーです。</string>
+    <string name="chrome_role_tab_label">タブ：選択中の文字</string>
+    <string name="chrome_role_tab_label_note">表示中のタブの文字です。</string>
+    <string name="chrome_role_tab_dim">タブ：その他の文字</string>
+    <string name="chrome_role_tab_dim_note">背後にあるタブの文字です。</string>
+    <string name="chrome_role_tab_frame">タブ：枠線</string>
+    <string name="chrome_role_tab_frame_note">タブの下を通り、選択中のタブを囲む線です。</string>
     <string name="chrome_role_toast_ground">トーストの地</string>
     <string name="chrome_role_toast_ground_note">短い通知や長押しのヒントの内側の色です。</string>
     <string name="chrome_role_toast_frame">トーストの枠</string>

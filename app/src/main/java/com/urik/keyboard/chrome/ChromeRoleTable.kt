@@ -74,6 +74,9 @@ enum class ChromeRole(
     BAR_ICON("bar_icon", ChromeArea.BARS, R.string.chrome_role_bar_icon, R.string.chrome_role_bar_icon_note, R.color.kxr_bar_icon, { v -> v(ACCENT) }),
     STATUS_BAR("status_bar", ChromeArea.BARS, R.string.chrome_role_status_bar, R.string.chrome_role_status_bar_note, 0, { v -> v(BACKGROUND) }),
     NAV_BAR("nav_bar", ChromeArea.BARS, R.string.chrome_role_nav_bar, R.string.chrome_role_nav_bar_note, 0, { v -> v(BACKGROUND) }),
+    TAB_LABEL("tab_label", ChromeArea.BARS, R.string.chrome_role_tab_label, R.string.chrome_role_tab_label_note, 0, { v -> v(ACCENT) }),
+    TAB_DIM("tab_dim", ChromeArea.BARS, R.string.chrome_role_tab_dim, R.string.chrome_role_tab_dim_note, 0, { v -> v(NOTE) }),
+    TAB_FRAME("tab_frame", ChromeArea.BARS, R.string.chrome_role_tab_frame, R.string.chrome_role_tab_frame_note, 0, { v -> v(ACCENT) }),
     TOAST_GROUND("toast_ground", ChromeArea.TOASTS, R.string.chrome_role_toast_ground, R.string.chrome_role_toast_ground_note, 0, { v -> v(BACKGROUND) }),
     TOAST_FRAME("toast_frame", ChromeArea.TOASTS, R.string.chrome_role_toast_frame, R.string.chrome_role_toast_frame_note, 0, { v -> v(ACCENT) }),
     TOAST_TEXT("toast_text", ChromeArea.TOASTS, R.string.chrome_role_toast_text, R.string.chrome_role_toast_text_note, 0, { v -> v(TEXT) }),
@@ -99,6 +102,6 @@ enum class ChromeRole(
 
     companion object {
         /** The roles in an order in which every default finds the roles it is derived from already resolved. */
-        val RESOLUTION_ORDER: List<ChromeRole> = listOf(ACCENT, BACKGROUND, SURFACE, FRAME, DIVIDER, TEXT, NOTE, HEADING, HEADING_RULE, FIELD_TEXT, FIELD_HINT, FIELD_LINE, SELECTION, BUTTON_TEXT, BUTTON_FRAME, BUTTON_GROUND, APPLY, CHIP_TEXT, CHIP_FRAME, SLIDER_ACTIVE, SWITCH_ON, SWITCH_OFF, SLIDER_REST, MARK_ON, MARK_OFF, DIALOG_GROUND, DIALOG_FRAME, DIALOG_TITLE, DIALOG_TEXT, DIALOG_BUTTON_TEXT, DIALOG_BUTTON_FRAME, MENU_GROUND, MENU_LABEL, MENU_FRAME, MENU_DIVIDER, ICON_VIEW, CONNECT, MESSAGE, CONTACT, SHARE, BLOCK, DELETE, LIST_PRIMARY, LIST_SECONDARY, LIST_DIVIDER, LIST_SELECTED, BAR_GROUND, BAR_TEXT, BAR_ICON, STATUS_BAR, NAV_BAR, TOAST_GROUND, TOAST_FRAME, TOAST_TEXT, SEC_BASE, SEC_CONTROLS, SEC_WORDS, SEC_FRAME, SEC_REACH, SEC_WARNING, SEC_FLASH, FILTER_FIELD, FILTER_COUNT, FILTER_PANEL, FILTER_BADGE, FILTER_BADGE_TEXT, FILTER_HELP, FILTER_STATE_1, FILTER_STATE_2, FILTER_STATE_3, FILTER_STATE_4, FILTER_STATE_5, FILTER_STATE_6)
+        val RESOLUTION_ORDER: List<ChromeRole> = listOf(ACCENT, BACKGROUND, SURFACE, FRAME, DIVIDER, TEXT, NOTE, HEADING, HEADING_RULE, FIELD_TEXT, FIELD_HINT, FIELD_LINE, SELECTION, BUTTON_TEXT, BUTTON_FRAME, BUTTON_GROUND, APPLY, CHIP_TEXT, CHIP_FRAME, SLIDER_ACTIVE, SWITCH_ON, SWITCH_OFF, SLIDER_REST, MARK_ON, MARK_OFF, DIALOG_GROUND, DIALOG_FRAME, DIALOG_TITLE, DIALOG_TEXT, DIALOG_BUTTON_TEXT, DIALOG_BUTTON_FRAME, MENU_GROUND, MENU_LABEL, MENU_FRAME, MENU_DIVIDER, ICON_VIEW, CONNECT, MESSAGE, CONTACT, SHARE, BLOCK, DELETE, LIST_PRIMARY, LIST_SECONDARY, LIST_DIVIDER, LIST_SELECTED, BAR_GROUND, BAR_TEXT, BAR_ICON, STATUS_BAR, NAV_BAR, TAB_LABEL, TAB_DIM, TAB_FRAME, TOAST_GROUND, TOAST_FRAME, TOAST_TEXT, SEC_BASE, SEC_CONTROLS, SEC_WORDS, SEC_FRAME, SEC_REACH, SEC_WARNING, SEC_FLASH, FILTER_FIELD, FILTER_COUNT, FILTER_PANEL, FILTER_BADGE, FILTER_BADGE_TEXT, FILTER_HELP, FILTER_STATE_1, FILTER_STATE_2, FILTER_STATE_3, FILTER_STATE_4, FILTER_STATE_5, FILTER_STATE_6)
     }
 }

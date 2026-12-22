@@ -20,7 +20,10 @@ object MenuPills {
     )
 
     private val table: Map<Int, Entry> = mapOf(
-        R.id.action_delete_all to Entry(ChromeIcons.Icon.DELETE, ChromeIcons.Does.DELETE, opens = true, destructive = true)
+        R.id.action_delete_all to Entry(ChromeIcons.Icon.DELETE, ChromeIcons.Does.DELETE, opens = true, destructive = true),
+        R.id.action_delete_shown_pairs to Entry(ChromeIcons.Icon.DELETE, ChromeIcons.Does.DELETE, opens = true, destructive = true),
+        R.id.action_unfold_letters to Entry(ChromeIcons.Icon.DOWN, ChromeIcons.Does.VIEW),
+        R.id.action_fold_letters to Entry(ChromeIcons.Icon.UP, ChromeIcons.Does.VIEW)
     )
 
     fun icon(id: Int): ChromeIcons.Icon = table[id]?.icon ?: ChromeIcons.Icon.LIST

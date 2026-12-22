@@ -621,10 +621,24 @@ class SuggestionPipeline(
                     !isJapaneseLayout && appendSpace && trailingSpaceSuppressedByNextChar(actualCursorPos)
                 val trailing = if (isJapaneseLayout || !appendSpace || suppressedTrailing) "" else " "
                 val trailingSpaceLen = trailing.length
+                // A word committed with NOTHING typed — a next-word prediction, by Space or by tap — starts
+                // a new word just as a typed letter does, so it owes the same separator: the space the word
+                // before it suppressed inside a pair ("(recording|)" + "rules" -> "(recording rules)", not
+                // "(recordingrules)", 白い熊 2026-12-22), or the one after a closing bracket. The typed and
+                // the swiped word insert it themselves (LetterInputHandler, SwipeWordHandler).
+                val leading =
+                    if (isJapaneseLayout || state.displayBuffer.isNotEmpty()) {
+                        ""
+                    } else {
+                        val before = outputBridge.safeGetTextBeforeCursor(2)
+                        val owed = state.consumePendingWordSeparator() ||
+                            CursorEditingUtils.needsSpaceAfterClosingPair(before)
+                        if (CursorEditingUtils.predictionNeedsLeadingSpace(owed, before)) " " else ""
+                    }
 
                 outputBridge.beginBatchEdit()
                 try {
-                    outputBridge.commitText("$committed$trailing")
+                    outputBridge.commitText("$leading$committed$trailing")
                     // The suppressed space was also the next word's separator — remember to insert
                     // it when (and only when) another word actually starts here.
                     state.pendingWordSeparator = suppressedTrailing
@@ -633,7 +647,7 @@ class SuggestionPipeline(
                         if (state.composingRegionStart != -1) {
                             state.composingRegionStart + committed.length + trailingSpaceLen
                         } else {
-                            actualCursorPos + committed.length + trailingSpaceLen
+                            actualCursorPos + leading.length + committed.length + trailingSpaceLen
                         }
                     state.selectionStateTracker.setExpectedPositionAfterOperation(expectedNewPosition)
                     state.lastKnownCursorPosition = expectedNewPosition

@@ -817,4 +817,20 @@
     <string name="keyedit_arm_meta">次のキーに Super（Android の Meta キー）</string>
     <string name="modifier_armed">%1$s ＋ 次のキー</string>
     <string name="modifier_released">修飾キーを解除しました</string>
+    <string name="word_pairs_title">単語の組</string>
+    <string name="word_pairs_summary">入力から学習した単語の組を確認・修正・削除</string>
+    <string name="word_pairs_empty">単語の組はまだありません</string>
+    <string name="word_pairs_edit_title">単語の組を編集</string>
+    <string name="word_pairs_field_first">前の単語</string>
+    <string name="word_pairs_field_second">後の単語</string>
+    <string name="word_pairs_field_count">入力した回数</string>
+    <string name="word_pairs_filter_deciding">二回以上入力した組</string>
+    <string name="word_pairs_filter_once">一回だけ入力した組</string>
+    <string name="word_pairs_sort_second">後の単語</string>
+    <string name="word_pairs_delete_shown">表示中の組を削除</string>
+    <string name="word_pairs_delete_shown_confirm">絞り込みで表示されている%1$d件の組を削除しますか？この操作は元に戻せません。</string>
+    <string name="letters_unfold_all">すべての文字を開く</string>
+    <string name="letters_fold_all">すべての文字を閉じる</string>
+    <string name="word_pairs_sort_first">前の単語</string>
+    <string name="word_lists_title">学習済みの単語と組</string>
 </resources>

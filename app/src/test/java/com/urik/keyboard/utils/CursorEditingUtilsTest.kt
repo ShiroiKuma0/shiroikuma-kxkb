@@ -392,4 +392,14 @@ class CursorEditingUtilsTest {
         Assert.assertFalse(CursorEditingUtils.continuesNumber("5", null))
         Assert.assertFalse(CursorEditingUtils.continuesNumber("35", "10:"))
     }
+
+    @Test
+    fun `a committed prediction writes the separator it owes`() {
+        // "(recording|)" + the prediction "rules": the word before suppressed its space inside the pair.
+        Assert.assertTrue(CursorEditingUtils.predictionNeedsLeadingSpace(true, "ng"))
+        // Nothing owed, a space already there, or nothing before: no space of its own.
+        Assert.assertFalse(CursorEditingUtils.predictionNeedsLeadingSpace(false, "ng"))
+        Assert.assertFalse(CursorEditingUtils.predictionNeedsLeadingSpace(true, "g "))
+        Assert.assertFalse(CursorEditingUtils.predictionNeedsLeadingSpace(true, ""))
+    }
 }

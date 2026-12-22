@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_unfold_letters"
+        android:title="@string/letters_unfold_all"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_fold_letters"
+        android:title="@string/letters_fold_all"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_delete_shown_pairs"
+        android:title="@string/word_pairs_delete_shown"
+        app:showAsAction="never" />
+</menu>

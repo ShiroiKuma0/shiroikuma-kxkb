@@ -2447,11 +2447,14 @@ class KeyboardLayoutManager(
         if (key.attributes?.shiftable == false) return key
         if (!isBicameralScript(effectiveLayout?.script ?: "Latn")) return key
         val loc = getCurrentLocale()
-        fun up(s: String?) = s?.uppercase(loc)
+        // A slide bound to an action, a chord or a page shows a NAME ("Ctrl", "Meta", "Num", "C-"), not a
+        // letter Shift would capitalise: it keeps its label (白い熊, 2026-12-22 — "CTRL", "META").
+        fun up(slot: String, s: String?) = if (slot in key.bindings) s else s?.uppercase(loc)
         return key.copy(
-            center = key.center.uppercase(loc),
-            up = up(key.up), right = up(key.right), down = up(key.down), left = up(key.left),
-            upLeft = up(key.upLeft), upRight = up(key.upRight), downLeft = up(key.downLeft), downRight = up(key.downRight),
+            center = up("center", key.center) ?: key.center,
+            up = up("up", key.up), right = up("right", key.right), down = up("down", key.down), left = up("left", key.left),
+            upLeft = up("upLeft", key.upLeft), upRight = up("upRight", key.upRight),
+            downLeft = up("downLeft", key.downLeft), downRight = up("downRight", key.downRight),
             clusterMains = key.clusterMains.uppercase(loc)
         )
     }

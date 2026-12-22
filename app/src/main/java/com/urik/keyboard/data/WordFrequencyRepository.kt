@@ -2,6 +2,7 @@ package com.urik.keyboard.data
 
 import androidx.room.withTransaction
 import com.urik.keyboard.data.database.KeyboardDatabase
+import com.urik.keyboard.data.database.UserWordBigram
 import com.urik.keyboard.data.database.UserWordBigramDao
 import com.urik.keyboard.data.database.UserWordFrequencyDao
 import com.urik.keyboard.service.WordNormalizer
@@ -480,6 +481,46 @@ constructor(
                 emptyMap()
             }
         }
+
+    /**
+     * Every stored pair, for the Word pairs page — pairs typed a moment ago are written out first, so the
+     * page shows (and can delete) them too.
+     */
+    suspend fun allPairs(): List<UserWordBigram> = withContext(ioDispatcher) {
+        flushPendingBigramUpdates()
+        userWordBigramDao.getAll()
+    }
+
+    /** Forget one pair. The caches go with it, so the bar stops offering it at once. */
+    suspend fun deletePair(pair: UserWordBigram) = withContext(ioDispatcher) {
+        flushPendingBigramUpdates()
+        userWordBigramDao.deleteById(pair.id)
+        forgetPairCaches()
+    }
+
+    /**
+     * Rewrite [pair] as [wordA] → [wordB], typed [count] times. A pair that already exists under the new
+     * words is replaced by this one.
+     */
+    suspend fun savePair(pair: UserWordBigram, wordA: String, wordB: String, count: Int) = withContext(ioDispatcher) {
+        flushPendingBigramUpdates()
+        database.withTransaction {
+            userWordBigramDao.deleteById(pair.id)
+            userWordBigramDao.importRow(
+                languageTag = pair.languageTag,
+                wordANormalized = normalizeWord(wordA, pair.languageTag),
+                wordBNormalized = normalizeWord(wordB, pair.languageTag),
+                frequency = count.coerceAtLeast(1),
+                lastUsed = pair.lastUsed
+            )
+        }
+        forgetPairCaches()
+    }
+
+    private fun forgetPairCaches() {
+        bigramCache.invalidateAll()
+        topBigramsCache.clear()
+    }
 
     suspend fun preloadTopBigrams(languageTag: String): Result<Unit> = withContext(ioDispatcher) {
         try {

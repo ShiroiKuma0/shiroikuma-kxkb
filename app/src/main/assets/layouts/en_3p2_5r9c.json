@@ -139,16 +139,15 @@
               "center": {
                 "action": "escape",
                 "label": "Esc"
-              },
-              "up": {
-                "layer": "alt1",
-                "label": "altGr"
               }
             },
             "attributes": {
               "widthClass": "Custom1"
             },
-            "width": 1.0
+            "width": 1.0,
+            "appearance": {
+              "fontScale": 0.48
+            }
           },
           {
             "type": "case",
@@ -348,12 +347,12 @@
             "char": "Ctrl",
             "flick": {
               "center": {
-                "action": "ctrl",
+                "layer": "alt0",
                 "label": "Ctrl"
               },
               "up": {
-                "layer": "alt0",
-                "label": "sym"
+                "action": "ctrl",
+                "label": "C-"
               },
               "down": {
                 "layer": "alt3",
@@ -363,7 +362,10 @@
             "attributes": {
               "widthClass": "Custom1"
             },
-            "width": 1.0
+            "width": 1.0,
+            "appearance": {
+              "fontScale": 0.36
+            }
           },
           {
             "type": "case",
@@ -574,12 +576,25 @@
         ],
         [
           {
-            "type": "action",
-            "action": "settings",
+            "type": "compass",
+            "char": "Meta",
+            "flick": {
+              "center": {
+                "layer": "alt1",
+                "label": "Meta"
+              },
+              "up": {
+                "action": "alt",
+                "label": "M-"
+              }
+            },
             "attributes": {
               "widthClass": "Custom1"
             },
-            "width": 1.0
+            "width": 1.0,
+            "appearance": {
+              "fontScale": 0.36
+            }
           },
           {
             "type": "case",
@@ -807,10 +822,6 @@
               "center": {
                 "action": "tab",
                 "label": "⇥"
-              },
-              "up": {
-                "layer": "alt1",
-                "label": "altGr"
               }
             },
             "attributes": {
@@ -1532,10 +1543,6 @@
               "center": {
                 "action": "tab",
                 "label": "⇥"
-              },
-              "up": {
-                "layer": "alt1",
-                "label": "altGr"
               }
             },
             "attributes": {
@@ -1894,10 +1901,6 @@
               "center": {
                 "action": "tab",
                 "label": "⇥"
-              },
-              "up": {
-                "layer": "alt1",
-                "label": "altGr"
               }
             },
             "attributes": {

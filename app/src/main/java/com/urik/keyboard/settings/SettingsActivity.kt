@@ -79,7 +79,8 @@ class SettingsActivity : AppCompatActivity() {
                     PAGE_EXPORT_IMPORT -> ExportImportFragment()
                     PAGE_USER_DICTIONARY -> UserDictionaryFragment()
                     PAGE_VOICE -> com.urik.keyboard.settings.voice.VoiceSettingsFragment()
-                    PAGE_LEARNED_WORDS -> LearnedWordsFragment()
+                    PAGE_LEARNED_WORDS -> com.urik.keyboard.settings.wordlists.WordListsFragment.newInstance(com.urik.keyboard.settings.wordlists.WordListsFragment.TAB_WORDS)
+                    PAGE_WORD_PAIRS -> com.urik.keyboard.settings.wordlists.WordListsFragment.newInstance(com.urik.keyboard.settings.wordlists.WordListsFragment.TAB_PAIRS)
                     PAGE_WALK_CAPTURE -> com.urik.keyboard.settings.voice.VoiceCaptureFragment()
                     else -> null
                 }
@@ -121,6 +122,7 @@ class SettingsActivity : AppCompatActivity() {
                 is LibraryFragment -> getString(R.string.library_settings_title)
                 is PrivacyDataFragment -> getString(R.string.privacy_settings_title)
                 is LearnedWordsFragment -> getString(R.string.learned_words_title)
+                is com.urik.keyboard.settings.wordlists.WordListsFragment -> getString(R.string.word_lists_title)
                 is ExportImportFragment -> getString(R.string.export_import_title)
                 is com.urik.keyboard.settings.voice.VoiceSettingsFragment -> getString(R.string.voice_settings_title)
                 is com.urik.keyboard.settings.voice.VoiceCorpusFragment -> getString(R.string.voice_corpus_title)
@@ -224,6 +226,7 @@ class SettingsActivity : AppCompatActivity() {
         const val PAGE_USER_DICTIONARY = "user_dictionary"
         const val PAGE_VOICE = "voice"
         const val PAGE_LEARNED_WORDS = "learned_words"
+        const val PAGE_WORD_PAIRS = "word_pairs"
 
         /** The walk-capture review — also what the exported [WalkCaptureEntryActivity] opens. */
         const val PAGE_WALK_CAPTURE = "walk_capture"

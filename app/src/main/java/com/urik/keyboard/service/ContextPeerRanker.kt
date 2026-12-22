@@ -26,9 +26,15 @@ object ContextPeerRanker {
      * What stands before the word being typed. [previousWord] is lower-cased with a straight apostrophe and
      * set only when the word follows it directly; [pairKey] is what own pairs are stored under for this
      * place — the previous word, or the word with its mark when punctuation stands between
-     * ([PairBoundary]).
+     * ([PairBoundary]). [wordBefore] is the word before [previousWord], set only when the two stand side
+     * by side in one clause ("goal is"); the two-word rules of [EnglishContextRules] read it.
      */
-    data class WordContext(val previousWord: String?, val sentenceStart: Boolean, val pairKey: String? = null)
+    data class WordContext(
+        val previousWord: String?,
+        val sentenceStart: Boolean,
+        val pairKey: String? = null,
+        val wordBefore: String? = null
+    )
 
     /** A pair must have been typed this often before it decides — once may have been a slip. */
     const val MIN_PAIR_COUNT = 2
@@ -59,13 +65,25 @@ object ContextPeerRanker {
                 val mark = boundary.mark
                 when {
                     mark == null ->
-                        if (boundary.word.any { it.isDigit() }) null else WordContext(boundary.word, false, boundary.key)
+                        if (boundary.word.any { it.isDigit() }) {
+                            null
+                        } else {
+                            WordContext(boundary.word, false, boundary.key, wordBefore(line))
+                        }
                     mark in SENTENCE_END -> WordContext(null, sentenceStart = true, pairKey = boundary.key)
                     else -> WordContext(null, sentenceStart = false, pairKey = boundary.key)
                 }
             }
             else -> null
         }
+    }
+
+    /** The word two back in [line], which ends "… <word before> <previous word> " — null across any mark. */
+    private fun wordBefore(line: String): String? {
+        val rest = line.trimEnd().dropLastWhile(PairBoundary::isWordChar)
+        if (rest.isEmpty() || !rest.last().isWhitespace()) return null
+        val boundary = PairBoundary.of(rest) as? PairBoundary.Boundary.After ?: return null
+        return boundary.word.takeIf { boundary.mark == null && it.none(Char::isDigit) }
     }
 
     private fun letterCount(word: String) = word.count { it != '\'' && it != '\u2019' }
@@ -164,7 +182,7 @@ object PairBoundary {
 
     private const val MARKS = ".,!?…:;–—-"
 
-    private fun isWordChar(c: Char) = c.isLetterOrDigit() || c == '\'' || c == '\u2019'
+    internal fun isWordChar(c: Char) = c.isLetterOrDigit() || c == '\'' || c == '\u2019'
 
     /** The boundary at the end of [textBefore], which must end right where the new word begins. */
     fun of(textBefore: String): Boundary {
