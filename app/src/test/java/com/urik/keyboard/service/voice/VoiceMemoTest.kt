@@ -220,4 +220,42 @@ class VoiceMemoTest {
         m.languageConfidence = null
         assertNull(VoiceMemo.fromJson(m.toJson()).languageConfidence)
     }
+
+    @Test
+    fun `a change of the text after the acceptance makes the memo unreviewed, a confirmation does not`() {
+        fun accepted(): VoiceMemo = memo("en", heard("one"), heard("two"), heard("three")).also { it.acceptAll() }
+
+        accepted().let { m ->
+            m.replace(m.words[0].id, "one")
+            m.accept(m.words[1].id)
+            assertTrue("confirmations leave it", m.reviewed)
+        }
+        accepted().let { m ->
+            m.replace(m.words[0].id, "won")
+            assertFalse("replace with a new text", m.reviewed)
+            m.acceptAll()
+            assertTrue("accepted again", m.reviewed)
+        }
+        accepted().let { m ->
+            m.split(m.words[1].id, "t wo", null)
+            assertFalse("split", m.reviewed)
+        }
+        accepted().let { m ->
+            m.merge(listOf(m.words[0].id, m.words[1].id), null)
+            assertFalse("merge", m.reviewed)
+        }
+        accepted().let { m ->
+            m.insert(m.words[0].id, "and", null)
+            assertFalse("insert", m.reviewed)
+        }
+        accepted().let { m ->
+            m.delete(m.words[2].id)
+            assertFalse("delete", m.reviewed)
+        }
+        accepted().let { m ->
+            m.replace("nope", "x")
+            m.split(m.words[0].id, "onlyone", null)
+            assertTrue("a refused operation changes nothing", m.reviewed)
+        }
+    }
 }

@@ -36,6 +36,12 @@ class VoiceMemo(
 
     /** Rises with every correction; an operation carrying an older one is refused as stale. */
     var revision: Int = 0
+
+    /**
+     * The memo is confirmed as it stands: true from `voice_accept` until its text is next CHANGED — a new
+     * text for a word, a split, a merge, an insert, a delete. Confirming a word changes nothing and leaves
+     * it; decoding again clears it.
+     */
     var reviewed: Boolean = false
 
     /** The cut plan: the stretches of at most 28 s, cut at pauses, that the engine decodes one by one. */
@@ -242,6 +248,7 @@ class VoiceMemo(
             word.text = text
             word.corrected = true
             word.replaced = false
+            reviewed = false
         } else {
             settle(word)
         }
@@ -271,6 +278,7 @@ class VoiceMemo(
         words.removeAt(index)
         words.add(index, first)
         words.add(index + 1, second)
+        reviewed = false
         revision++
         return Outcome(null, listOfNotNull(lesson))
     }
@@ -302,6 +310,7 @@ class VoiceMemo(
         ).apply { corrected = true }
         words.removeAt(from + 1)
         words[from] = merged
+        reviewed = false
         revision++
         return Outcome(null, listOfNotNull(lesson))
     }
@@ -349,6 +358,7 @@ class VoiceMemo(
             corrected = true
         }
         words.add(after + 1, word)
+        reviewed = false
         revision++
         return Outcome(null)
     }
@@ -357,6 +367,7 @@ class VoiceMemo(
     fun delete(wordId: String): Outcome {
         val index = indexOf(wordId) ?: return Outcome(ERR_UNKNOWN_WORD)
         words.removeAt(index)
+        reviewed = false
         revision++
         return Outcome(null)
     }
