@@ -6,6 +6,52 @@ digits, which rises with every build and starts again at `+000` on each new vers
 (Up to `0.23.1-beta+394` the version was Urik’s own, verbatim; up to `0.23.1+384` the name dropped
 Urik’s `-beta` and the counter was unpadded.)
 
+## 1.3.2+001 — 2026-12-22
+
+### 白い熊 kxkb
+
+Builds 1.3.1+001 and 1.3.2+000 were delivered but never released; this section holds what they brought.
+All of it concerns the transcription of a recording for the sister apps (the automation door's
+`voice_*` methods).
+
+- **Asking without decoding.** `voice_transcribe` with `find_only` = true only looks up the utterance
+  a file already has — by path, size and time of writing, else by the SHA-256 of its content — and
+  answers `ERR:unknown_utterance` where it has none. Nothing is copied, nothing enters the voice
+  corpus, no decode starts and no model is needed, so 白い熊 MPV 拡張 can ask about every sound file it
+  opens. A file handed over as a descriptor is now read from its first byte and put back there, so the
+  same descriptor can be sent again.
+- **The language of a memo is detected.** A memo sent without a language, or with `auto`, is no longer
+  decoded in the language of the layout the keyboard happens to be on — English speech with a Japanese
+  layout came out as Japanese text. The recogniser now detects the language on the memo's first piece,
+  choosing only among the languages the keyboard has layouts for, and decodes the whole memo in it. The
+  answer carries the detected language, how sure the detection was (`language_confidence`), and the
+  list of the keyboard's languages with their names (`languages`). Dictation is unchanged.
+- **Decode again.** `voice_transcribe` with `again` = true decodes a file that already has an utterance
+  once more, from the start, in a given language or a newly detected one. The utterance keeps its id
+  and its recording; its words, its pieces and its acceptance are discarded; its revision goes on
+  rising and word ids are never used twice, so a caller still holding the old words is refused as
+  stale. What the corrections made so far taught the keyboard stays taught.
+- **Words lie on the speech.** The words of a piece used to share the piece's whole span by their
+  lengths, pauses included. They are now spread only over the stretches where the speech detector
+  heard a voice; where a pause lies close to a boundary between two words, the word before ends where
+  the speech stops and the next begins where it starts again. A phrase mark of the recogniser that
+  lies near a pause is moved onto it. The microphone's thump at the start of a recording — 90 ms that
+  the detector takes for speech, the same sound in every memo — no longer carries the first word.
+  Word times are still estimates: the recogniser gives none, and what its decoder believes about time
+  between two words was measured and is unusable with this model.
+- **Japanese is cut into words.** A Japanese phrase used to be one word, so nothing in it could be
+  tapped or corrected alone. It is now cut where the writing shows a content word beginning — kanji,
+  katakana, Latin letters or digits after hiragana, after を, after 、 and 。 — with particles and
+  punctuation staying with the word before them: 「これも試してみます」 is これも / 試してみます. A stretch
+  written in hiragana alone stays one word, and so does a kanji compound.
+- **FLAC and Ogg Opus.** Beside the 16 kHz mono WAV, a memo may now be a FLAC, Opus in an Ogg, a WAV
+  of another rate or channel count, or any other sound the phone can decode. It is brought to 16 kHz
+  mono by the decode job and kept in that form in the voice corpus; FLAC and WAV come out identical to
+  the bit. A file that holds no sound is refused at once as `ERR:format`.
+- **A corrected memo is no longer “reviewed”.** After `voice_accept`, a change of the text — a new
+  text for a word, a split, a merge, an insert, a delete — sets `reviewed` back to false; confirming a
+  word leaves it. Before, only decoding again cleared it.
+
 ## 1.3.1+000 — 2026-12-22
 
 ### 白い熊 kxkb

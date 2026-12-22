@@ -1130,3 +1130,40 @@ piece is one word; no true word times (the model export gives no attention weigh
 the device: the beeps, the decode with timestamps, the four methods, the candidate bar — the timestamp
 rules ran only as a Python copy on the PC. R8 mapping in `.scratch/mapping-1.3.1+000.txt` (those of
 `1.3.0+000` and `+001` were not kept). Fork releases: add `1.3.1+000`.
+
+**Voice memos: language, decode again, words on the speech, Japanese words, FLAC and Opus** (白い熊,
+2026-12-22; release `1.3.2+001`, builds `1.3.1+001` and `1.3.2+000` delivered, not released; project
+音声覚書, ordered through the 自由作業盤 chat as hub). `VoiceMemoTranscriber.transcribe` takes `findOnly`
+(lookup by source or hash, nothing copied, no model needed; `rewind` puts a descriptor back to its
+first byte before and after reading) and `again` (`known` → `VoiceMemo.restart`: words, pieces, cuts
+and `reviewed` cleared, revision and word-id counter go on; refused as `ERR:not_done` unless `done` or
+`failed`). Language: absent or `auto` = `LANGUAGE_AUTO` (a stored `""` of older builds is read as
+`auto`); `VoiceInputController.keyboardLanguages()` (active languages, GNU → `en`, only Whisper's
+codes) goes through `transcribeSamples(autoLanguages = …)` to the submodule's
+`Recognizer.setAutoLanguages`, which narrows the language step of an `auto` decode and reports the
+chosen language's share through `RecognizerListener.onSpeechRecognizedLanguage` →
+`VoiceTranscript.languageConfidence` → `VoiceMemo.languageConfidence`; the narrowing is set per file
+decode and taken back in `resolveBatch`, so dictation detects as before. The door answers
+`language_confidence` (Float) and `languages` (JSON array of `code`, `name`). Word times:
+`VoiceWordTimes` (pure, `VoiceWordTimesTest` with the detector's real verdicts on two memos) —
+`islands` from the per-frame verdicts (pause ≥ 150 ms, island ≥ 120 ms, which drops the microphone's
+90 ms start thump), `place` (words over speaking time, each pause claims the nearest word boundary
+within 350 ms or a fifth of the speech, punctuation pulls), `snapMarks` (a phrase mark within 500 ms of
+a pause moves onto it); `decode` takes the verdicts on every run and hands them to `VoiceMemo.addCut`.
+`JapaneseWords.split` (pure, `JapaneseWordsTest`) cuts a phrase by script; `heardOf` uses it for `ja`,
+passing only the judge's low-confidence doubt down to the words. `VoiceAudioIntake` (MediaExtractor +
+MediaCodec, `Resampler` = windowed sinc with cached phases, `ResamplerTest`) turns a file kept as
+`voice_corpus/<id>.src` into the corpus WAV inside the job; `hasAudio` refuses a file without sound in
+the call. `VoiceMemo.replace` (new text), `split`, `merge`, `insert`, `delete` clear `reviewed`.
+Measured on the PC with the phone's own model files (a Python copy of the decode loop, in the session
+scratchpad, not kept): between two words the decoder gives all time marks together a probability of
+0.0001–0.001 and would choose round numbers unrelated to the sound, so no word times can be read from
+it — true ones need a model export with attention weights; Whisper's phrase END marks are coarse too
+(4.00 s in a 2.7 s memo). Opus at 32 kbit/s (libopus) gave the same words as FLAC on three short
+English memos. Checked on the phone: only `VoiceAudioIntake`, run as a dex under `app_process` (FLAC
+and WAV bit-identical, Opus aligned to the sample, ten minutes of Opus in 21 s); 白い熊 reported decode
+again and FLAC memos working in 1.3.2+000. Not checked by this chat on the device: the door's new
+extras (it answers only pinned callers), a Japanese memo (no recording existed; the split is tested on
+text). The contract is `docs/sister-app-contract-kxkb-voice-transcribe.md` in the 自由作業盤 repository.
+R8 mapping in `.scratch/mapping-1.3.2+001.txt` (those of `1.3.1+001` and `1.3.2+000` were not kept).
+Fork releases: add `1.3.2+001`.
