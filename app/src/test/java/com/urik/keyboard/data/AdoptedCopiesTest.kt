@@ -10,7 +10,7 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class AdoptedCopiesTest {
-    private val copies = AdoptedCopies.STOCK_OF.keys
+    private val copies = AdoptedCopies.BATCHES.first().stockOf.keys
 
     @Test
     fun `a copy id becomes its stock id and other boards are left alone`() {
@@ -66,5 +66,34 @@ class AdoptedCopiesTest {
         val c = JSONObject("""{"rows":[{"char":"b","width":2.0},{"flick":{"down":"2","up":"1"}}],"name":"x"}""")
         assertTrue(AdoptedCopies.sameLayout(a, b))
         assertFalse(AdoptedCopies.sameLayout(a, c))
+    }
+
+    @Test
+    fun `the Czech 9c copy moves to its stock id`() {
+        assertEquals(
+            "cs\tcs_5r10c_closed,cs_3p2_5r9c,cs_3p2_5r4c_copy",
+            AdoptedCopies.rewrite("cs\tcs_5r10c_closed,cs_3p2_5r9c_copy,cs_3p2_5r4c_copy", setOf("cs_3p2_5r9c_copy"))
+        )
+    }
+
+    @Test
+    fun `the Czech 9c stock is the adopted copy but for Esc, Ctrl, Meta and Tab`() {
+        fun asset(path: String) = JSONObject(java.io.File("src/main/assets/$path").readText())
+        val stock = asset("layouts/cs_3p2_5r9c.json")
+        val copy = asset(AdoptedCopies.adoptedSnapshot("cs_3p2_5r9c_copy"))
+        assertFalse(AdoptedCopies.sameLayout(stock, copy))
+        fun rows(o: JSONObject, mode: String) = o.getJSONObject("modes").getJSONObject(mode).getJSONArray("rows")
+        val changed = mapOf("letters" to setOf(1 to 0, 2 to 0, 3 to 0, 4 to 4), "numbers" to setOf(7 to 4), "symbols" to setOf(8 to 4))
+        for ((mode, keys) in changed) {
+            for ((row, col) in keys) rows(copy, mode).getJSONArray(row).put(col, rows(stock, mode).getJSONArray(row).get(col))
+        }
+        assertTrue(AdoptedCopies.sameLayout(stock, copy))
+        val english = rows(asset("layouts/en_3p2_5r9c.json"), "letters")
+        for (row in 1..3) {
+            val en = english.getJSONArray(row).getJSONObject(0)
+            val cs = rows(stock, "letters").getJSONArray(row).getJSONObject(0)
+            assertEquals(en.getJSONObject("flick").toString(), cs.getJSONObject("flick").toString())
+            assertEquals(en.getJSONObject("appearance").toString(), cs.getJSONObject("appearance").toString())
+        }
     }
 }

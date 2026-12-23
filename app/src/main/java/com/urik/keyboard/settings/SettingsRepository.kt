@@ -801,7 +801,7 @@ constructor(
     }
 
     /**
-     * Once: the own copies that became stock layouts (白い熊, 2026-12-21 — see [AdoptedCopies]) are removed, and
+     * Once per batch of [AdoptedCopies.BATCHES]: the own copies that became stock layouts are removed, and
      * everything stored under a removed copy's id moves to the stock id: both switcher sets, the active
      * layout, the per-app and per-geometry bindings, and the per-app sizes. Runs once, so a copy made
      * later under the same id is never touched.
@@ -810,8 +810,9 @@ constructor(
         try {
             if (!context.isUserUnlocked) return
             val flags = context.getSharedPreferences("kxkb_layout_migrations", Context.MODE_PRIVATE)
-            if (flags.getBoolean(COPIES_ADOPTED, false)) return
-            val gone = CustomLayoutStore.dropCopiesMadeStock(context)
+            val due = AdoptedCopies.BATCHES.filterNot { flags.getBoolean(it.flag, false) }
+            if (due.isEmpty()) return
+            val gone = due.flatMap { CustomLayoutStore.dropCopiesMadeStock(context, it.stockOf) }.toSet()
             if (gone.isNotEmpty()) {
                 dataStore.edit { preferences ->
                     for (key in listOf(
@@ -840,7 +841,7 @@ constructor(
                     }
                 }
             }
-            flags.edit().putBoolean(COPIES_ADOPTED, true).commit()
+            flags.edit().apply { due.forEach { putBoolean(it.flag, true) } }.commit()
         } catch (_: Exception) {
         }
     }
@@ -1951,7 +1952,6 @@ constructor(
         const val RAW_KEY_VISIBLE_LAYOUTS_FOLDED_BY_LANGUAGE = "visible_layouts_folded_by_language"
         const val RAW_KEY_PER_APP_LAYOUT_LANGUAGES = "per_app_layout_languages"
         const val RAW_KEY_PER_APP_LAYOUT_BINDINGS = "per_app_layout_bindings"
-        private const val COPIES_ADOPTED = "adopt_en_cluster_copies_2026_12_21"
         const val RAW_KEY_GEOMETRY_LAYOUTS = "geometry_layouts"
         const val RAW_KEY_CUSTOM_SUGGESTIONS = "custom_suggestions"
         const val RAW_KEY_CUSTOM_SUGGESTIONS_BY_LANG = "custom_suggestions_by_lang"

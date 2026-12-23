@@ -196,10 +196,7 @@
               "type": "compass",
               "char": "0",
               "flick": {
-                "up": {
-                  "action": "reshow",
-                  "label": "▴"
-                },
+                "up": "〇",
                 "down": {
                   "action": "hide",
                   "label": "▾"
@@ -210,10 +207,7 @@
               "type": "compass",
               "char": "'",
               "flick": {
-                "up": {
-                  "action": "reshow",
-                  "label": "▴"
-                },
+                "up": "〇",
                 "down": {
                   "action": "hide",
                   "label": "▾"
@@ -908,14 +902,8 @@
             "width": 2.0
           },
           {
-            "type": "compass",
-            "char": "🎙",
-            "flick": {
-              "center": {
-                "action": "voice",
-                "label": "🎙"
-              }
-            },
+            "type": "action",
+            "action": "shift",
             "attributes": {
               "style": "Functional",
               "widthClass": "Custom2"
@@ -934,7 +922,7 @@
           },
           {
             "type": "compass",
-            "char": "_"
+            "char": "℃"
           },
           {
             "type": "compass",
@@ -1852,10 +1840,10 @@
     "[Paste]",
     ":@)",
     "[…]",
-    "{{yyyy-MM-dd ",
+    "{{yyyy-MM-dd",
     "♡",
     "❤",
-    "☺ ",
+    "☺",
     "{…}",
     "{{yyyy-MM-dd_HH-mm-ss"
   ],

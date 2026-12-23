@@ -224,24 +224,32 @@ object CustomLayoutStore {
     }
 
     /**
-     * Delete the own copies whose content is now the stock layout ([AdoptedCopies.STOCK_OF]) — but only a copy
-     * that still equals that stock; one edited since stays as a board of its own. Returns the copy ids that
-     * no longer exist (removed here, or never there), i.e. the ids whose stored bindings may move to the
-     * stock id.
+     * Delete the own copies of [stockOf] (copy id → stock id) whose content is now the stock layout — but only
+     * a copy that still equals that stock, or the snapshot it was adopted from
+     * ([AdoptedCopies.adoptedSnapshot]); one edited since stays as a board of its own. Returns the copy ids
+     * that no longer exist (removed here, or never there), i.e. the ids whose stored bindings may move to
+     * the stock id.
      */
-    fun dropCopiesMadeStock(context: Context): Set<String> {
+    fun dropCopiesMadeStock(context: Context, stockOf: Map<String, String>): Set<String> {
         val gone = mutableSetOf<String>()
-        for ((copy, stock) in AdoptedCopies.STOCK_OF) {
+        for ((copy, stock) in stockOf) {
             val file = layoutFile(context, copy)
             if (!file.exists()) {
                 gone += copy
                 continue
             }
-            val same = try {
-                val asset = context.assets.open("layouts/$stock.json").bufferedReader().use { it.readText() }
-                AdoptedCopies.sameLayout(JSONObject(file.readText()), JSONObject(asset))
+            val own = try {
+                JSONObject(file.readText())
             } catch (_: Exception) {
-                false
+                continue
+            }
+            val same = listOf("layouts/$stock.json", AdoptedCopies.adoptedSnapshot(copy)).any { path ->
+                try {
+                    val asset = context.assets.open(path).bufferedReader().use { it.readText() }
+                    AdoptedCopies.sameLayout(own, JSONObject(asset))
+                } catch (_: Exception) {
+                    false
+                }
             }
             if (same) {
                 deleteLayout(context, copy)

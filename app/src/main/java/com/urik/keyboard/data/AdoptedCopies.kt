@@ -12,11 +12,29 @@ import org.json.JSONObject
  * [com.urik.keyboard.settings.SettingsRepository.adoptCopiesMadeStock].
  */
 object AdoptedCopies {
-    /** Copy id → the stock id that now carries its content. */
-    val STOCK_OF = mapOf(
-        "en_3p2_5r9c_copy" to "en_3p2_5r9c",
-        "en_3p2_5r4c_copy" to "en_3p2_5r4c"
+    /**
+     * One adoption: the copies that became stock in one build, done once under [flag]. A later adoption is a
+     * new batch with its own flag, so an earlier one never runs again and a copy made afterwards under an
+     * old id is not touched.
+     */
+    data class Batch(val flag: String, val stockOf: Map<String, String>)
+
+    val BATCHES = listOf(
+        Batch(
+            "adopt_en_cluster_copies_2026_12_21",
+            mapOf("en_3p2_5r9c_copy" to "en_3p2_5r9c", "en_3p2_5r4c_copy" to "en_3p2_5r4c")
+        ),
+        // 白い熊, 2026-12-23: the Czech Cluster 9c copy replaces the stock one. The stock is that copy with the
+        // Esc, Ctrl and Meta keys of the English 9c, so the copy no longer equals it: the copy as it was
+        // adopted is kept in assets/adopted/ and a copy equal to THAT is removed too.
+        Batch("adopt_cs_cluster_9c_copy_2026_12_23", mapOf("cs_3p2_5r9c_copy" to "cs_3p2_5r9c"))
     )
+
+    /** Copy id → the stock id that now carries its content, over all batches. */
+    val STOCK_OF: Map<String, String> = BATCHES.flatMap { it.stockOf.entries }.associate { it.key to it.value }
+
+    /** Asset path of the copy as it stood when it was adopted, where the stock differs from it. */
+    fun adoptedSnapshot(copy: String): String = "adopted/$copy.json"
 
     private fun idPattern(copies: Set<String>): Regex =
         Regex("(?<![A-Za-z0-9_])(" + copies.joinToString("|") { Regex.escape(it) } + ")(?![A-Za-z0-9_])")

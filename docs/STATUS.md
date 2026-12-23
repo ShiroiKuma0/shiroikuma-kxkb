@@ -1189,3 +1189,13 @@ files put back byte for byte), `name` ending in `.ogg`, `voice_forget` → `OK`,
 `ERR:unknown_utterance`; the fifteen real memos answered utterance, revision, name and text identically
 before and after. The contract's wording is section 12 of the contract file there.
 R8 mapping in `.scratch/mapping-1.3.3+000.txt`. Fork releases: add `1.3.3+000`.
+
+**Czech Cluster 9c copy made stock** (白い熊, 2026-12-23; build `1.3.3+001`, delivered, not released).
+`cs_3p2_5r9c.json` is the content of 白い熊's copy `cs_3p2_5r9c_copy`, read from a layouts export of that
+day, with the Esc, Ctrl and Meta keys (and Tab without `altGr`) of the English 9c put back. From the copy:
+right Shift where the mic key was, `〇` on slide-up of `0`, `℃` on the numbers page, two toolbar entries
+without trailing space. The 閉 variant is unchanged. `AdoptedCopies.BATCHES` gives each adoption its own
+flag in `kxkb_layout_migrations` (`adopt_cs_cluster_9c_copy_2026_12_23`); because this stock differs from
+the copy, the copy as adopted is kept in `assets/adopted/cs_3p2_5r9c_copy.json`
+(`AdoptedCopies.adoptedSnapshot`) and `CustomLayoutStore.dropCopiesMadeStock` removes a copy equal to the
+stock or to that snapshot. Not checked on the device. R8 mapping in `.scratch/mapping-1.3.3+001.txt`.
