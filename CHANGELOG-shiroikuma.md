@@ -6,6 +6,28 @@ digits, which rises with every build and starts again at `+000` on each new vers
 (Up to `0.23.1-beta+394` the version was Urik’s own, verbatim; up to `0.23.1+384` the name dropped
 Urik’s `-beta` and the counter was unpadded.)
 
+## 1.3.3+001 — 2026-12-23
+
+### 白い熊 kxkb
+
+The Czech Cluster 9c layout is now the board 白い熊 had made of it on the phone.
+
+- **Czech Cluster 9c takes the content of the own copy.** From the copy: the right-hand key of the
+  bottom row is Shift again, where the microphone was; slide-up on “0” writes “〇” instead of showing
+  the keyboard again; the numbers page has “℃” where “_” was; and two toolbar entries (the date
+  template and “☺”) no longer carry a trailing space.
+- **Esc, Ctrl and Meta as on the English Cluster 9c.** Ctrl: a tap opens the symbols page, slide-up
+  arms Ctrl for the next key (“C-”), slide-down opens the number pad. The key under it is “Meta”, in
+  place of the settings key: a tap opens the altGr page, slide-up arms Alt for the next key (“M-”).
+  Esc and Tab no longer carry altGr on slide-up, which the Meta key now gives. The labels of the three
+  keys are scaled to fit.
+- **The copy goes.** On its first start the build removes the copy “Cluster 9c” from the own layouts,
+  provided that it still is the board that was adopted — a copy changed since stays — and moves what
+  was stored under it to the stock layout: the switcher sets of the open and the folded screen, the
+  active layout, the per-app and per-geometry bindings and the per-app sizes, where the copy's size
+  wins. The step runs once and leaves the English adoption of 1.2.3+003 alone.
+- The folded variant (9c閉) is unchanged.
+
 ## 1.3.3+000 — 2026-12-22
 
 ### 白い熊 kxkb
