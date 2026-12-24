@@ -518,7 +518,9 @@ class SuggestionPipeline(
             // the ONLY invalidation an in-dictionary word gets — [learnWordAndInvalidateCache] returns at its
             // in-dictionary check, before its own — and it is what lets a word typed once lead the row the
             // very next time its first letters are tapped, instead of after the cache happens to evict.
+            // The text processor keeps lists of its own in front of the spell checker's: both must go.
             spellCheckManager.invalidateWordCache(word)
+            textInputProcessor.invalidateWord(word)
 
             pairKeyFor(word)?.let { wordFrequencyRepository.recordBigram(it, word, currentLanguage) }
             state.lastCommittedWord = word

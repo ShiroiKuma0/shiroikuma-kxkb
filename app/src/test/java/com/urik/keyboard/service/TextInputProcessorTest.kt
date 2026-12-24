@@ -193,6 +193,22 @@ class TextInputProcessorTest {
     }
 
     @Test
+    fun `a learned word is offered at once off the taps that were cached before it`() = runTest {
+        // On a cluster board "AOD" is typed through the centre letters "eid".
+        whenever(spellCheckManager.isWordInDictionary(any())).thenReturn(true)
+        whenever(spellCheckManager.getSpellingSuggestionsWithConfidence("eid"))
+            .thenReturn(createSuggestions("aid", "video"))
+        processor.processWordInput("eid", InputMethod.TYPED)
+
+        whenever(spellCheckManager.getSpellingSuggestionsWithConfidence("eid"))
+            .thenReturn(createSuggestions("AOD", "aid", "video"))
+        processor.invalidateWord("AOD")
+
+        val result = processor.processWordInput("eid", InputMethod.TYPED) as ProcessingResult.Success
+        assertEquals("AOD", result.wordState.suggestions.first().word)
+    }
+
+    @Test
     fun `clearCaches removes all cached data`() = runTest {
         whenever(spellCheckManager.isWordInDictionary(any())).thenReturn(true)
         processor.processCharacterInput("o", "hello", InputMethod.TYPED)

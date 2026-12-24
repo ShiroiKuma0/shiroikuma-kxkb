@@ -372,14 +372,18 @@ constructor(
         }
     }
 
+    /**
+     * [word] was used or learned: every cached suggestion list is stale, not only the one stored under the
+     * word itself. The lists are keyed by the typed BUFFER, and on a cluster board that is the taps' centre
+     * letters — "AOD" is reached through "eid" — while any prefix of the word may offer it too.
+     */
     fun invalidateWord(word: String) {
         processingCache.invalidate(word)
-        suggestionCache.invalidate(word)
         val normalized = normalizeText(word)
         if (normalized != word) {
             processingCache.invalidate(normalized)
-            suggestionCache.invalidate(normalized)
         }
+        suggestionCache.invalidateAll()
     }
 
     fun clearCaches() {

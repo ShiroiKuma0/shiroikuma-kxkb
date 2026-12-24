@@ -143,6 +143,14 @@ class SuggestionPipelineTest {
     }
 
     @Test
+    fun `using a word makes both layers of cached suggestions stale`() = runTest(testDispatcher) {
+        pipeline.recordWordUsage("video")
+
+        org.mockito.kotlin.verify(mockSpellCheckManager).invalidateWordCache("video")
+        org.mockito.kotlin.verify(mockTextInputProcessor).invalidateWord("video")
+    }
+
+    @Test
     fun `coordinatePostCommitReplacement learns word on autocorrect undo`() = runTest(testDispatcher) {
         val replacementState = PostCommitReplacementState(
             originalWord = "teh",
