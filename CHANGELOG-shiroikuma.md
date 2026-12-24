@@ -6,6 +6,15 @@ digits, which rises with every build and starts again at `+000` on each new vers
 (Up to `0.23.1-beta+394` the version was Urik’s own, verbatim; up to `0.23.1+384` the name dropped
 Urik’s `-beta` and the counter was unpadded.)
 
+## 1.3.3+002 — 2026-12-24
+
+### 白い熊 kxkb
+
+- **A new word is offered from the very next taps.** On a cluster board a word just learned (“AOD”, off
+  the taps `aev` `(io` `gdy`) could stay out of the candidate row for up to five minutes when the same
+  keys had been tapped shortly before: the row computed then was shown again. Every use of a word now
+  discards the remembered rows, so new words and changed counts show at once.
+
 ## 1.3.3+001 — 2026-12-23
 
 ### 白い熊 kxkb

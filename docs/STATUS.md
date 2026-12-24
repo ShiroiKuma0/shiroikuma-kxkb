@@ -1199,3 +1199,11 @@ flag in `kxkb_layout_migrations` (`adopt_cs_cluster_9c_copy_2026_12_23`); becaus
 the copy, the copy as adopted is kept in `assets/adopted/cs_3p2_5r9c_copy.json`
 (`AdoptedCopies.adoptedSnapshot`) and `CustomLayoutStore.dropCopiesMadeStock` removes a copy equal to the
 stock or to that snapshot. Not checked on the device. R8 mapping in `.scratch/mapping-1.3.3+001.txt`. Fork releases: add `1.3.3+001`.
+
+**A learned word is offered from the next taps** (白い熊, 2026-12-24; release `1.3.3+002`).
+“AOD”, typed five times, was missing from the row for `aev` `(io` `gdy`, although stored (`en`, count 7,
+not blocked). Two caches hold suggestion lists: `SpellCheckManager`'s, cleared whole on every use, and
+`TextInputProcessor`'s in front of it (TTL five minutes), where `invalidateWord` dropped only the entry
+under the word itself — but the key is the typed buffer, on a cluster board the centre letters (“eid”).
+`invalidateWord` now drops every list, and `recordWordUsage` calls it too (a dictionary word never reached
+it). Tests in `TextInputProcessorTest` and `SuggestionPipelineTest`. R8 mapping in `.scratch/mapping-1.3.3+002.txt`. Fork releases: add `1.3.3+002`.
