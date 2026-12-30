@@ -22,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         VoiceWordEvent::class,
         WordCorrection::class
     ],
-    version = 11,
+    version = 13,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 2, to = 3)
@@ -331,6 +331,18 @@ abstract class KeyboardDatabase : RoomDatabase() {
                 }
             }
 
+        /** No new tables: the learned pairs 白い熊 threw out are deleted, once. */
+        private val MIGRATION_11_12 =
+            object : Migration(11, 12) {
+                override fun migrate(db: SupportSQLiteDatabase) = WordPairCleanup.run(db)
+            }
+
+        /** No new tables: a word and its correction, stored as if they followed each other, are deleted, once. */
+        private val MIGRATION_12_13 =
+            object : Migration(12, 13) {
+                override fun migrate(db: SupportSQLiteDatabase) = WordPairCleanup.dropCorrectionPairs(db)
+            }
+
         /**
          * @param passphrase SQLCipher key from Android Keystore, or null for unencrypted
          * @throws IllegalStateException if encryption mode changes between calls
@@ -362,7 +374,9 @@ abstract class KeyboardDatabase : RoomDatabase() {
                             MIGRATION_7_8,
                             MIGRATION_8_9,
                             MIGRATION_9_10,
-                            MIGRATION_10_11
+                            MIGRATION_10_11,
+                            MIGRATION_11_12,
+                            MIGRATION_12_13
                         )
                         .addCallback(
                             object : Callback() {
@@ -403,7 +417,9 @@ abstract class KeyboardDatabase : RoomDatabase() {
                     MIGRATION_7_8,
                     MIGRATION_8_9,
                     MIGRATION_9_10,
-                    MIGRATION_10_11
+                    MIGRATION_10_11,
+                    MIGRATION_11_12,
+                    MIGRATION_12_13
                 )
                 .openHelperFactory(
                     if (passphrase != null) {

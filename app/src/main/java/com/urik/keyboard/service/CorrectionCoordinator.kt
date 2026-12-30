@@ -156,8 +156,21 @@ class CorrectionCoordinator(
             ?.takeUnless { english && SuspectRules.supports(word, it, entry.context) }
         val right = learned
             ?: (if (english) SuspectRules.suspect(word, follows, entry.context, rivals) else null)
+            ?: byPairs(entry, next, word, rivals)
+                ?.takeUnless { english && SuspectRules.supports(word, it, entry.context) }
             ?: return
         suspect(entry, right)
+    }
+
+    /** What the learned pairs say of [word] between its neighbours; see [PairEvidence]. */
+    private suspend fun byPairs(entry: JournalWord, next: JournalWord, word: String, rivals: List<String>): String? {
+        val language = entry.languageTag
+        if (next.languageTag != language) return null
+        val all = (rivals + word).distinct()
+        val beforeNext = wordFrequencyRepository.pairCountsBefore(next.word, all, language)
+        if (beforeNext.values.none { it >= PairEvidence.CLEAR_COUNT }) return null
+        val afterPrevious = entry.learnedKey?.let { wordFrequencyRepository.pairCounts(it, all, language) }.orEmpty()
+        return PairEvidence.suspect(word, rivals, beforeNext, afterPrevious)
     }
 
     private fun suspect(entry: JournalWord, right: String) {

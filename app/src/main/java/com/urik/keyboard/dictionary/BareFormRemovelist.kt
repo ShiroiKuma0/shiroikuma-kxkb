@@ -18,7 +18,9 @@ object BareFormRemovelist {
             "youll", "theyll", "itll", "youve", "youd", "hed", "shed", "wed",
             "wouldve", "couldve", "shouldve", "werent", "aint",
             "howd", "whatre", "lm", "ld", "lll", "lts", "lve", "weii",
-            "im", "ive", "theyd"
+            "im", "ive", "theyd",
+            // Not wanted as a word: the taps of "the" spell it (白い熊, 2026-12-30).
+            "nsa"
         ),
         "fr" to setOf(
             "jai", "cest", "tai", "lai", "nai", "quil", "nest",

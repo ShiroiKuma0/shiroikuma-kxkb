@@ -34,4 +34,17 @@ class EnglishPronounCorrectionTest {
     fun `capitalize returns null for non-pronoun word`() {
         assertNull(EnglishPronounCorrection.capitalize("hello"))
     }
+
+    @Test
+    fun `the curly apostrophe is an apostrophe too`() {
+        assertEquals("I\u2019m", EnglishPronounCorrection.capitalize("i\u2019m"))
+    }
+
+    @Test
+    fun `a stored pronoun is read as I, in English only`() {
+        assertEquals("I", EnglishPronounCorrection.forDisplay("i", "en"))
+        assertEquals("I,", EnglishPronounCorrection.forDisplay("i,", "en-US"))
+        assertEquals("it", EnglishPronounCorrection.forDisplay("it", "en"))
+        assertEquals("i", EnglishPronounCorrection.forDisplay("i", "cs"))
+    }
 }

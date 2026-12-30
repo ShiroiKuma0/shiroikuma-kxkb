@@ -19,6 +19,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.urik.keyboard.R
+import com.urik.keyboard.service.EnglishPronounCorrection
 import com.urik.keyboard.chrome.ChromeColors
 import com.urik.keyboard.chrome.ChromeIcons
 import com.urik.keyboard.chrome.ChromeRole
@@ -253,12 +254,12 @@ class WordPairsFragment : Fragment() {
 
     /** "give → me": the word before in bold, the arrow in the note colour, the word after plain. */
     private fun pairLabel(pair: UserWordBigram): CharSequence = android.text.SpannableStringBuilder().apply {
-        append(pair.wordANormalized)
+        append(EnglishPronounCorrection.forDisplay(pair.wordANormalized, pair.languageTag))
         setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, length, 0)
         val at = length
         append("  →  ")
         setSpan(android.text.style.ForegroundColorSpan(ChromeColors.note), at, length, 0)
-        append(pair.wordBNormalized)
+        append(EnglishPronounCorrection.forDisplay(pair.wordBNormalized, pair.languageTag))
     }
 
     private companion object {

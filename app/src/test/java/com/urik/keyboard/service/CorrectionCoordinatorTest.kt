@@ -125,6 +125,32 @@ class CorrectionCoordinatorTest {
 
     private fun pair(a: String, b: String) = runBlocking { words.pairCounts(a, listOf(b), "en")[b] ?: 0 }
 
+    private fun learn(a: String, b: String, times: Int) {
+        repeat(times) { words.recordBigram(a, b, "en") }
+        settle()
+    }
+
+    @Test
+    fun `the learned pairs raise the alarm once a place is clear`() {
+        learn("love", "music", 7)
+        type("people", "live", "music")
+        assertEquals(0, alarms)
+
+        learn("love", "music", 9)
+        coordinator.onFieldStarted()
+        type("others", "live", "music")
+        assertEquals("two typings of the wrong word want sixteen of the right one", 1, alarms)
+    }
+
+    @Test
+    fun `the learned pairs are silent about a word chosen by hand`() {
+        learn("love", "music", 20)
+        type("people")
+        type("live", chosen = true)
+        type("music")
+        assertEquals(0, alarms)
+    }
+
     @Test
     fun `one tap moves the text and all three lessons`() {
         type("they", "live", "it", "the", "city")

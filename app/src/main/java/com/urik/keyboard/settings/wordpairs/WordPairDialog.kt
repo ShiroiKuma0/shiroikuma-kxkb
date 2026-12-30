@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.urik.keyboard.R
+import com.urik.keyboard.service.EnglishPronounCorrection
 import com.urik.keyboard.chrome.ChromeColors
 import com.urik.keyboard.data.database.UserWordBigram
 import com.urik.keyboard.utils.KxkbToast
@@ -43,8 +44,8 @@ object WordPairDialog {
             }
         }
 
-        val first = field(R.string.word_pairs_field_first, pair.wordANormalized, InputType.TYPE_CLASS_TEXT)
-        val second = field(R.string.word_pairs_field_second, pair.wordBNormalized, InputType.TYPE_CLASS_TEXT)
+        val first = field(R.string.word_pairs_field_first, EnglishPronounCorrection.forDisplay(pair.wordANormalized, pair.languageTag), InputType.TYPE_CLASS_TEXT)
+        val second = field(R.string.word_pairs_field_second, EnglishPronounCorrection.forDisplay(pair.wordBNormalized, pair.languageTag), InputType.TYPE_CLASS_TEXT)
         val count = field(R.string.word_pairs_field_count, pair.frequency.toString(), InputType.TYPE_CLASS_NUMBER)
 
         val dialog = AlertDialog.Builder(context, R.style.Theme_Urik_Dialog)

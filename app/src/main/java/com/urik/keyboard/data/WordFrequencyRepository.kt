@@ -482,6 +482,12 @@ constructor(
             }
         }
 
+    /** How often each of [candidates] has been typed right BEFORE [wordB]; otherwise as [pairCounts]. */
+    suspend fun pairCountsBefore(wordB: String, candidates: List<String>, languageTag: String): Map<String, Int> =
+        candidates
+            .associateWith { pairCounts(it, listOf(wordB), languageTag)[wordB] ?: 0 }
+            .filterValues { it > 0 }
+
     /**
      * Every stored pair, for the Word pairs page — pairs typed a moment ago are written out first, so the
      * page shows (and can delete) them too.
