@@ -1,10 +1,36 @@
 # Changelog
 
-Everything **白い熊 kxkb** adds on top of stock [Urik](https://github.com/urikdev/Urik). The fork’s
-version is `<our-version>+<NNN>`: our own version number since `1.0.0`, and our build counter in three
-digits, which rises with every build and starts again at `+000` on each new version of ours.
-(Up to `0.23.1-beta+394` the version was Urik’s own, verbatim; up to `0.23.1+384` the name dropped
-Urik’s `-beta` and the counter was unpadded.)
+Every change of **白い熊 kxkb**, newest first. The version is `<version>+<NNN>`: the version number, and
+the build counter in three digits, which rises with every build and starts again at `+000` on each new
+version. (The numbering is our own since `1.0.0`; the entries before it carry the older `0.23.1` numbers.)
+
+## 1.4.1+001 — 2026-12-30
+
+### 白い熊 kxkb
+
+The alarm learns from your typing, the learned word pairs are cleaned, and the start page is new.
+(Builds 1.4.0+003 to 1.4.1+000 led here; none of them was released.)
+
+- **The alarm uses your own word pairs.** The word that follows shows whether the last one was the wrong
+  one of its same-tap rivals: “if the” buzzes where you nearly always write “of the”. A rival must have
+  stood before that word at least 8 times, and 8 times as often as the typed word and any other rival.
+  Each place joins as soon as it is clear and leaves when it no longer is, in every language. A word you
+  picked yourself, or one that the word before asks for, stays quiet.
+- **The learned pairs are cleaned, once.** Slips such as “need no” for “need to” go, as do doubled words and,
+  in English and Czech, pairs of two words on the same taps (“we me”, “when what”), which an old fault had
+  stored from a wrong word and its correction. Pairs people really write stay: “it in”, “it on”, “no to”.
+  The database is now version 13. Restoring an older backup brings the deleted pairs back.
+- **“nsa” is no longer an English word** of the dictionary; its taps spell “the”.
+- **“I” is always a capital.** The Word pairs page shows “I” instead of “i”, and “i’m”, “i’ll”, “i’ve” and
+  “i’d” are corrected with the curly apostrophe too.
+- **A new start page.** Big tiles with a coloured icon, a title and a description: 白い熊 kxkb UI first, then
+  the settings, Enable, Tips and About. Two to a row on a wide screen, one on a narrow one.
+- **Tips in a black pull-up** with coloured icons, in place of the grey one behind the “i”. The tip about
+  moving the cursor from the space bar is replaced by the space bar menu, which is what a slide opens.
+- **One About.** The About page shows the same block as the kxkb UI page: package, version, build, times,
+  author, licence and the source code. Urik’s copyright notice is on the licences page.
+- **The “Test changes” field** of the settings pages is black in a yellow frame; it was a yellow slab with
+  grey text. Pull-ups everywhere take the black ground of the theme.
 
 ## 1.4.0+002 — 2026-12-30
 

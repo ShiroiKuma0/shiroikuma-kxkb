@@ -6,16 +6,15 @@
 
 **An offline, privacy-respecting keyboard — supercharged for power users.**
 
-A true-**FLOSS** fork of [Urik](https://github.com/urikdev/Urik) (GPL-3.0) with **major additions**:
-fully offline Whisper voice input, cluster-word prediction in any language, a per-geometry
-look-and-theme system, live on-keyboard resizing, an instant spacebar switcher, a curated
-multi-layout roster (QWERTY/QWERTZ/ЯВЕРТЫ + cluster and compass layouts), a FUTO-style
-candidate line, and walk capture — sentences spoken outside with the screen off, reviewed at home.
+A true-**FLOSS** keyboard for Android (GPL-3.0), developed on its own: fully offline Whisper
+voice input, cluster-word prediction in any language, a per-geometry look-and-theme system, live
+on-keyboard resizing, an instant spacebar switcher, a curated multi-layout roster
+(QWERTY/QWERTZ/ЯВЕРТЫ + cluster and compass layouts), a FUTO-style candidate line, and walk
+capture — sentences spoken outside with the screen off, reviewed at home.
 
-Installs **side-by-side** with the official Urik and with any other keyboard (package
-`shiroikuma.kxkb`).
+Installs **side-by-side** with any other keyboard (package `shiroikuma.kxkb`).
 
-**📥 Latest release: [`1.4.0+002`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
+**📥 Latest release: [`1.4.1+001`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
 
 </div>
 
@@ -24,7 +23,7 @@ Installs **side-by-side** with the official Urik and with any other keyboard (pa
 ## 🔮 Cluster-word prediction — in any language
 
 Type whole words on **multi-letter cluster keys** and let the keyboard figure out the word you
-meant. A constrained walk over Urik’s `.urik` dictionary trie, with **accent-folding**, makes
+meant. A constrained walk over the dictionary trie, with **accent-folding**, makes
 prediction work even for languages with **no neural model and lots of diacritics** (Czech, Russian,
 …). Each tap is ambiguous over a small band of letters; the keyboard enumerates every dictionary
 word consistent with what you tapped and ranks them by frequency.
@@ -48,7 +47,8 @@ Different words share the same taps, so fast typing sometimes commits “it” w
 - **One tap fixes the text** a word or two later, without moving the cursor; **↺** undoes it.
 - **The learning is corrected too**: the wrong word loses what it had just gained, the right one gains it
   together with its neighbours — so each correction makes the next mistake less likely.
-- **A double vibration** tells you that a word looks wrong, even when you are not watching the text.
+- **A double vibration** tells you that a word looks wrong, even when you are not watching the text. It
+  learns from your own word pairs as you type, in every language.
 - **Slips stay letters**: within a word, a number or a mark takes a clear swipe, and overlapping presses
   are entered in the order you made them.
 
@@ -232,8 +232,8 @@ the half-written file is removed, so a stopped backup leaves the directory exact
 And the word database itself is **never deleted by code**: it is probed before Room opens it, a file
 that cannot be read is set aside under a dated name rather than wiped, whatever was set aside is
 merged back the moment it can be read again, and a backup taken while the real database is not
-available refuses the dictionary parts instead of exporting them empty. (Upstream keyed every
-database with thirty-two zero bytes; this fork re-encrypts it with a real passphrase on first sight.)
+available refuses the dictionary parts instead of exporting them empty. (The database is
+encrypted with a real passphrase; one from an early version is re-encrypted on first sight.)
 
 ---
 
@@ -263,19 +263,13 @@ or add the character to that key’s row for good. “＠” and “@” are nev
 
 ---
 
-## Built on Urik
+## Licence and version
 
-This project is a fork of [Urik](https://github.com/urikdev/Urik) (package `shiroikuma.kxkb`, so it
-coexists with the official build). Urik is a privacy-focused, 100%-on-device Android keyboard with
-swipe typing, an encrypted learned-word store, the `.urik` dictionary format, themes and adaptive
-layouts. All upstream work and the project’s mission belong to the Urik team — see the
-[upstream repository](https://github.com/urikdev/Urik) for issues, contributing and the canonical
-source. The code remains under the **[GNU GPL v3](LICENSE)**.
+**白い熊 kxkb** is free software under the **[GNU GPL v3](LICENSE)**. It grew out of the code of
+[Urik](https://github.com/urikdev/Urik) (Copyright © 2025 Urik Development, GPL-3.0).
 
-The fork tracks upstream: `main` follows the latest Urik release tag, and all of our work lives on
-the `custom` branch (rebased onto each new upstream release). The installed version is
-`<our-version>+<our-build>` (e.g. `1.0.0+000`): our own numbering since `1.0.0`. Up to
-`0.23.1-beta+394` it was `<urik-version>+<our-build>` (up to `0.23.1+384` without the `-beta`).
+The version is `<version>+<build>`, for example `1.4.1+001`: our own numbering, with a build counter
+that starts again at `+000` on each new version. Development happens on the `custom` branch.
 
 ## Building
 
@@ -291,5 +285,4 @@ Requirements: JDK 21, Android SDK 36, minSdk 26 (Android 8.0+). No NDK.
 
 ## Changelog
 
-See **[CHANGELOG-shiroikuma.md](CHANGELOG-shiroikuma.md)** for the full, specific list of everything this fork adds on top
-of stock Urik.
+See **[CHANGELOG-shiroikuma.md](CHANGELOG-shiroikuma.md)** for the full, specific list of every change.

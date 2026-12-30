@@ -1228,3 +1228,46 @@ overlap but falls into the redraw after a capital is lost as before. `CustomSugg
 `:@)` as the second of four, in every language whose row has it. Agreed for later: the stored word pairs
 join the alarm once they are cleaned. 2 465 tests green; not checked on the device by this chat. R8
 mappings in `.scratch/mapping-1.4.0+000.txt` to `+002`. Fork releases: add `1.4.0+002`.
+
+**Start page, Tips page, test field in black-yellow** (白い熊, 2026-12-30; build `1.4.0+003`). `MainActivity` is one
+scrolling column: name, icon, keyboard preview, then `addAction` pills with a note beneath — kxkb UI (main),
+settings, Enable, Tips, About. The tips are `TipsSheet`, a pull-up in the dialog frame (a page of its own in +003, which
+白い熊 did not want), and `AboutActivity` shows the UI page's own block (`chrome/AboutBlock.kt`, shared); the cursor tip gave way to
+the space bar menu, which takes every slide from space first. The test field was a yellow slab because
+`createEditText` tints the background and the tint filled the whole box: a field with its own frame now names
+`box:<role>` in `android:tag` (`KxkbViewInflater.paintByTag`). The theme names the four Material surface roles
+it had left out (`colorSurfaceContainerLow` and its kin), whose grey was the ground of every bottom sheet.
+`StartPagesTest`. First look at the stored word pairs (read-only): only 43 of 430 English
+and 2 of 47 Czech rival spots are clear (winner ≥ 8 and 8:1), 7 of 161 for it/in/on — too few for the alarm.
+
+**Pairs thrown out, "I", no upstream in the About block** (白い熊, 2026-12-30; build `1.4.0+004`). Database
+version 12 (`MIGRATION_11_12`, no new tables) runs `WordPairCleanup` once: the pairs 白い熊 read through and
+rejected, and the words nsa / hhiuld / hhiw with their counts. "nsa" is out of the English dictionary
+(`BareFormRemovelist`). An older backup restored brings the pairs back. The pronoun is stored in lower case
+like every word but shown as "I" (`EnglishPronounCorrection.forDisplay`, the Word pairs page and dialog), and
+"i’m" with the curly apostrophe is corrected too. 白い熊 kxkb is developed on its own: the About block names no
+upstream; Urik's copyright notice stands on the licences page, as the GPL asks. Found: 109 English pairs (524 typings) and 34 Czech (90) join two words of the SAME
+taps ("we me" 56, "when what" 32, "got dot") — a wrong word and its correction, stored as if they followed
+each other. 2 471 tests green.
+
+**Corrections stored as pairs, thrown out; README as our own keyboard** (白い熊, 2026-12-30; build `1.4.0+005`).
+Database version 13 (`WordPairCleanup.dropCorrectionPairs`) deletes once the English and Czech pairs of two
+words on the same taps, told by the cluster keys rather than a list, and "is to". Kept as real: it in, it on,
+in it, on it, no to (both languages), ti to; Czech "tak jo" stays too. In the export the last such pair in
+English dates from 2026-12-19. The README no longer calls 白い熊 kxkb a fork; one line credits Urik's code.
+
+**The alarm reads the learned pairs** (白い熊, 2026-12-30; build `1.4.1+000`). `PairEvidence`, asked by
+`CorrectionCoordinator.byPairs` after the stored corrections and `SuspectRules`: a rival that stood before the
+FOLLOWING word at least 8 times, and 8 times as often as the typed word and as any other rival, raises the
+alarm — per place, live, in every language. Silent for a chosen word, where the word before asks for the typed
+one (own pairs or `EnglishContextRules`). Simulated on the export: buzzes at 87 of 36 048 English typings, most
+of them real slips, and finds 33 % of simulated slips (Czech 2 of 4 519, 20 %); 5 and 5:1 would find 42 % and
+buzz at 142. 2 479 tests green.
+
+**The start page in big tiles** (白い熊, 2026-12-30; build `1.4.1+001`). `chrome/Tiles.kt` takes the place of the
+pills with a note beneath, which did not read as one thing: one frame per action, pressed as a whole, with the
+icon in a ring of its colour, title, note and ›. The kxkb UI tile spans the width in the 3 dp frame; the others
+stand two to a row from 520 dp of width divided by the font scale, else one. 2 481 tests green.
+
+**Released as `1.4.1+001`** (白い熊, 2026-12-30), builds `1.4.0+003` to `1.4.1+000` included. R8 mappings in
+`.scratch/mapping-<version>.txt`. Fork releases: add `1.4.1+001`.
