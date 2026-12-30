@@ -15,7 +15,7 @@ candidate line, and walk capture — sentences spoken outside with the screen of
 Installs **side-by-side** with the official Urik and with any other keyboard (package
 `shiroikuma.kxkb`).
 
-**📥 Latest release: [`1.3.3+002`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
+**📥 Latest release: [`1.4.0+002`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
 
 </div>
 
@@ -37,6 +37,20 @@ word consistent with what you tapped and ranks them by frequency.
 - **Tab cycles** the highlight across the candidates the bar is showing; **long-press Space**
   inserts a literal space when you don’t want the prediction.
 - A **▾ expandable pane** opens a scrollable grid of the full long tail (tens of candidates).
+
+---
+
+## ↺ One tap corrects a word — and what was learned from it
+
+Different words share the same taps, so fast typing sometimes commits “it” where you meant “in”. A
+**correction strip** above the suggestion bar keeps your last words in view with their rivals:
+
+- **One tap fixes the text** a word or two later, without moving the cursor; **↺** undoes it.
+- **The learning is corrected too**: the wrong word loses what it had just gained, the right one gains it
+  together with its neighbours — so each correction makes the next mistake less likely.
+- **A double vibration** tells you that a word looks wrong, even when you are not watching the text.
+- **Slips stay letters**: within a word, a number or a mark takes a clear swipe, and overlapping presses
+  are entered in the order you made them.
 
 ---
 

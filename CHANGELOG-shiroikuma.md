@@ -6,6 +6,51 @@ digits, which rises with every build and starts again at `+000` on each new vers
 (Up to `0.23.1-beta+394` the version was Urik’s own, verbatim; up to `0.23.1+384` the name dropped
 Urik’s `-beta` and the counter was unpadded.)
 
+## 1.4.0+002 — 2026-12-30
+
+### 白い熊 kxkb
+
+Mistakes of fast typing on the cluster boards: corrected with one tap, learned from, and fewer of them.
+(1.4.0+000 brought the correction strip, 1.4.0+001 the end of numbers in words, 1.4.0+002 the fourth
+fixed item; none of the three was released before.)
+
+- **The correction strip.** On cluster boards a row above the suggestion bar shows the last words that
+  have a rival on the same taps — “it → in · on”, “that → then · than”, Czech “být → byt”. One tap on the
+  rival replaces the word in the text while the cursor stays at the end; “↺” undoes it.
+- **A correction is learned as a whole.** It takes back what the wrong word had taught — its count and its
+  pairs with the word before and after — and teaches the right one. The first correction counts as three
+  typings; from the second in the same place the right word always leads there. Later typing can turn it
+  round again.
+- **Two more ways to correct.** Tapping the word in the text and choosing the rival, after which the cursor
+  returns; and deleting the word and typing its rival.
+- **An alarm for suspicious words.** Two long pulses, distinct from the key vibration, when a word looks
+  like the wrong one of its rivals (“it the” for “in the”); the word stands out in the strip. It follows
+  built-in English rules and your own corrections.
+- **“its” / “it’s” and “were” / “we’re” by context.** The following words and your corrections decide;
+  where nothing speaks for either, the contraction leads.
+- **Settings.** kxkb UI → Rows → Correction strip: the strip and the alarm each have a switch, the strip its
+  height (24–64 dp, default 36), the alarm its strength. The Keyboard editor can give a layout a strip
+  height of its own, which wins.
+- **Kept and backed up.** Corrections are stored in the encrypted database (now version 11) and are exported
+  and imported together with the next-word predictions.
+- **No more numbers in the middle of a word.** A finger that slipped about 3 mm while typing fast entered
+  the number, mark or action of a cluster key instead of its letter. Within a word these now need a clear
+  swipe up or down: at least 40 dp, at most 30° off vertical. The length is settable from 20 to 80 dp (kxkb
+  UI → Cluster keys → Swipe length within a word). Outside a word, within a number and with the compass
+  guide open, the short swipe works as before.
+- **Overlapping presses no longer lose letters.** When the next key went down before the last was lifted,
+  the first letter was dropped and the second key’s swipe was measured from the wrong finger, which could
+  also give a number. Both keys are now entered in the order pressed, on every swipe key. A key pressed
+  while the board redraws after a capital is kept too, where it overlapped the key before.
+- **“:@)” is a fixed item of the candidate bar.** When the candidates do not all fit, the first line ends
+  with the quotation marks of the language, “:@)”, “(…)” and “[…]” — each where the row contains it.
+- **Next-word pairs are stored correctly.** A predicted word accepted without typing was paired with the
+  word before the last one: after “They live”, accepting “in” taught “they → in”. It now teaches “live → in”.
+
+### Upstream Urik
+
+Nothing new: the base is unchanged, `v0.23.1-beta`.
+
 ## 1.3.3+002 — 2026-12-24
 
 ### 白い熊 kxkb

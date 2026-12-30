@@ -1207,3 +1207,24 @@ not blocked). Two caches hold suggestion lists: `SpellCheckManager`'s, cleared w
 under the word itself — but the key is the typed buffer, on a cluster board the centre letters (“eid”).
 `invalidateWord` now drops every list, and `recordWordUsage` calls it too (a dictionary word never reached
 it). Tests in `TextInputProcessorTest` and `SuggestionPipelineTest`. R8 mapping in `.scratch/mapping-1.3.3+002.txt`. Fork releases: add `1.3.3+002`.
+
+**Correction strip, alarm, no numbers in words** (白い熊, 2026-12-26 to 2026-12-30; builds `1.4.0+000`,
+`1.4.0+001`, release `1.4.0+002`). `CorrectionJournal` holds the last 50 words in memory only;
+`CorrectionCoordinator` finds the rivals (`SpellCheckManager.tapRivals`), corrects, undoes, recognises a
+retyped rival and raises the alarm (`SuspectRules`, English, by the following word, plus stored
+corrections). `WordCorrectionRepository` and the table `word_correction` (database version 11,
+`MIGRATION_10_11`) keep what was corrected by the word before and after; one correction weighs three
+typings. `CorrectionStripView` is hosted by `SwipeKeyboardView`; its height is the look knob
+`correctionStripHeightDp` (token `csh`) or the layout's own field of the same name. In a backup the
+corrections are inside the next-word part. `ContextPeerRanker.rankContractions` relaxes the rule of
+2026-10-20 for its/it's and were/we're. `SuggestionPipeline.boundaryBefore`: a prediction committed with
+nothing composing pairs with the last word, no longer with the one before it.
+Numbers in words had two causes. The slip: `FlickGestureDetector.setClearSwipeProvider` with
+`KeyboardLayoutManager.needsClearSwipe` (cluster key, letter centre, last typed character a letter,
+position not a letter, guide not up; `clusterSwipeDp`, default 40). The overlap: all flick keys share one
+detector; `flickOwner` / `finishHeldFlickKey` enter the held key when the next goes down, and
+`cleanupButton` posts an overlapping press that a redraw would drop. Still open: a press that does not
+overlap but falls into the redraw after a capital is lost as before. `CustomSuggestionRow.pinned` holds
+`:@)` as the second of four, in every language whose row has it. Agreed for later: the stored word pairs
+join the alarm once they are cleaned. 2 465 tests green; not checked on the device by this chat. R8
+mappings in `.scratch/mapping-1.4.0+000.txt` to `+002`. Fork releases: add `1.4.0+002`.
