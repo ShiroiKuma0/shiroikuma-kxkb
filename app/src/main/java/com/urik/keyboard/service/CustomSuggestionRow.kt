@@ -46,6 +46,7 @@ object CustomSuggestionRow {
     }
 
     private const val CURSOR = '…'
+    private const val FACE = ":@)"
     private const val ROUND = "(…)"
     private const val SQUARE = "[…]"
 
@@ -59,11 +60,12 @@ object CustomSuggestionRow {
 
     /**
      * The entries of [entries] that always stand at the END of the bar's line when the candidates do not
-     * all fit (白い熊, 2026-12-22): the language's quotation pair, the round and the square brackets — in
-     * that order, each as it is written in the row (“…”, (…), […]; Czech „…“). Only what the row holds.
+     * all fit (白い熊, 2026-12-22; the face added 2026-12-30): the language's quotation pair, the face :@),
+     * the round and the square brackets — in that order, each as it is written in the row (“…”, :@), (…),
+     * […]; Czech „…“). Only what the row holds.
      */
     fun pinned(entries: List<String>): List<String> =
-        listOfNotNull(entries.firstOrNull(::isQuotePair), ROUND.takeIf { it in entries }, SQUARE.takeIf { it in entries })
+        listOfNotNull(entries.firstOrNull(::isQuotePair)) + listOf(FACE, ROUND, SQUARE).filter { it in entries }
 
     /**
      * Which of [entries] the bar shows, as indices in display order, when each takes [widths] of
