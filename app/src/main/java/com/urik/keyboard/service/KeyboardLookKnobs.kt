@@ -101,6 +101,8 @@ data class KeyboardLookKnobs(
     val clusterRightOffsetDp: Float? = null,
     // --- Suggestion / candidate bar ---
     val suggestionBarHeightScale: Float? = null,
+    /** Height of the correction strip above it (dp); a layout's own height wins over this one. */
+    val correctionStripHeightDp: Float? = null,
     val suggestionBgColor: Int? = null,
     val suggestionFont: String? = null,
     val suggestionWeight: Int? = null,
@@ -176,6 +178,8 @@ data class KeyboardLookKnobs(
         suggestionBarHeightPx =
             suggestionBarHeightScale?.let { (base.suggestionBarHeightPx * it).toInt().coerceAtLeast(1) }
                 ?: base.suggestionBarHeightPx,
+        correctionStripHeightPx = correctionStripHeightDp?.let { (it * density).toInt().coerceAtLeast(0) }
+            ?: base.correctionStripHeightPx,
         suggestionBgColor = suggestionBgColor ?: base.suggestionBgColor,
         suggestionFont = suggestionFont ?: base.suggestionFont,
         suggestionWeight = suggestionWeight ?: base.suggestionWeight,
@@ -231,6 +235,7 @@ data class KeyboardLookKnobs(
         clusterLeftOffsetDp = o.clusterLeftOffsetDp ?: clusterLeftOffsetDp,
         clusterRightOffsetDp = o.clusterRightOffsetDp ?: clusterRightOffsetDp,
         suggestionBarHeightScale = o.suggestionBarHeightScale ?: suggestionBarHeightScale,
+        correctionStripHeightDp = o.correctionStripHeightDp ?: correctionStripHeightDp,
         suggestionBgColor = o.suggestionBgColor ?: suggestionBgColor,
         suggestionFont = o.suggestionFont ?: suggestionFont,
         suggestionWeight = o.suggestionWeight ?: suggestionWeight,
@@ -299,6 +304,7 @@ data class KeyboardLookKnobs(
         clusterLeftOffsetDp = clusterLeftOffsetDp.takeIf { it != old.clusterLeftOffsetDp },
         clusterRightOffsetDp = clusterRightOffsetDp.takeIf { it != old.clusterRightOffsetDp },
         suggestionBarHeightScale = suggestionBarHeightScale.takeIf { it != old.suggestionBarHeightScale },
+        correctionStripHeightDp = correctionStripHeightDp.takeIf { it != old.correctionStripHeightDp },
         suggestionBgColor = suggestionBgColor.takeIf { it != old.suggestionBgColor },
         suggestionFont = suggestionFont.takeIf { it != old.suggestionFont },
         suggestionWeight = suggestionWeight.takeIf { it != old.suggestionWeight },
@@ -379,6 +385,7 @@ data class KeyboardLookKnobs(
         clusterLeftOffsetDp = clusterLeftOffsetDp,
         clusterRightOffsetDp = clusterRightOffsetDp,
         suggestionBarHeightScale = suggestionBarHeightScale,
+        correctionStripHeightDp = correctionStripHeightDp,
         suggestionTextScale = suggestionTextScale,
         floatXFraction = floatXFraction,
         floatYFraction = floatYFraction,
@@ -431,6 +438,7 @@ data class KeyboardLookKnobs(
         clusterLeftOffsetDp?.let { add("cll=$it") }
         clusterRightOffsetDp?.let { add("clr=$it") }
         suggestionBarHeightScale?.let { add("sbh=$it") }
+        correctionStripHeightDp?.let { add("csh=$it") }
         suggestionBgColor?.let { add("sbg=$it") }
         suggestionFont?.let { add("sbf=$it") }
         suggestionWeight?.let { add("sbw=$it") }
@@ -522,6 +530,7 @@ data class KeyboardLookKnobs(
             var cll: Float? = null
             var clr: Float? = null
             var sbh: Float? = null
+            var csh: Float? = null
             var sbg: Int? = null
             var sbf: String? = null
             var sbw: Int? = null
@@ -587,6 +596,7 @@ data class KeyboardLookKnobs(
                     "cll" -> cll = value.toFloatOrNull()
                     "clr" -> clr = value.toFloatOrNull()
                     "sbh" -> sbh = value.toFloatOrNull()
+                    "csh" -> csh = value.toFloatOrNull()
                     "sbg" -> sbg = value.toIntOrNull()
                     "sbf" -> sbf = value
                     "sbw" -> sbw = value.toIntOrNull()
@@ -621,6 +631,7 @@ data class KeyboardLookKnobs(
                 hintBottomColor = hbc, hintBottomScale = hbs, hintBottomFont = hbf, hintBottomMarginDp = hbm,
                 hintLeftMarginDp = hlm, hintRightMarginDp = hrm,
                 clusterLeftOffsetDp = cll, clusterRightOffsetDp = clr,
+                correctionStripHeightDp = csh,
                 suggestionBarHeightScale = sbh, suggestionBgColor = sbg, suggestionFont = sbf,
                 suggestionWeight = sbw, suggestionTextScale = sbs, suggestionColor = sbc,
                 voiceMarkUnsureColor = vmu, voiceMarkUnknownColor = vmk,

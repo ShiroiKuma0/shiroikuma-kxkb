@@ -105,6 +105,7 @@ constructor(
                 copy.userWordBigramDao(),
                 blacklistRepository
             )
+            source.wordCorrectionDao = copy.wordCorrectionDao()
             val archive = ByteArrayOutputStream()
             val exported = source.export(PARTS, archive, "set-aside ${file.name}")
             check(exported.ok) { "export from the copy failed: ${exported.errors}" }

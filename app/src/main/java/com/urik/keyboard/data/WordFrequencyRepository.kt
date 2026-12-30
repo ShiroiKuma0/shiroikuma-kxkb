@@ -517,6 +517,72 @@ constructor(
         forgetPairCaches()
     }
 
+    /** Counts to add to (or take from) words and word pairs; a pair is first word (with its mark) → second. */
+    data class CountChange(
+        val words: Map<String, Int> = emptyMap(),
+        val pairs: Map<Pair<String, String>, Int> = emptyMap()
+    ) {
+        fun inverse() = CountChange(words.mapValues { -it.value }, pairs.mapValues { -it.value })
+    }
+
+    /**
+     * Apply [change] to what was typed in [languageTag] — a correction takes back what the wrong word taught
+     * and teaches the right one. Increments still waiting for their debounced write are written out first, so
+     * they are counted too. No count goes below zero; a count that reaches it is a row deleted. Returns what
+     * was really changed, which is what an undo must take back.
+     */
+    suspend fun adjust(languageTag: String, change: CountChange): CountChange = withContext(ioDispatcher) {
+        flushPendingFrequencyUpdates()
+        flushPendingBigramUpdates()
+        val words = mutableMapOf<String, Int>()
+        val pairs = mutableMapOf<Pair<String, String>, Int>()
+        try {
+            val now = System.currentTimeMillis()
+            database.withTransaction {
+                for ((word, delta) in change.words) {
+                    val normalized = normalizeWord(word, languageTag)
+                    val row = userWordFrequencyDao.findWord(languageTag, normalized)
+                    val old = row?.frequency ?: 0
+                    val new = (old + delta).coerceAtLeast(0)
+                    if (new == old) continue
+                    if (new == 0) {
+                        userWordFrequencyDao.deleteForLanguage(languageTag, normalized)
+                    } else {
+                        val used = if (delta > 0) now else row?.lastUsed ?: now
+                        userWordFrequencyDao.importRow(languageTag, normalized, new, used)
+                    }
+                    words[word] = new - old
+                }
+                for ((pair, delta) in change.pairs) {
+                    val a = normalizeWord(pair.first, languageTag)
+                    val b = normalizeWord(pair.second, languageTag)
+                    val old = userWordBigramDao.getPairCounts(languageTag, a, listOf(b)).firstOrNull()?.count ?: 0
+                    val new = (old + delta).coerceAtLeast(0)
+                    if (new == old) continue
+                    if (new == 0) {
+                        userWordBigramDao.deletePair(languageTag, a, b)
+                    } else {
+                        userWordBigramDao.importRow(languageTag, a, b, new, now)
+                    }
+                    pairs[pair] = new - old
+                }
+            }
+        } catch (e: Exception) {
+            words.clear()
+            pairs.clear()
+            ErrorLogger.logException(
+                component = "WordFrequencyRepository",
+                severity = ErrorLogger.Severity.HIGH,
+                exception = e,
+                context = mapOf("operation" to "adjust")
+            )
+        }
+        change.words.keys.forEach { frequencyCache.invalidate(buildCacheKey(languageTag, normalizeWord(it, languageTag))) }
+        topWordsCache.remove(languageTag)
+        forgetPairCaches()
+        CountChange(words, pairs)
+    }
+
     private fun forgetPairCaches() {
         bigramCache.invalidateAll()
         topBigramsCache.clear()

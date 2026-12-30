@@ -93,6 +93,8 @@ object KeyboardYamlEmitter {
         layout.optJSONObject("overrideWidths")?.let {
             sb.append("overrideWidths: ").append(inlineMap(it)).append('\n')
         }
+        layout.optDouble("correctionStripHeightDp", Double.NaN).takeIf { !it.isNaN() }
+            ?.let { sb.append("correctionStripHeightDp: ").append(it.toInt()).append('\n') }
         layout.optJSONArray("topBar")?.let { arr ->
             sb.append("topBar: [ ")
             sb.append((0 until arr.length()).joinToString(", ") { quote(arr.optString(it)) })

@@ -171,6 +171,10 @@ constructor(
         val VOICE_VOCABULARY_BOOST = intPreferencesKey("voice_vocabulary_boost")
         val VOICE_CZECH_COMMAS = booleanPreferencesKey("voice_czech_commas")
         val SHOW_EMOJI_BUTTON = booleanPreferencesKey("show_emoji_button")
+        val CORRECTION_STRIP = booleanPreferencesKey("correction_strip")
+        val CORRECTION_ALARM = booleanPreferencesKey("correction_alarm")
+        val CORRECTION_ALARM_STRENGTH = intPreferencesKey("correction_alarm_strength")
+        val CLUSTER_SWIPE_DP = intPreferencesKey("cluster_swipe_dp")
     }
 
     /** Falls back to system locale defaults on deserialization errors. */
@@ -334,6 +338,12 @@ constructor(
                         preferences[PreferenceKeys.CHAR_INFO_CARD_BASELINE_COLOR]
                             ?: com.urik.keyboard.ui.keyboard.components.CharInfoCardPopup.DEFAULT_BASELINE_COLOR,
                     showEmojiButton = preferences[PreferenceKeys.SHOW_EMOJI_BUTTON] ?: false,
+                    correctionStripEnabled = preferences[PreferenceKeys.CORRECTION_STRIP] ?: true,
+                    correctionAlarmEnabled = preferences[PreferenceKeys.CORRECTION_ALARM] ?: true,
+                    correctionAlarmStrength = preferences[PreferenceKeys.CORRECTION_ALARM_STRENGTH]
+                        ?: KeyboardSettings.DEFAULT_CORRECTION_ALARM_STRENGTH,
+                    clusterSwipeDp = preferences[PreferenceKeys.CLUSTER_SWIPE_DP]
+                        ?: KeyboardSettings.DEFAULT_CLUSTER_SWIPE_DP,
                     customSuggestions =
                         preferences[PreferenceKeys.CUSTOM_SUGGESTIONS]?.takeIf { it.isNotBlank() }
                             ?: KeyboardSettings.DEFAULT_CUSTOM_SUGGESTIONS,
@@ -1766,6 +1776,37 @@ constructor(
         Result.failure(e)
     }
 
+    suspend fun updateCorrectionStripEnabled(enabled: Boolean): Result<Unit> = try {
+        dataStore.edit { it[PreferenceKeys.CORRECTION_STRIP] = enabled }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun updateCorrectionAlarmEnabled(enabled: Boolean): Result<Unit> = try {
+        dataStore.edit { it[PreferenceKeys.CORRECTION_ALARM] = enabled }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun updateCorrectionAlarmStrength(strength: Int): Result<Unit> = try {
+        dataStore.edit { it[PreferenceKeys.CORRECTION_ALARM_STRENGTH] = strength.coerceIn(1, 255) }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun updateClusterSwipeDp(dp: Int): Result<Unit> = try {
+        dataStore.edit {
+            it[PreferenceKeys.CLUSTER_SWIPE_DP] =
+                dp.coerceIn(KeyboardSettings.MIN_CLUSTER_SWIPE_DP, KeyboardSettings.MAX_CLUSTER_SWIPE_DP)
+        }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     suspend fun updateShowEmojiButton(enabled: Boolean): Result<Unit> = try {
         dataStore.edit { it[PreferenceKeys.SHOW_EMOJI_BUTTON] = enabled }
         Result.success(Unit)
@@ -1979,12 +2020,16 @@ constructor(
             PreferenceKeys.RESET_TO_LETTERS_ON_DISMISS,
             PreferenceKeys.PRESS_HIGHLIGHT_ENABLED,
             PreferenceKeys.KEY_PREVIEW_ENABLED,
-            PreferenceKeys.SHOW_EMOJI_BUTTON
+            PreferenceKeys.SHOW_EMOJI_BUTTON,
+            PreferenceKeys.CORRECTION_STRIP,
+            PreferenceKeys.CORRECTION_ALARM
         )
 
         internal val intExportKeys: List<Preferences.Key<Int>> = listOf(
             PreferenceKeys.SUGGESTION_COUNT,
-            PreferenceKeys.VIBRATION_STRENGTH
+            PreferenceKeys.VIBRATION_STRENGTH,
+            PreferenceKeys.CORRECTION_ALARM_STRENGTH,
+            PreferenceKeys.CLUSTER_SWIPE_DP
         )
 
         internal val stringExportKeys: List<Preferences.Key<String>> = listOf(

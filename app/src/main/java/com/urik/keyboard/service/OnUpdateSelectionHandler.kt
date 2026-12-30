@@ -13,6 +13,7 @@ class OnUpdateSelectionHandler(
 ) {
     fun handle(newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         if (handleDirectCommitInProgress()) return
+        if (inputState.isSettlingStep(newSelStart, candidatesStart, candidatesEnd, android.os.SystemClock.uptimeMillis())) return
 
         val selectionResult =
             inputState.selectionStateTracker.updateSelection(

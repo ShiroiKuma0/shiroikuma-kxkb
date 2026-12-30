@@ -119,6 +119,14 @@ data class KeyboardSettings(
     val charInfoCardOnCompass: Boolean = true,
     /** The 😊 emoji button at the right end of the suggestion bar (the picker stays reachable via an emoji key). */
     val showEmojiButton: Boolean = false,
+    /** The row above the suggestion bar with the last words and their same-tap rivals (cluster boards). */
+    val correctionStripEnabled: Boolean = true,
+    /** Vibrate when a word just typed looks like the wrong one of its same-tap rivals. */
+    val correctionAlarmEnabled: Boolean = true,
+    /** Strength of that vibration, 1–255; its own value, apart from the keys'. */
+    val correctionAlarmStrength: Int = DEFAULT_CORRECTION_ALARM_STRENGTH,
+    /** How long a swipe to a cluster key's number, mark or action must be in the middle of a word, in dp. */
+    val clusterSwipeDp: Int = DEFAULT_CLUSTER_SWIPE_DP,
     /**
      * Legacy single custom-suggestion row, newline-separated. Retained as English's value (and the migration
      * source) now that the row is per-language — see [customSuggestionsByLang]. Empty = English row off.
@@ -229,6 +237,12 @@ data class KeyboardSettings(
         const val MAX_SUGGESTION_COUNT = 3
 
         const val DEFAULT_LANGUAGE = "en"
+
+        const val DEFAULT_CORRECTION_ALARM_STRENGTH = 200
+
+        const val DEFAULT_CLUSTER_SWIPE_DP = 40
+        const val MIN_CLUSTER_SWIPE_DP = 20
+        const val MAX_CLUSTER_SWIPE_DP = 80
 
         /** 30 % of the loudness the beeps had before the slider (白い熊, 2026-12-22). */
         const val DEFAULT_VOICE_BEEP_VOLUME = 30

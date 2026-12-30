@@ -224,11 +224,20 @@ open class UrikInputMethodService :
     @Inject
     lateinit var userWordBigramDao: com.urik.keyboard.data.database.UserWordBigramDao
 
+    @Inject
+    lateinit var wordCorrectionRepository: com.urik.keyboard.data.WordCorrectionRepository
+
+    /** Corrects a word some words back: the strip above the suggestion bar and the alarm. */
+    private lateinit var corrections: com.urik.keyboard.service.CorrectionCoordinator
+
     /** Dictation review: suspect-word marking, tap-to-correct and the voice corpus. */
     private lateinit var voiceReview: com.urik.keyboard.service.voice.VoiceReviewCoordinator
 
     /** Serialises voice commits: each chunk is judged (suspending) before it commits, in speech order. */
     private val voiceCommitMutex = kotlinx.coroutines.sync.Mutex()
+
+    /** Where the caret stood before the selection update being handled — before a tap into a word. */
+    private var caretBeforeUpdate = -1
 
     private lateinit var viewModel: KeyboardViewModel
     private lateinit var layoutManager: KeyboardLayoutManager
@@ -543,6 +552,23 @@ open class UrikInputMethodService :
 
             candidateBarController = CandidateBarController(viewProvider = { swipeKeyboardView })
 
+            corrections = com.urik.keyboard.service.CorrectionCoordinator(
+                state = inputState,
+                outputBridge = outputBridge,
+                spellCheckManager = spellCheckManager,
+                wordFrequencyRepository = wordFrequencyRepository,
+                corrections = wordCorrectionRepository,
+                scope = { serviceScope },
+                onLearned = {
+                    // What the bar ranks by has changed, so every list worked out before is stale.
+                    spellCheckManager.invalidateWordCache("")
+                    textInputProcessor.clearCaches()
+                },
+                onItems = { items -> swipeKeyboardView?.setCorrectionItems(items) },
+                onAlarm = { layoutManager.triggerCorrectionAlarm(currentSettings.correctionAlarmStrength) },
+                alarmEnabled = { currentSettings.correctionAlarmEnabled }
+            )
+
             voiceReview = com.urik.keyboard.service.voice.VoiceReviewCoordinator(
                 context = this,
                 corpus = voiceCorpusRepository,
@@ -583,7 +609,14 @@ open class UrikInputMethodService :
                         inputState.isCurrentWordAtSentenceStart =
                             inputState.displayBuffer.firstOrNull()?.isUpperCase() == true
                         inputState.isCurrentWordManualShifted = false
-                        suggestionPipeline.requestSuggestions(inputState.displayBuffer, InputMethod.TYPED)
+                        corrections.onWordTapped(
+                            inputState.displayBuffer, inputState.composingRegionStart, caretBeforeUpdate
+                        )
+                        suggestionPipeline.requestSuggestions(
+                            inputState.displayBuffer,
+                            InputMethod.TYPED,
+                            taps = spellCheckManager.tapsFor(inputState.displayBuffer)
+                        )
                     }
                 }
             )
@@ -600,7 +633,9 @@ open class UrikInputMethodService :
                     languageManager = languageManager,
                     caseTransformer = caseTransformer,
                     scriptConverterRegistry = scriptConverterRegistry,
-                    serviceScope = serviceScope
+                    serviceScope = serviceScope,
+                    corrections = corrections,
+                    correctionRepository = wordCorrectionRepository
                 )
 
             layoutManager =
@@ -654,6 +689,10 @@ open class UrikInputMethodService :
                     themeManager = themeManager,
                     cacheMemoryManager = cacheMemoryManager
                 )
+            layoutManager.isMidWord = {
+                inputState.clusterLayoutActive && !inputState.wordState.isFromSwipe &&
+                    inputState.displayBuffer.lastOrNull()?.isLetter() == true
+            }
             layoutManager.onDeleteWord = { handleBackspaceSwipeDelete() }
 
             japaneseCandidateHandler = JapaneseCandidateHandler(
@@ -1106,6 +1145,10 @@ open class UrikInputMethodService :
                         voiceReview.onEditCommitted(coreStart, core, edited)
                         if (learn) learnCorrection(typed, edited)
                     }
+                }
+                setCorrectionStripEnabled(currentSettings.correctionStripEnabled)
+                setOnCorrectionPickedListener { id, rival ->
+                    if (rival == null) corrections.undo(id) else corrections.correct(id, rival)
                 }
                 setOnEditWordExtendListener { direction -> voiceReview.extendCorrection(direction) }
                 setOnVoiceReviewActionListener { action ->
@@ -2036,6 +2079,7 @@ open class UrikInputMethodService :
                         layoutManager.updateNumberHints(newSettings.showNumberHints)
                         layoutManager.updatePressHighlight(newSettings.keyPressHighlightEnabled)
                         layoutManager.updateKeyPreview(newSettings.keyPreviewEnabled)
+                        layoutManager.updateClusterSwipe(newSettings.clusterSwipeDp)
                         layoutManager.updateCharInfoCard(
                             newSettings.charInfoCardEnabled,
                             newSettings.charInfoCardBaselineColor,
@@ -2043,6 +2087,9 @@ open class UrikInputMethodService :
                             newSettings.charInfoCardOnCompass
                         )
                         swipeKeyboardView?.setEmojiButtonEnabled(newSettings.showEmojiButton)
+                        if (swipeKeyboardView?.setCorrectionStripEnabled(newSettings.correctionStripEnabled) == true) {
+                            reapplyLookKnobs()
+                        }
 
                         if (layoutChanged) {
                             repository.cleanup()
@@ -2380,7 +2427,8 @@ open class UrikInputMethodService :
     private fun clampKeyboardHeight(dims: AdaptiveDimensions): AdaptiveDimensions {
         val rows = referenceRowCount()
         val screenH = resources.displayMetrics.heightPixels
-        val maxKeyHeightPx = (screenH * 0.93f / (rows.coerceAtLeast(1) + 1)).toInt().coerceAtLeast(1)
+        val room = screenH * 0.93f - (swipeKeyboardView?.correctionStripHeight() ?: 0)
+        val maxKeyHeightPx = (room / (rows.coerceAtLeast(1) + 1)).toInt().coerceAtLeast(1)
         return if (dims.keyHeightPx > maxKeyHeightPx) dims.copy(keyHeightPx = maxKeyHeightPx) else dims
     }
 
@@ -2394,7 +2442,8 @@ open class UrikInputMethodService :
         val base = keyboardModeManager.currentMode.value.adaptiveDimensions?.keyHeightPx ?: return 4f
         if (base <= 0) return 4f
         val rows = referenceRowCount()
-        val maxKeyHeightPx = resources.displayMetrics.heightPixels * 0.93f / (rows.coerceAtLeast(1) + 1)
+        val room = resources.displayMetrics.heightPixels * 0.93f - (swipeKeyboardView?.correctionStripHeight() ?: 0)
+        val maxKeyHeightPx = room / (rows.coerceAtLeast(1) + 1)
         return (maxKeyHeightPx / base).coerceIn(1f, 4f)
     }
 
@@ -2854,6 +2903,7 @@ open class UrikInputMethodService :
         layoutManager.updateNumberHints(currentSettings.showNumberHints)
         layoutManager.updatePressHighlight(currentSettings.keyPressHighlightEnabled)
         layoutManager.updateKeyPreview(currentSettings.keyPreviewEnabled)
+        layoutManager.updateClusterSwipe(currentSettings.clusterSwipeDp)
         layoutManager.updateCharInfoCard(
             currentSettings.charInfoCardEnabled,
             currentSettings.charInfoCardBaselineColor,
@@ -2864,6 +2914,7 @@ open class UrikInputMethodService :
             addToLongPressList(layoutId, own, list, addition)
         }
         swipeKeyboardView?.setEmojiButtonEnabled(currentSettings.showEmojiButton)
+        swipeKeyboardView?.setCorrectionStripEnabled(currentSettings.correctionStripEnabled)
 
         if (serviceJob.isCancelled) {
             serviceJob = SupervisorJob()
@@ -3768,6 +3819,7 @@ open class UrikInputMethodService :
         // The dictation under review belongs to its field: only ✓ or the next mic press commits it — leaving,
         // switching apps or hiding the keyboard does not; back in the field, its strip returns.
         voiceReview.onFieldStarted("${attribute?.packageName}|${attribute?.fieldId}")
+        if (!restarting) corrections.onFieldStarted()
 
         if (::layoutManager.isInitialized) {
             layoutManager.stopAcceleratedBackspace()
@@ -4356,8 +4408,10 @@ open class UrikInputMethodService :
             candidatesStart,
             candidatesEnd
         )
+        caretBeforeUpdate = oldSelEnd
         onUpdateSelectionHandler.handle(newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         voiceReview.onSelectionChanged()
+        corrections.scheduleRefresh()
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {

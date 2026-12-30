@@ -24,7 +24,9 @@ class SuggestionPipeline(
     private val languageManager: LanguageManager,
     private val caseTransformer: CaseTransformer,
     private val scriptConverterRegistry: ScriptConverterRegistry,
-    private val serviceScope: CoroutineScope
+    private val serviceScope: CoroutineScope,
+    private val corrections: CorrectionCoordinator? = null,
+    private val correctionRepository: com.urik.keyboard.data.WordCorrectionRepository? = null
 ) {
     private var suggestionDebounceJob: Job? = null
     private val suggestionDebounceDelay = SUGGESTION_DEBOUNCE_MS
@@ -35,7 +37,12 @@ class SuggestionPipeline(
         isJapaneseLayout = japanese
     }
 
-    fun requestSuggestions(buffer: String, inputMethod: InputMethod) {
+    /**
+     * [taps]: the buffer to ask with when the word on show is not itself what was tapped — a word picked up in
+     * the text, whose letters are the word's own, not its keys' centres. That word then leads the bar (Space
+     * keeps it) and the words the same taps spell come right after it.
+     */
+    fun requestSuggestions(buffer: String, inputMethod: InputMethod, taps: String? = null) {
         if (state.isSuggestionsDisabled) return
         state.showDegradedIndicator(spellCheckManager.isDegradedMode)
         if (isJapaneseLayout) {
@@ -50,9 +57,9 @@ class SuggestionPipeline(
                 try {
                     delay(suggestionDebounceDelay)
 
-                    val processed = textInputProcessor.processWordInput(bufferSnapshot, inputMethod)
+                    val processed = textInputProcessor.processWordInput(taps ?: bufferSnapshot, inputMethod)
                     val result =
-                        if (processed is ProcessingResult.Success) {
+                        if (taps == null && processed is ProcessingResult.Success) {
                             val ranked = rankPeersByContext(processed.wordState.suggestions, bufferSnapshot)
                             if (ranked === processed.wordState.suggestions) {
                                 processed
@@ -76,7 +83,15 @@ class SuggestionPipeline(
                                         bufferSnapshot.isNotEmpty() &&
                                         !spellCheckManager.hasClusterAmbiguity(bufferSnapshot)
                                     val rawSuggestions =
-                                        if (typedLeads) {
+                                        if (taps != null) {
+                                            val (rivals, others) = result.wordState.suggestions
+                                                .filterNot { it.word.equals(bufferSnapshot, ignoreCase = true) }
+                                                .partition {
+                                                    it.source == "contraction" || spellCheckManager.spellsTaps(it.word, taps)
+                                                }
+                                            listOf(SpellingSuggestion(bufferSnapshot, 1.0, 0, "typed", true)) +
+                                                rivals + others
+                                        } else if (typedLeads) {
                                             listOf(SpellingSuggestion(bufferSnapshot, 1.0, 0, "typed")) +
                                                 result.wordState.suggestions.filterNot {
                                                     it.word.equals(bufferSnapshot, ignoreCase = true)
@@ -132,16 +147,26 @@ class SuggestionPipeline(
         return try {
             val spellsTaps = { word: String -> spellCheckManager.spellsTaps(word, buffer) }
             val peers = ContextPeerRanker.peerWords(suggestions, buffer.length, spellsTaps)
-            if (peers.size < 2) return suggestions
+            if (peers.isEmpty()) return suggestions
             val textBefore = withContext(Dispatchers.Main) { outputBridge.safeGetTextBeforeCursor(CONTEXT_LOOKBACK) }
             val context = ContextPeerRanker.contextOf(textBefore, buffer) ?: return suggestions
             val language = languageManager.currentLayoutLanguage.value
+            val contraction = suggestions.firstOrNull { it.source == "contraction" }?.word?.lowercase()
             val pairCounts =
                 context.pairKey
-                    ?.let { wordFrequencyRepository.pairCounts(it, peers, language) }
+                    ?.let { wordFrequencyRepository.pairCounts(it, peers + listOfNotNull(contraction), language) }
                     .orEmpty()
+            val placed = if (contraction == null) {
+                suggestions
+            } else {
+                val corrected = correctionRepository?.before(context.pairKey, language).orEmpty()
+                ContextPeerRanker.rankContractions(
+                    suggestions, context, language.split("-").first(), pairCounts, corrected.map { it.wrong to it.right }
+                )
+            }
+            if (peers.size < 2) return placed
             ContextPeerRanker.rerank(
-                suggestions,
+                placed,
                 buffer.length,
                 context,
                 language.split("-").first(),
@@ -485,11 +510,21 @@ class SuggestionPipeline(
         } catch (_: Exception) {
             ""
         }
-        return when (val boundary = PairBoundary.before(text, word)) {
+        return when (val boundary = boundaryBefore(text, word)) {
             is PairBoundary.Boundary.After -> boundary.key
             PairBoundary.Boundary.None -> null
             PairBoundary.Boundary.Unknown -> remembered
         }
+    }
+
+    /**
+     * Where [word] stands. A next-word prediction is counted while the text still ends with the word before
+     * it ("They live " + "in") — that word is its boundary, not the one before that.
+     */
+    private fun boundaryBefore(text: String, word: String): PairBoundary.Boundary {
+        val notThereYet = state.displayBuffer.isEmpty() &&
+            !text.trimEnd { !PairBoundary.isWordChar(it) && it != '\n' }.endsWith(word, ignoreCase = true)
+        return if (notThereYet) PairBoundary.of(text) else PairBoundary.before(text, word)
     }
 
     /**
@@ -504,7 +539,7 @@ class SuggestionPipeline(
         }
     }
 
-    internal fun recordWordUsage(word: String) {
+    internal fun recordWordUsage(word: String, chosen: Boolean = false) {
         try {
             // Record under the LAYOUT language (the language actually being typed), NOT the primary language.
             // The cluster/learned suggestion paths query per active language, so usage stored under the primary
@@ -522,7 +557,14 @@ class SuggestionPipeline(
             spellCheckManager.invalidateWordCache(word)
             textInputProcessor.invalidateWord(word)
 
-            pairKeyFor(word)?.let { wordFrequencyRepository.recordBigram(it, word, currentLanguage) }
+            val pairKey = pairKeyFor(word)
+            pairKey?.let { wordFrequencyRepository.recordBigram(it, word, currentLanguage) }
+            if (corrections != null && !state.isSecureField) {
+                val text = outputBridge.safeGetTextBeforeCursor(PAIR_LOOKBACK)
+                corrections.onWordLearned(
+                    word, currentLanguage, pairKey, boundaryBefore(text, word), text, state.displayBuffer, chosen
+                )
+            }
             state.lastCommittedWord = word
         } catch (e: Exception) {
             ErrorLogger.logException(
@@ -601,7 +643,22 @@ class SuggestionPipeline(
 
                 state.isActivelyEditing = true
 
-                recordWordUsage(suggestion)
+                // A word tapped in the text and corrected here: the text, the learning and the caret are all
+                // put right by the same step as a tap in the correction strip.
+                val language = languageManager.currentLayoutLanguage.value
+                if (corrections != null && !isJapaneseLayout &&
+                    corrections.correctTapped(applyPronounCorrection(recaseForCommit(suggestion)), language)
+                ) {
+                    showBigramPredictions()
+                    checkAutoCapitalization(outputBridge.safeGetTextBeforeCursor(50))
+                    return@withContext
+                }
+
+                // The same word again (a tap into it, then Space) was counted when it was typed.
+                if (corrections?.isTapped(suggestion) != true) {
+                    val first = state.pendingSuggestions.firstOrNull()
+                    recordWordUsage(suggestion, chosen = first != null && first != suggestion)
+                }
                 // Standalone English pronoun: a cluster candidate of "i" (or "i'm"/"i'll"/…) must commit as
                 // "I". The non-cluster Space path applies this via its AutocorrectDecision branches, but a
                 // cluster commit goes straight through here, so apply pronoun correction to the recased form

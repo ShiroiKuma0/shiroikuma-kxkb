@@ -422,6 +422,8 @@
     <string name="keyboard_ui_section_cluster">Cluster keys</string>
     <string name="keyboard_ui_item_left_char_pos">Left character position</string>
     <string name="keyboard_ui_item_right_char_pos">Right character position</string>
+    <string name="keyboard_ui_cluster_swipe">Swipe length within a word</string>
+    <string name="keyboard_ui_cluster_swipe_summary">In dp. In the middle of a word, a shorter swipe up or down types the letter instead of the number, mark or action. Higher values prevent more slips.</string>
     <string name="keyboard_ui_emoji_button">Emoji button</string>
     <string name="keyboard_ui_emoji_button_on">The 😊 button sits at the right end of the suggestion bar</string>
     <string name="keyboard_ui_emoji_button_off">Hidden — open emoji from a layout\'s emoji key</string>
@@ -429,6 +431,17 @@
     <string name="keyboard_ui_item_voice_unknown">Voice mark · unknown word</string>
     <string name="keyboard_ui_item_voice_replaced">Voice mark · replaced earlier</string>
     <string name="keyboard_ui_item_voice_corrected">Voice mark · corrected here</string>
+    <string name="keyboard_ui_section_correction">Correction strip</string>
+    <string name="keyboard_ui_correction_strip">Show the correction strip</string>
+    <string name="keyboard_ui_correction_strip_summary">Cluster keyboards only: a row above the suggestion bar with your last words and the other words the same taps spell. One tap corrects the word and what was learned from it.</string>
+    <string name="keyboard_ui_correction_alarm">Vibrate at a suspicious word</string>
+    <string name="keyboard_ui_correction_alarm_summary">Two long pulses when a word looks like the wrong one, such as “it the” for “in the”</string>
+    <string name="keyboard_ui_correction_alarm_strength">Vibration strength</string>
+    <string name="correction_strip_replace">Replace %1$s with %2$s</string>
+    <string name="correction_strip_undo">Undo: change %1$s back to %2$s</string>
+    <string name="editor_correction_height">Own height of the correction strip</string>
+    <string name="editor_correction_height_general">Off: the height set in the kxkb UI applies.</string>
+    <string name="editor_correction_height_own">%1$d dp, for this layout only</string>
     <string name="keyboard_ui_section_suggestion">Suggestion bar</string>
     <string name="keyboard_ui_custom_suggestions">Custom suggestions</string>
     <string name="keyboard_ui_custom_suggestions_summary">Your own words, phrases or symbols — shown when nothing is predicted and added after live suggestions</string>

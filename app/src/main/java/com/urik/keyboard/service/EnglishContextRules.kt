@@ -904,6 +904,28 @@ object EnglishContextRules {
                 """
             )
         )
+        // ---- its / it's, were / we're ----------------------------------------------------------------
+        // The contraction leads when nothing speaks ([ContextPeerRanker.rankContractions]).
+        rule(
+            "its",
+            over = "it's",
+            after = words(
+                """
+                of in on with from to by at into onto through under within despite has had have lost during
+                around behind against throughout beyond inside outside upon
+                """
+            )
+        )
+        rule(
+            "were",
+            over = "we're",
+            after = words(
+                """
+                you they we there these those i he she it who which people things others children kids parents
+                friends men women results days
+                """
+            )
+        )
         rule(
             "go",
             over = "do",

@@ -352,6 +352,8 @@ constructor(
         val script = layoutData.optString("script", "Latn")
         val showFlickHints = layoutData.optBoolean("showFlickHints", false)
         val hardwareKeymap = layoutData.optBoolean("hardwareKeymap", false)
+        val correctionStripHeightDp =
+            layoutData.optDouble("correctionStripHeightDp", Double.NaN).takeIf { !it.isNaN() }?.toFloat()
 
         val modes = layoutData.getJSONObject("modes")
         val modeKey = mode.name.lowercase()
@@ -370,7 +372,8 @@ constructor(
                     isRTL = isRTL,
                     script = script,
                     showFlickHints = showFlickHints,
-                    referenceRows = referenceRows
+                    referenceRows = referenceRows,
+                    correctionStripHeightDp = correctionStripHeightDp
                 )
             }
             error("Layout data missing mode: $modeKey")
@@ -401,7 +404,8 @@ constructor(
             script = script,
             showFlickHints = showFlickHints,
             hardwareKeymap = hardwareKeymap,
-            referenceRows = referenceRows
+            referenceRows = referenceRows,
+            correctionStripHeightDp = correctionStripHeightDp
         )
     }
 

@@ -86,6 +86,48 @@ object ContextPeerRanker {
         return boundary.word.takeIf { boundary.mark == null && it.none(Char::isDigit) }
     }
 
+    /**
+     * "it's" or "its", "we're" or "were": the taps are the same, so the place decides (白い熊, 2026-12-26 —
+     * until then the contraction always led). Asked in this order: what 白い熊 corrected here
+     * ([corrections], wrong → right, lower-cased), the English rules, own pairs — the bare word must have
+     * been typed here at least [MIN_PAIR_COUNT] times and more often than the contraction. When nothing
+     * speaks the contraction keeps the lead. Rules come before pairs here because the pairs stored while the
+     * contraction always led are mostly its own.
+     */
+    fun rankContractions(
+        suggestions: List<SpellingSuggestion>,
+        context: WordContext?,
+        languageCode: String,
+        pairCounts: Map<String, Int>,
+        corrections: List<Pair<String, String>>
+    ): List<SpellingSuggestion> {
+        if (context == null) return suggestions
+        val at = suggestions.indexOfFirst { it.source == "contraction" }
+        if (at < 0) return suggestions
+        val contraction = suggestions[at]
+        val full = contraction.word.lowercase()
+        val bareWord = full.replace("'", "")
+        val bareAt = suggestions.indexOfFirst { it.word.lowercase() == bareWord }
+        if (bareAt < 0 || bareAt < at) return suggestions
+        val corrected = corrections.firstOrNull { (w, r) -> setOf(w, r) == setOf(full, bareWord) }?.second
+        val ruled = if (languageCode == "en" && corrected == null) {
+            EnglishContextRules.preferred(context, full, listOf(full, bareWord))
+        } else {
+            null
+        }
+        val bareCount = pairCounts[bareWord] ?: 0
+        val bareLeads = when {
+            corrected != null -> corrected == bareWord
+            ruled != null -> ruled == bareWord
+            else -> bareCount >= MIN_PAIR_COUNT && bareCount > (pairCounts[full] ?: 0)
+        }
+        if (!bareLeads) return suggestions
+        val result = suggestions.toMutableList()
+        result.removeAt(bareAt)
+        result.add(at, suggestions[bareAt].copy(confidence = contraction.confidence + LEAD_STEP))
+        return result
+    }
+
     private fun letterCount(word: String) = word.count { it != '\'' && it != '\u2019' }
 
     /**

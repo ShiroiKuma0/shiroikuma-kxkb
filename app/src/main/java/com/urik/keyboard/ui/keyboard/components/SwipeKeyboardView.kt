@@ -128,6 +128,18 @@ constructor(
 
     private var suggestionBar: LinearLayout? = null
 
+    /** The row above the suggestion bar: the last words and their same-tap rivals. Cluster boards only. */
+    private val correctionStrip = CorrectionStripView(context).apply {
+        onPick = { id, rival ->
+            if (!isDestroyed) {
+                keyboardLayoutManager?.triggerHapticFeedback()
+                onCorrectionPicked?.invoke(id, rival)
+            }
+        }
+    }
+    private var correctionStripEnabled = false
+    private var onCorrectionPicked: ((Long, String?) -> Unit)? = null
+
     private var emojiButton: TextView? = null
 
     /** The 😊 button is a setting (default off) — [setEmojiButtonEnabled]. */
@@ -361,7 +373,11 @@ constructor(
         // control.) While the edit overlay is open the grip yields entirely — its ✕/🗑 live under it.
         resizeOverlay.gripExclusion = { _, _ -> isEditWordOverlayVisible }
         resizeOverlay.onGripTap = { x, y ->
-            if (!isDestroyed) suggestionBar?.let { bar -> clickableUnder(bar, x, y)?.performClick() }
+            if (!isDestroyed) {
+                val target = correctionStrip.takeIf { it.parent != null }?.let { clickableUnder(it, x, y) }
+                    ?: suggestionBar?.let { bar -> clickableUnder(bar, x, y) }
+                target?.performClick()
+            }
         }
     }
 
@@ -412,9 +428,12 @@ constructor(
         return x >= left && x < right && y >= top && y < bottom
     }
 
-    private fun isTouchInSuggestionBar(x: Float, y: Float): Boolean {
-        val bar = suggestionBar ?: return false
-        if (!bar.isVisible) return false
+    /** On the suggestion bar or the correction strip above it: both take their own touches. */
+    private fun isTouchInSuggestionBar(x: Float, y: Float): Boolean =
+        isTouchInRow(suggestionBar, x, y) || isTouchInRow(correctionStrip.takeIf { it.parent != null }, x, y)
+
+    private fun isTouchInRow(bar: View?, x: Float, y: Float): Boolean {
+        if (bar == null || !bar.isVisible) return false
 
         bar.getLocationInWindow(cachedLocationArray)
         this.getLocationInWindow(cachedParentLocationArray)
@@ -718,6 +737,66 @@ constructor(
                 bar.layoutParams = params
             }
         }
+        updateCorrectionStrip()
+    }
+
+    /** Height of the correction strip, or 0 where there is none — switched off, or not a cluster board. */
+    fun correctionStripHeight(): Int {
+        if (!correctionStripEnabled || spellCheckManager?.clusterActive != true) return 0
+        val density = context.resources.displayMetrics.density
+        return currentLayout?.correctionStripHeightDp?.let { (it * density).toInt() }
+            ?: adaptiveDimensions?.correctionStripHeightPx
+            ?: (CorrectionStripView.DEFAULT_HEIGHT_DP * density).toInt()
+    }
+
+    /** Switch the correction strip on or off; true when the keyboard's height changed with it. */
+    fun setCorrectionStripEnabled(enabled: Boolean): Boolean {
+        if (isDestroyed || correctionStripEnabled == enabled) return false
+        correctionStripEnabled = enabled
+        updateCorrectionStrip()
+        return true
+    }
+
+    fun setCorrectionItems(items: List<com.urik.keyboard.service.CorrectionItem>) {
+        if (!isDestroyed) correctionStrip.setItems(items)
+    }
+
+    fun setOnCorrectionPickedListener(listener: (id: Long, rival: String?) -> Unit) {
+        onCorrectionPicked = listener
+    }
+
+    /** Put the strip above the suggestion bar (or take it away) at its present height and look. */
+    private fun updateCorrectionStrip() {
+        val bar = suggestionBar ?: return
+        val column = bar.parent as? LinearLayout ?: return
+        val height = correctionStripHeight()
+        if (height <= 0) {
+            if (correctionStrip.parent != null) {
+                (correctionStrip.parent as ViewGroup).removeView(correctionStrip)
+                safeMappingPost()
+            }
+            return
+        }
+        correctionStrip.setLook(
+            CorrectionStripView.Look(
+                accent = suggestionAccentColor(),
+                background = adaptiveDimensions?.suggestionBgColor
+                    ?: themeManager?.currentTheme?.value?.colors?.suggestionBarBackground
+                    ?: android.graphics.Color.BLACK,
+                typeface = suggestionTypeface(),
+                textScale = adaptiveDimensions?.suggestionTextScale ?: 1f
+            ),
+            height
+        )
+        val params = correctionStrip.layoutParams
+        if (correctionStrip.parent === column && params?.height == height) return
+        (correctionStrip.parent as? ViewGroup)?.removeView(correctionStrip)
+        column.addView(
+            correctionStrip,
+            column.indexOfChild(bar),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, height)
+        )
+        safeMappingPost()
     }
 
     private fun effectiveSuggestionBarHeight(): Int = adaptiveDimensions?.suggestionBarHeightPx
@@ -852,7 +931,7 @@ constructor(
                     val searchHeight = emojiSearchContainer!!.measuredHeight
 
                     if (suggestionBarHeightPx == -1) {
-                        suggestionBarHeightPx = effectiveSuggestionBarHeight()
+                        suggestionBarHeightPx = effectiveSuggestionBarHeight() + correctionStripHeight()
                     }
                     if (searchOverlapOffsetPx == -1) {
                         searchOverlapOffsetPx = (4 * context.resources.displayMetrics.density).toInt()
@@ -1027,6 +1106,7 @@ constructor(
                 }
         )
 
+        updateCorrectionStrip()
         keyboardView.requestLayout()
         safeMappingPost()
     }
@@ -1770,7 +1850,10 @@ constructor(
         editWordOverlay = overlay
         addView(
             overlay,
-            LayoutParams(LayoutParams.MATCH_PARENT, overlayHeight, Gravity.TOP)
+            // Over the suggestion bar: the correction strip above it stays in reach.
+            LayoutParams(LayoutParams.MATCH_PARENT, overlayHeight, Gravity.TOP).apply {
+                topMargin = correctionStripHeight()
+            }
         )
         renderEditWordText()
     }
@@ -2309,6 +2392,8 @@ constructor(
             (bar.parent as? ViewGroup)?.removeView(bar)
         }
         suggestionBar = null
+        // Kept across rebuilds with what it shows: a rebuild happens at every shift.
+        (correctionStrip.parent as? ViewGroup)?.removeView(correctionStrip)
 
         // Keep the two persistent top overlays (swipe trail + resize), rebuild everything below them.
         if (childCount > 2) {
@@ -2953,6 +3038,8 @@ constructor(
             (bar.parent as? ViewGroup)?.removeView(bar)
         }
         suggestionBar = null
+        (correctionStrip.parent as? ViewGroup)?.removeView(correctionStrip)
+        onCorrectionPicked = null
         emojiButton = null
         emojiSearchInput = null
         cachedCursorDrawable = null

@@ -12,6 +12,8 @@ import android.graphics.Typeface
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import com.urik.keyboard.ui.keyboard.components.CorrectionStripView
+import com.urik.keyboard.ui.keyboard.components.HapticSignature
 import com.urik.keyboard.utils.KxkbToast
 import com.urik.keyboard.chrome.ChromeColors
 import com.urik.keyboard.chrome.ChromeIcons
@@ -107,6 +109,10 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
     private lateinit var charCardSizePref: SeekBarPreference
     private lateinit var charCardCompassPref: SwitchPreferenceCompat
     private lateinit var emojiButtonPref: SwitchPreferenceCompat
+    private lateinit var correctionStripPref: SwitchPreferenceCompat
+    private lateinit var correctionStripHeightPref: SeekBarPreference
+    private lateinit var correctionAlarmPref: SwitchPreferenceCompat
+    private lateinit var correctionAlarmStrengthPref: SeekBarPreference
     private lateinit var hintTopColorPref: ColorSwatchPreference
     private lateinit var hintTopScalePref: SeekBarPreference
     private lateinit var hintTopFontPref: Preference
@@ -121,6 +127,7 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
     // Cluster-key main-character positions.
     private lateinit var clusterLeftPref: SeekBarPreference
     private lateinit var clusterRightPref: SeekBarPreference
+    private lateinit var clusterSwipePref: SeekBarPreference
     // Suggestion / candidate bar.
     private lateinit var suggestionHeightPref: SeekBarPreference
     private lateinit var suggestionBgPref: ColorSwatchPreference
@@ -542,7 +549,33 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
 
         // --- ROWS: the horizontal bands, top to bottom — suggestion bar, then the secondary char rows. ---
         val rowsCategory = sectionCategory("kb_ui_cat_rows", R.string.keyboard_ui_section_rows)
-        // Suggestion bar (the top-most row).
+        // Correction strip (the top-most row; cluster boards).
+        correctionStripPref =
+            SwitchPreferenceCompat(context).apply {
+                key = "kb_ui_correction_strip"
+                isPersistent = false
+                layoutResource = R.layout.preference_item_kxkb_l2
+                title = resources.getString(R.string.keyboard_ui_correction_strip)
+                summary = resources.getString(R.string.keyboard_ui_correction_strip_summary)
+            }
+        correctionStripHeightPref = seekBar(
+            "kb_ui_correction_height",
+            R.string.keyboard_ui_item_height,
+            min = CorrectionStripView.MIN_HEIGHT_DP,
+            max = CorrectionStripView.MAX_HEIGHT_DP,
+            sub = true
+        )
+        correctionAlarmPref =
+            SwitchPreferenceCompat(context).apply {
+                key = "kb_ui_correction_alarm"
+                isPersistent = false
+                layoutResource = R.layout.preference_item_kxkb_l2
+                title = resources.getString(R.string.keyboard_ui_correction_alarm)
+                summary = resources.getString(R.string.keyboard_ui_correction_alarm_summary)
+            }
+        correctionAlarmStrengthPref =
+            seekBar("kb_ui_correction_alarm_strength", R.string.keyboard_ui_correction_alarm_strength, min = 1, max = 255, sub = true)
+        // Suggestion bar.
         suggestionHeightPref = seekBar("kb_ui_sug_height", R.string.keyboard_ui_item_height, min = 50, max = 200, sub = true)
         suggestionBgPref = colorPref("kb_ui_sug_bg", R.string.keyboard_ui_item_background, sub = true)
         suggestionFontPref = fontEntry("kb_ui_sug_font", R.string.keyboard_ui_item_font, sub = true)
@@ -573,6 +606,12 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
         val clusterCategory = sectionCategory("kb_ui_cat_cluster", R.string.keyboard_ui_section_cluster)
         clusterLeftPref = seekBar("kb_ui_cluster_left", R.string.keyboard_ui_item_left_char_pos, min = 0, max = 48)
         clusterRightPref = seekBar("kb_ui_cluster_right", R.string.keyboard_ui_item_right_char_pos, min = 0, max = 48)
+        clusterSwipePref = seekBar(
+            "kb_ui_cluster_swipe",
+            R.string.keyboard_ui_cluster_swipe,
+            min = com.urik.keyboard.settings.KeyboardSettings.MIN_CLUSTER_SWIPE_DP,
+            max = com.urik.keyboard.settings.KeyboardSettings.MAX_CLUSTER_SWIPE_DP
+        ).apply { summary = resources.getString(R.string.keyboard_ui_cluster_swipe_summary) }
 
         screen.addPreference(exportImportCategory)
         exportImportCategory.addPreference(exportImportPref)
@@ -654,6 +693,11 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
         keysCategory.addPreference(charCardBaselinePref)
 
         screen.addPreference(rowsCategory)
+        rowsCategory.addPreference(subHeader(R.string.keyboard_ui_section_correction))
+        rowsCategory.addPreference(correctionStripPref)
+        rowsCategory.addPreference(correctionStripHeightPref)
+        rowsCategory.addPreference(correctionAlarmPref)
+        rowsCategory.addPreference(correctionAlarmStrengthPref)
         rowsCategory.addPreference(subHeader(R.string.keyboard_ui_section_suggestion))
         rowsCategory.addPreference(suggestionHeightPref)
         rowsCategory.addPreference(suggestionBgPref)
@@ -688,6 +732,7 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
         screen.addPreference(clusterCategory)
         clusterCategory.addPreference(clusterLeftPref)
         clusterCategory.addPreference(clusterRightPref)
+        clusterCategory.addPreference(clusterSwipePref)
 
         val libraryCategory = sectionCategory("kb_ui_library_section", R.string.library_section)
         libSepColorPref = colorPref("lib_sep_color", R.string.keyboard_ui_item_colour, sub = true)
@@ -1315,6 +1360,17 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
         }
     }
 
+    /** Let the correction alarm be felt at [strength], just as the keyboard gives it. */
+    private fun playCorrectionAlarm(strength: Int) {
+        val vibrator = androidx.core.content.ContextCompat
+            .getSystemService(requireContext(), android.os.Vibrator::class.java) ?: return
+        val amplitude =
+            if (vibrator.hasAmplitudeControl()) strength.coerceIn(1, 255) else android.os.VibrationEffect.DEFAULT_AMPLITUDE
+        vibrator.vibrate(
+            HapticSignature.CorrectionAlarm.createEffect(amplitude, HapticSignature.durationScaleFor(strength))
+        )
+    }
+
     private fun seekBar(prefKey: String, titleRes: Int, min: Int, max: Int, sub: Boolean = false): SeekBarPreference =
         SeekBarPreference(preferenceManager.context).apply {
             layoutResource = if (sub) R.layout.preference_seekbar_kxkb_l2 else R.layout.preference_seekbar_kxkb
@@ -1549,6 +1605,28 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
             viewModel.updateClusterRight(newValue as Int)
             true
         }
+        clusterSwipePref.setOnPreferenceChangeListener { _, newValue ->
+            viewModel.updateClusterSwipeDp(newValue as Int)
+            true
+        }
+        correctionStripPref.setOnPreferenceChangeListener { _, newValue ->
+            viewModel.updateCorrectionStripEnabled(newValue as Boolean)
+            true
+        }
+        correctionStripHeightPref.setOnPreferenceChangeListener { _, newValue ->
+            viewModel.updateCorrectionStripHeight(newValue as Int)
+            true
+        }
+        correctionAlarmPref.setOnPreferenceChangeListener { _, newValue ->
+            viewModel.updateCorrectionAlarmEnabled(newValue as Boolean)
+            if (newValue) playCorrectionAlarm(correctionAlarmStrengthPref.value)
+            true
+        }
+        correctionAlarmStrengthPref.setOnPreferenceChangeListener { _, newValue ->
+            viewModel.updateCorrectionAlarmStrength(newValue as Int)
+            playCorrectionAlarm(newValue)
+            true
+        }
         suggestionHeightPref.setOnPreferenceChangeListener { _, newValue ->
             viewModel.updateSuggestionHeight(newValue as Int)
             true
@@ -1692,6 +1770,7 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
                         rightColumnPositionPref.value = state.hintRightDistanceDp
                         clusterLeftPref.value = state.clusterLeftDp
                         clusterRightPref.value = state.clusterRightDp
+                        correctionStripHeightPref.value = state.correctionStripHeightDp
                         suggestionHeightPref.value = state.suggestionHeightPct
                         suggestionBgPref.summary = hex(state.suggestionBgColor)
                         suggestionBgPref.color = state.suggestionBgColor
@@ -1737,6 +1816,26 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
                 launch {
                     viewModel.keyPreviewEnabled.collect { enabled ->
                         if (keyPreviewPref.isChecked != enabled) keyPreviewPref.isChecked = enabled
+                    }
+                }
+                launch {
+                    viewModel.correctionStripEnabled.collect { enabled ->
+                        if (correctionStripPref.isChecked != enabled) correctionStripPref.isChecked = enabled
+                    }
+                }
+                launch {
+                    viewModel.correctionAlarmEnabled.collect { enabled ->
+                        if (correctionAlarmPref.isChecked != enabled) correctionAlarmPref.isChecked = enabled
+                    }
+                }
+                launch {
+                    viewModel.clusterSwipeDp.collect { dp ->
+                        if (clusterSwipePref.value != dp) clusterSwipePref.value = dp
+                    }
+                }
+                launch {
+                    viewModel.correctionAlarmStrength.collect { strength ->
+                        if (correctionAlarmStrengthPref.value != strength) correctionAlarmStrengthPref.value = strength
                     }
                 }
                 launch {

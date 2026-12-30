@@ -207,4 +207,49 @@ class FlickGestureDetectorTest {
         move(100f, 30f) // crosses threshold going up
         assertEquals(FlickGestureDetector.FlickDirection.UP, lastDirectionChanged)
     }
+
+    @Test
+    fun `where a clear swipe is needed a short slide up is a tap`() {
+        detector.setPopulatedDirectionsProvider { clusterDirections }
+        detector.setClearSwipeProvider { _, direction -> direction == FlickGestureDetector.FlickDirection.UP }
+        down(100f, 200f)
+        up(100f, 90f) // 110 px, below 40 dp = 120 px
+        assertEquals(FlickGestureDetector.FlickDirection.NONE, committedDirection)
+        down(100f, 200f)
+        up(100f, 75f)
+        assertEquals(FlickGestureDetector.FlickDirection.UP, committedDirection)
+    }
+
+    @Test
+    fun `where a clear swipe is needed a slanted slide is a tap`() {
+        detector.setPopulatedDirectionsProvider { clusterDirections }
+        detector.setClearSwipeProvider { _, direction -> direction == FlickGestureDetector.FlickDirection.UP }
+        down(100f, 300f)
+        up(200f, 150f) // long enough, but 34 degrees off vertical
+        assertEquals(FlickGestureDetector.FlickDirection.NONE, committedDirection)
+    }
+
+    @Test
+    fun `the length of a clear swipe is settable and leaves the other directions alone`() {
+        detector.setClearSwipeProvider { _, direction -> direction == FlickGestureDetector.FlickDirection.UP }
+        detector.clearSwipeDp = 60
+        down(100f, 300f)
+        up(100f, 150f) // 150 px, below 60 dp = 180 px
+        assertEquals(FlickGestureDetector.FlickDirection.NONE, committedDirection)
+        down(100f, 100f)
+        up(165f, 100f)
+        assertEquals(FlickGestureDetector.FlickDirection.RIGHT, committedDirection)
+    }
+
+    @Test
+    fun `finish commits the held key once, where the finger was last seen`() {
+        down(100f, 100f)
+        move(170f, 100f)
+        detector.finish()
+        assertEquals(FlickGestureDetector.FlickDirection.RIGHT, committedDirection)
+        committedDirection = null
+        detector.finish()
+        up(170f, 100f)
+        assertNull(committedDirection)
+    }
 }

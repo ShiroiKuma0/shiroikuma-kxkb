@@ -248,6 +248,7 @@ class InputStateManager(
     private val pendingTypingOus = ArrayDeque<ExpectedTypingOus>()
 
     fun enqueueTypingOus(ous: ExpectedTypingOus) {
+        settling = null
         pendingTypingOus.addLast(ous)
     }
 
@@ -266,7 +267,33 @@ class InputStateManager(
     }
 
     fun clearPendingTypingOus() {
+        settling = null
         pendingTypingOus.clear()
+    }
+
+    /** What the field will report once a replaced word has settled, and until when to wait for it. */
+    private var settling: ExpectedTypingOus? = null
+    private var settlingUntil = 0L
+
+    /**
+     * A word behind the caret is being replaced: the field may report the steps in between — the caret at the
+     * replaced word, the word in progress not underlined — and none of them is a move of the caret.
+     */
+    fun expectSettling(expected: ExpectedTypingOus, untilMs: Long) {
+        settling = expected
+        settlingUntil = untilMs
+    }
+
+    /** True while the reported selection is only a step on the way to the expected one. */
+    fun isSettlingStep(cursor: Int, candStart: Int, candEnd: Int, nowMs: Long): Boolean {
+        val expected = settling ?: return false
+        val arrived = cursor == expected.cursorPosition &&
+            candStart == expected.composingStart && candEnd == expected.composingEnd
+        if (arrived || nowMs > settlingUntil) {
+            settling = null
+            return false
+        }
+        return true
     }
 
     fun isComposingCursorAtExpectedEnd(): Boolean = composingRegionStart != -1 &&

@@ -46,6 +46,7 @@ import org.robolectric.annotation.Config
 class SwipeKeyboardViewOverlayTouchTest {
     private lateinit var view: SwipeKeyboardView
     private lateinit var swipeDetector: SwipeDetector
+    private val spellCheckManager = mock<SpellCheckManager>()
 
     @Before
     fun setup() {
@@ -80,7 +81,7 @@ class SwipeKeyboardViewOverlayTouchTest {
         view.initialize(
             layoutManager,
             swipeDetector,
-            mock<SpellCheckManager>(),
+            spellCheckManager,
             mock<WordLearningEngine>(),
             themeManager,
             languageManager,
@@ -352,5 +353,52 @@ class SwipeKeyboardViewOverlayTouchTest {
 
         assertEquals("dobry", committed)
         assertNull("overlay should be gone after ✓ is tapped", overlayView())
+    }
+
+    private fun rows(): android.view.ViewGroup =
+        SwipeKeyboardView::class.java.getDeclaredField("suggestionBar").run {
+            isAccessible = true
+            (get(view) as android.view.View).parent as android.view.ViewGroup
+        }
+
+    private fun rebuild(ownHeightDp: Float? = null) = view.updateKeyboard(
+        KeyboardLayout(
+            mode = KeyboardMode.LETTERS,
+            rows = listOf((0 until 9).map { KeyboardKey.Character("a", KeyboardKey.KeyType.LETTER) }),
+            correctionStripHeightDp = ownHeightDp
+        ),
+        KeyboardState()
+    )
+
+    @Test
+    fun `the correction strip stands above the bar on a cluster board and survives a rebuild`() {
+        whenever(spellCheckManager.clusterActive).thenReturn(true)
+        assertTrue(view.setCorrectionStripEnabled(true))
+        assertTrue(rows().getChildAt(0) is CorrectionStripView)
+
+        rebuild()
+
+        assertTrue(rows().getChildAt(0) is CorrectionStripView)
+        assertEquals(1, (0 until rows().childCount).count { rows().getChildAt(it) is CorrectionStripView })
+        assertTrue(view.setCorrectionStripEnabled(false))
+        assertFalse(rows().getChildAt(0) is CorrectionStripView)
+    }
+
+    @Test
+    fun `no correction strip where no taps are shared`() {
+        view.setCorrectionStripEnabled(true)
+        rebuild()
+        assertFalse(rows().getChildAt(0) is CorrectionStripView)
+        assertEquals(0, view.correctionStripHeight())
+    }
+
+    @Test
+    fun `the height of the layout wins over the general one`() {
+        whenever(spellCheckManager.clusterActive).thenReturn(true)
+        view.setCorrectionStripEnabled(true)
+        val density = view.resources.displayMetrics.density
+        assertEquals((36 * density).toInt(), view.correctionStripHeight())
+        rebuild(ownHeightDp = 50f)
+        assertEquals((50 * density).toInt(), rows().getChildAt(0).layoutParams.height)
     }
 }

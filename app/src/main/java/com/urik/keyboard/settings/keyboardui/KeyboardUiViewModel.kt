@@ -2,6 +2,7 @@ package com.urik.keyboard.settings.keyboardui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.urik.keyboard.ui.keyboard.components.CorrectionStripView
 import com.urik.keyboard.model.KeyboardDisplayMode
 import com.urik.keyboard.service.GeometryBucket
 import com.urik.keyboard.service.KeyboardLookKnobs
@@ -308,6 +309,8 @@ constructor(private val settingsRepository: SettingsRepository) : ViewModel() {
 
     fun updateClusterRight(dp: Int) = persist(current.copy(clusterRightOffsetDp = dp.toFloat()))
 
+    fun updateCorrectionStripHeight(dp: Int) = persist(current.copy(correctionStripHeightDp = dp.toFloat()))
+
     fun updateSuggestionHeight(pct: Int) = persist(current.copy(suggestionBarHeightScale = pct / 100f))
 
     fun updateSuggestionBgColor(c: Int) = persist(current.copy(suggestionBgColor = c))
@@ -342,6 +345,75 @@ constructor(private val settingsRepository: SettingsRepository) : ViewModel() {
             settingsRepository
                 .updateCustomSuggestionsForLanguage(lang, raw)
                 .onFailure { _events.emit(SettingsEvent.Error.CustomSuggestionsUpdateFailed) }
+        }
+    }
+
+    // The correction strip (Rows → Correction strip): shown or not, and its alarm. Global; its height is a look knob.
+    val correctionStripEnabled: StateFlow<Boolean> =
+        settingsRepository.settings
+            .map { it.correctionStripEnabled }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = true
+            )
+
+    val correctionAlarmEnabled: StateFlow<Boolean> =
+        settingsRepository.settings
+            .map { it.correctionAlarmEnabled }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = true
+            )
+
+    val correctionAlarmStrength: StateFlow<Int> =
+        settingsRepository.settings
+            .map { it.correctionAlarmStrength }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = com.urik.keyboard.settings.KeyboardSettings.DEFAULT_CORRECTION_ALARM_STRENGTH
+            )
+
+    val clusterSwipeDp: StateFlow<Int> =
+        settingsRepository.settings
+            .map { it.clusterSwipeDp }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = com.urik.keyboard.settings.KeyboardSettings.DEFAULT_CLUSTER_SWIPE_DP
+            )
+
+    fun updateClusterSwipeDp(value: Int) {
+        viewModelScope.launch {
+            settingsRepository
+                .updateClusterSwipeDp(value)
+                .onFailure { _events.emit(SettingsEvent.Error.KeyboardUiUpdateFailed) }
+        }
+    }
+
+    fun updateCorrectionStripEnabled(value: Boolean) {
+        viewModelScope.launch {
+            settingsRepository
+                .updateCorrectionStripEnabled(value)
+                .onFailure { _events.emit(SettingsEvent.Error.KeyboardUiUpdateFailed) }
+        }
+    }
+
+    fun updateCorrectionAlarmEnabled(value: Boolean) {
+        viewModelScope.launch {
+            settingsRepository
+                .updateCorrectionAlarmEnabled(value)
+                .onFailure { _events.emit(SettingsEvent.Error.KeyboardUiUpdateFailed) }
+        }
+    }
+
+    fun updateCorrectionAlarmStrength(value: Int) {
+        viewModelScope.launch {
+            settingsRepository
+                .updateCorrectionAlarmStrength(value)
+                .onFailure { _events.emit(SettingsEvent.Error.KeyboardUiUpdateFailed) }
         }
     }
 
@@ -513,6 +585,8 @@ constructor(private val settingsRepository: SettingsRepository) : ViewModel() {
         hintRightDistanceDp = (hintRightMarginDp ?: 4f).toInt(),
         clusterLeftDp = (clusterLeftOffsetDp ?: 0f).toInt(),
         clusterRightDp = (clusterRightOffsetDp ?: 0f).toInt(),
+        correctionStripHeightDp =
+            (correctionStripHeightDp ?: CorrectionStripView.DEFAULT_HEIGHT_DP.toFloat()).toInt(),
         suggestionHeightPct = ((suggestionBarHeightScale ?: 1f) * 100).toInt(),
         suggestionBgColor = suggestionBgColor ?: DEFAULT_KEYBOARD_BG,
         suggestionFont = suggestionFont ?: "",
@@ -582,6 +656,7 @@ data class KeyboardUiUiState(
     val hintRightDistanceDp: Int = 4,
     val clusterLeftDp: Int = 0,
     val clusterRightDp: Int = 0,
+    val correctionStripHeightDp: Int = CorrectionStripView.DEFAULT_HEIGHT_DP,
     val suggestionHeightPct: Int = 100,
     val suggestionBgColor: Int = 0xFF000000.toInt(),
     val suggestionFont: String = "",

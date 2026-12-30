@@ -87,6 +87,16 @@ interface UserWordBigramDao {
     @Query("DELETE FROM user_word_bigram WHERE id = :id")
     suspend fun deleteById(id: Long): Int
 
+    /** One pair, by its words. */
+    @Query(
+        """
+        DELETE FROM user_word_bigram
+        WHERE language_tag = :languageTag
+        AND word_a_normalized = :wordANormalized AND word_b_normalized = :wordBNormalized
+        """
+    )
+    suspend fun deletePair(languageTag: String, wordANormalized: String, wordBNormalized: String): Int
+
     /** Every bigram row, for backup/export. */
     @Query("SELECT * FROM user_word_bigram")
     suspend fun getAll(): List<UserWordBigram>

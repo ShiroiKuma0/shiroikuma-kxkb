@@ -303,4 +303,9 @@ object DatabaseModule {
 
     @Provides
     fun provideVoiceCorpusDao(database: KeyboardDatabase): VoiceCorpusDao = database.voiceCorpusDao()
+
+    @Provides
+    fun provideWordCorrectionDao(
+        database: KeyboardDatabase
+    ): com.urik.keyboard.data.database.WordCorrectionDao = database.wordCorrectionDao()
 }

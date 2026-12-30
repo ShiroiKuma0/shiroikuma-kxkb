@@ -116,6 +116,11 @@ constructor(
     @Inject
     lateinit var voiceCorpusBackup: VoiceCorpusBackup
 
+    /** The corrections go with the word pairs they shape. Null in the hand-built engines that have none. */
+    @Inject
+    @JvmField
+    var wordCorrectionDao: com.urik.keyboard.data.database.WordCorrectionDao? = null
+
     private val corpusAvailable: Boolean get() = ::voiceCorpusBackup.isInitialized
 
     /**
@@ -386,7 +391,20 @@ constructor(
                         .put("lastUsed", b.lastUsed)
                 )
             }
-            JSONObject().put("bigrams", arr) to arr.length()
+            val corrections = JSONArray()
+            wordCorrectionDao?.getAll()?.forEach { c ->
+                corrections.put(
+                    JSONObject()
+                        .put("languageTag", c.languageTag)
+                        .put("side", c.side)
+                        .put("context", c.contextWord)
+                        .put("wrong", c.wrong)
+                        .put("right", c.right)
+                        .put("count", c.count)
+                        .put("lastUsed", c.lastUsed)
+                )
+            }
+            JSONObject().put("bigrams", arr).put("corrections", corrections) to arr.length()
         }
 
         BackupPart.BLACKLIST -> {
@@ -546,6 +564,20 @@ constructor(
                     wordANormalized = o.getString("wordA"),
                     wordBNormalized = o.getString("wordB"),
                     frequency = o.optInt("frequency", 1),
+                    lastUsed = o.optLong("lastUsed", System.currentTimeMillis())
+                )
+            }
+            // Absent from archives written before the corrections existed.
+            val corrections = json.optJSONArray("corrections") ?: JSONArray()
+            for (i in 0 until corrections.length()) {
+                val o = corrections.getJSONObject(i)
+                wordCorrectionDao?.put(
+                    languageTag = o.getString("languageTag"),
+                    side = o.getString("side"),
+                    contextWord = o.getString("context"),
+                    wrong = o.getString("wrong"),
+                    right = o.getString("right"),
+                    count = o.optInt("count", 1),
                     lastUsed = o.optLong("lastUsed", System.currentTimeMillis())
                 )
             }

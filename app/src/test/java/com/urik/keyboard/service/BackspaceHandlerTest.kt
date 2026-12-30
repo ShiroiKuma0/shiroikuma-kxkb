@@ -15,6 +15,7 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -132,7 +133,7 @@ class BackspaceHandlerTest {
         advanceUntilIdle()
 
         verify(mockSuggestionPipeline, never()).learnWordAndInvalidateCache(any(), any())
-        verify(mockSuggestionPipeline, never()).recordWordUsage(any())
+        verify(mockSuggestionPipeline, never()).recordWordUsage(any(), any())
     }
 
     // ---- Bug 1: dropping a post-commit bar via backspace restores the custom default row, not a blank bar. ----
@@ -199,7 +200,7 @@ class BackspaceHandlerTest {
         verify(mockOutputBridge, never()).setComposingRegion(any(), any())
         assertEquals("", realInputState.displayBuffer)
         assertEquals(-1, realInputState.composingRegionStart)
-        verify(mockSuggestionPipeline, never()).requestSuggestions(any(), any())
+        verify(mockSuggestionPipeline, never()).requestSuggestions(any(), any(), anyOrNull())
         verify(mockOutputBridge).deleteSurroundingText(1, 0)
     }
 }

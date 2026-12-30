@@ -326,6 +326,8 @@
     <string name="keyboard_ui_section_cluster">クラスターキー</string>
     <string name="keyboard_ui_item_left_char_pos">左の文字の位置</string>
     <string name="keyboard_ui_item_right_char_pos">右の文字の位置</string>
+    <string name="keyboard_ui_cluster_swipe">単語の途中でのスワイプの長さ</string>
+    <string name="keyboard_ui_cluster_swipe_summary">単位は dp。単語の途中では、これより短い上下のスワイプは、数字・記号・操作ではなく文字の入力になります。値を大きくするほど、誤入力が減ります。</string>
     <string name="keyboard_ui_emoji_button">絵文字ボタン</string>
     <string name="keyboard_ui_emoji_button_on">候補バーの右端に 😊 ボタンを表示</string>
     <string name="keyboard_ui_emoji_button_off">非表示 — 絵文字はレイアウトの絵文字キーから開きます</string>
@@ -333,6 +335,17 @@
     <string name="keyboard_ui_item_voice_unknown">音声の印 · 未知の単語</string>
     <string name="keyboard_ui_item_voice_replaced">音声の印 · 以前の修正で置換</string>
     <string name="keyboard_ui_item_voice_corrected">音声の印 · ここで修正</string>
+    <string name="keyboard_ui_section_correction">修正バー</string>
+    <string name="keyboard_ui_correction_strip">修正バーを表示</string>
+    <string name="keyboard_ui_correction_strip_summary">クラスターキーのキーボードのみ。候補バーの上の行に、直前に入力した単語と、同じ打ち方で書ける別の単語を表示します。タップ1回で、単語とその学習内容をまとめて修正します。</string>
+    <string name="keyboard_ui_correction_alarm">疑わしい単語を振動で知らせる</string>
+    <string name="keyboard_ui_correction_alarm_summary">「in the」のつもりの「it the」のように、打ち間違いと思われる単語があると、長めに2回振動します</string>
+    <string name="keyboard_ui_correction_alarm_strength">振動の強さ</string>
+    <string name="correction_strip_replace">%1$s を %2$s に置き換える</string>
+    <string name="correction_strip_undo">元に戻す：%1$s を %2$s に戻す</string>
+    <string name="editor_correction_height">修正バーの高さを個別に設定</string>
+    <string name="editor_correction_height_general">オフ：kxkb UI で設定した高さを使います。</string>
+    <string name="editor_correction_height_own">%1$d dp（このレイアウトのみ）</string>
     <string name="keyboard_ui_section_suggestion">候補バー</string>
     <string name="keyboard_ui_custom_suggestions">カスタム候補</string>
     <string name="keyboard_ui_custom_suggestions_summary">自分で決めた単語、語句、記号 — 予測がないときに表示され、入力中は候補の後ろに追加されます</string>

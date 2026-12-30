@@ -58,7 +58,9 @@ data class KeyboardLayout(
      * the SAME per-key height on every page — symbols/alt/numpad then normalise to the letters height instead
      * of each page being clamped to its own row count. 0 when unknown.
      */
-    val referenceRows: Int = 0
+    val referenceRows: Int = 0,
+    /** This layout's own height for the correction strip (dp), or null for the kxkb UI's. */
+    val correctionStripHeightDp: Float? = null
 )
 
 sealed class KeyboardKey {

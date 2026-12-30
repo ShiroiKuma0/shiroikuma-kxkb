@@ -29,9 +29,20 @@ class FlickGestureDetector {
      */
     private var populatedDirections: (KeyboardKey.FlickKey) -> Set<FlickDirection> = { ALL_DIRECTIONS }
 
+    /**
+     * Whether the key asks for a CLEAR swipe in this direction right now — see [directionAt]. The host decides:
+     * it knows whether a word is being typed and what the position holds.
+     */
+    private var needsClearSwipe: (KeyboardKey.FlickKey, FlickDirection) -> Boolean = { _, _ -> false }
+
+    /** How long a clear swipe is, in dp; never shorter than an ordinary one. */
+    var clearSwipeDp = DEFAULT_CLEAR_SWIPE_DP
+
     private var activeKey: KeyboardKey.FlickKey? = null
     private var originX = 0f
     private var originY = 0f
+    private var lastX = 0f
+    private var lastY = 0f
     private var downTime = 0L
     private var currentDirection = FlickDirection.NONE
 
@@ -44,6 +55,22 @@ class FlickGestureDetector {
     /** Teach the detector which directions a given key carries — see [populatedDirections]. */
     fun setPopulatedDirectionsProvider(provider: (KeyboardKey.FlickKey) -> Set<FlickDirection>) {
         populatedDirections = provider
+    }
+
+    /** Teach the detector where a short slide must stay a tap — see [needsClearSwipe]. */
+    fun setClearSwipeProvider(provider: (KeyboardKey.FlickKey, FlickDirection) -> Boolean) {
+        needsClearSwipe = provider
+    }
+
+    /**
+     * Commit the in-progress gesture where the finger was last seen, without waiting for its release: in fast
+     * typing the next key goes down before this one is lifted. Does nothing when no key is pressed.
+     */
+    fun finish() {
+        val key = activeKey ?: return
+        val direction = directionAt(key, lastX - originX, lastY - originY)
+        reset()
+        listener?.onFlickCommit(key, direction)
     }
 
     /**
@@ -78,6 +105,8 @@ class FlickGestureDetector {
                 activeKey = key
                 originX = event.x
                 originY = event.y
+                lastX = event.x
+                lastY = event.y
                 downTime = System.currentTimeMillis()
                 listener?.onFlickStart(key, event.x, event.y)
                 true
@@ -93,6 +122,8 @@ class FlickGestureDetector {
 
     private fun onMove(event: MotionEvent): Boolean {
         val key = activeKey ?: return false
+        lastX = event.x
+        lastY = event.y
         val newDir = directionAt(key, event.x - originX, event.y - originY)
         if (newDir != currentDirection) {
             currentDirection = newDir
@@ -124,9 +155,21 @@ class FlickGestureDetector {
         return true
     }
 
+    /**
+     * The direction of a slide, or NONE while it is still a tap. Where [needsClearSwipe] says so, a slide
+     * that is short or slanted is a tap too: a finger typing fast slips a few millimetres before it lifts,
+     * and that put numbers into the middle of words.
+     */
     private fun directionAt(key: KeyboardKey.FlickKey, dx: Float, dy: Float): FlickDirection {
         val dist = sqrt(dx * dx + dy * dy)
-        return if (dist >= flickCommitPx) computeDirection(key, dx, dy) else FlickDirection.NONE
+        if (dist < flickCommitPx) return FlickDirection.NONE
+        val direction = computeDirection(key, dx, dy)
+        if (needsClearSwipe(key, direction)) {
+            val axis = DIRECTION_ANGLES.first { it.first == direction }.second
+            val slant = angularDistance(Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())), axis)
+            if (dist < clearSwipeDp * density || slant > MAX_CLEAR_SWIPE_SLANT_DEGREES) return FlickDirection.NONE
+        }
+        return direction
     }
 
     /**
@@ -179,19 +222,26 @@ class FlickGestureDetector {
         activeKey = null
         originX = 0f
         originY = 0f
+        lastX = 0f
+        lastY = 0f
         downTime = 0L
         currentDirection = FlickDirection.NONE
     }
 
-    private companion object {
-        const val FLICK_COMMIT_DP = 20f
-        const val TAP_TIMEOUT_MS = 300L
+    companion object {
+        const val DEFAULT_CLEAR_SWIPE_DP = 40
+
+        /** How far off its direction a clear swipe may lean. */
+        private const val MAX_CLEAR_SWIPE_SLANT_DEGREES = 30.0
+
+        private const val FLICK_COMMIT_DP = 20f
+        private const val TAP_TIMEOUT_MS = 300L
 
         /** How far a gesture may sit off a populated direction and still snap to it. */
-        const val MAX_SNAP_DEGREES = 67.5
+        private const val MAX_SNAP_DEGREES = 67.5
 
         /** Cardinals first, so an exact tie between a cardinal and a diagonal resolves to the cardinal. */
-        val DIRECTION_ANGLES = listOf(
+        private val DIRECTION_ANGLES = listOf(
             FlickDirection.RIGHT to 0.0,
             FlickDirection.DOWN to 90.0,
             FlickDirection.LEFT to 180.0,
@@ -202,6 +252,6 @@ class FlickGestureDetector {
             FlickDirection.UP_RIGHT to -45.0
         )
 
-        val ALL_DIRECTIONS: Set<FlickDirection> = DIRECTION_ANGLES.map { it.first }.toSet()
+        private val ALL_DIRECTIONS: Set<FlickDirection> = DIRECTION_ANGLES.map { it.first }.toSet()
     }
 }

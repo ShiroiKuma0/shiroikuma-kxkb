@@ -51,6 +51,7 @@ import com.urik.keyboard.service.LanguageManager
 import com.urik.keyboard.service.PostureDetector
 import com.urik.keyboard.settings.SettingsRepository
 import com.urik.keyboard.theme.ThemeManager
+import com.urik.keyboard.ui.keyboard.components.CorrectionStripView
 import com.urik.keyboard.ui.keyboard.components.KeyboardLayoutManager
 import com.urik.keyboard.utils.CacheMemoryManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -123,6 +124,12 @@ class KeyboardEditorActivity : AppCompatActivity() {
 
     /** True while [renderTopBar] fills the candidates box, so its watcher does not read that as typing. */
     private var bindingTopBar = false
+
+    /** The sample of the correction strip above the live preview, the look it is drawn in, and the height
+     *  the kxkb UI gives it where the layout has none of its own. */
+    private var stripPreview: CorrectionStripView? = null
+    private var stripLook = CorrectionStripView.Look(YELLOW, android.graphics.Color.BLACK, android.graphics.Typeface.DEFAULT, 1f)
+    private var generalStripHeightDp = CorrectionStripView.DEFAULT_HEIGHT_DP
     private var topBarPending = false
 
     private val layoutManager by lazy {
@@ -571,6 +578,26 @@ class KeyboardEditorActivity : AppCompatActivity() {
                     }
                 )
             }
+            stripPreview = null
+            generalStripHeightDp = (knobs.correctionStripHeightDp ?: CorrectionStripView.DEFAULT_HEIGHT_DP.toFloat()).toInt()
+            if (settings.correctionStripEnabled && hasClusterKeys()) {
+                val colors = themeManager.currentTheme.value.colors
+                stripLook = CorrectionStripView.Look(
+                    accent = dims.suggestionColor ?: colors.suggestionText,
+                    background = dims.suggestionBgColor ?: colors.suggestionBarBackground,
+                    typeface = com.urik.keyboard.service.KeyboardFonts.typeface(
+                        this@KeyboardEditorActivity, dims.suggestionFont ?: ""
+                    ),
+                    textScale = dims.suggestionTextScale
+                )
+                val strip = CorrectionStripView(this@KeyboardEditorActivity)
+                strip.setItems(STRIP_SAMPLE)
+                previewContainer.addView(
+                    strip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
+                )
+                stripPreview = strip
+                showStripPreview(layout.correctionStripHeightDp?.toInt() ?: generalStripHeightDp)
+            }
             previewContainer.addView(frame)
         }
     }
@@ -932,6 +959,98 @@ class KeyboardEditorActivity : AppCompatActivity() {
             addView(sw)
             setOnClickListener { sw.toggle() }
         })
+        if (hasClusterKeys()) layoutContainer.addView(correctionStripOption())
+    }
+
+    /** Only a cluster board shows the correction strip: no other has words that share their taps. */
+    private fun hasClusterKeys(): Boolean = working.toString().contains("\"type\":\"cluster\"")
+
+    /**
+     * This layout's own height for the correction strip. Off = the height set in the kxkb UI, and the field is
+     * absent from the layout; the preview above shows the strip at the height that holds.
+     */
+    private fun correctionStripOption(): View {
+        val own = working.optDouble(STRIP_HEIGHT, Double.NaN).takeIf { !it.isNaN() }?.toInt()
+        val value = TextView(this).apply {
+            setTextColor(ChromeColors.note)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            text = if (own == null) {
+                getString(R.string.editor_correction_height_general)
+            } else {
+                getString(R.string.editor_correction_height_own, own)
+            }
+        }
+        val sw = KxkbSwitch(this).apply {
+            isChecked = own != null
+            setOnCheckedChangeListener { _, on ->
+                if (on) working.put(STRIP_HEIGHT, generalStripHeightDp) else working.remove(STRIP_HEIGHT)
+                layoutContainer.post { commit() }
+            }
+        }
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(
+                LinearLayout(this@KeyboardEditorActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(TextView(this@KeyboardEditorActivity).apply {
+                        text = getString(R.string.editor_correction_height)
+                        setTextColor(YELLOW)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                    })
+                    addView(value)
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
+            addView(sw)
+            setOnClickListener { sw.toggle() }
+        }
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(head)
+        }
+        if (own != null) {
+            column.addView(android.widget.SeekBar(this).apply {
+                max = CorrectionStripView.MAX_HEIGHT_DP - CorrectionStripView.MIN_HEIGHT_DP
+                progress = own.coerceIn(CorrectionStripView.MIN_HEIGHT_DP, CorrectionStripView.MAX_HEIGHT_DP) -
+                    CorrectionStripView.MIN_HEIGHT_DP
+                contentDescription = getString(R.string.editor_correction_height)
+                val tint = android.content.res.ColorStateList.valueOf(ChromeColors[ChromeRole.SLIDER_ACTIVE])
+                progressTintList = tint
+                thumbTintList = tint
+                setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: android.widget.SeekBar, progress: Int, fromUser: Boolean) {
+                        val dp = CorrectionStripView.MIN_HEIGHT_DP + progress
+                        value.text = getString(R.string.editor_correction_height_own, dp)
+                        showStripPreview(dp)
+                    }
+
+                    override fun onStartTrackingTouch(bar: android.widget.SeekBar) {}
+
+                    override fun onStopTrackingTouch(bar: android.widget.SeekBar) {
+                        working.put(STRIP_HEIGHT, CorrectionStripView.MIN_HEIGHT_DP + bar.progress)
+                        layoutContainer.post { commit() }
+                    }
+                })
+            })
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(2), 0, dp(2))
+            addView(
+                View(this@KeyboardEditorActivity).apply { setBackgroundColor(ChromeColors.note) },
+                LinearLayout.LayoutParams(dp(2), ViewGroup.LayoutParams.MATCH_PARENT).apply { marginEnd = dp(10) }
+            )
+            addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+    }
+
+    private fun showStripPreview(heightDp: Int) {
+        val strip = stripPreview ?: return
+        val px = (heightDp * resources.displayMetrics.density).toInt()
+        strip.setLook(stripLook, px)
+        strip.layoutParams = strip.layoutParams?.apply { height = px }
     }
 
     // ---- Suggestion-bar candidates --------------------------------------------------------------
@@ -1234,6 +1353,14 @@ class KeyboardEditorActivity : AppCompatActivity() {
         private const val STATE_CREATED_FROM = "created_from"
 
         private val MODE_ORDER = listOf("letters", "numbers", "symbols", "symbols_secondary", "numpad")
+
+        /** The layout field with its own strip height (dp). */
+        private const val STRIP_HEIGHT = "correctionStripHeightDp"
+
+        private val STRIP_SAMPLE = listOf(
+            com.urik.keyboard.service.CorrectionItem(1, "it", listOf("in", "on")),
+            com.urik.keyboard.service.CorrectionItem(2, "it's", listOf("its"))
+        )
 
         fun intent(context: Context, entry: LayoutEntry): Intent =
             Intent(context, KeyboardEditorActivity::class.java).apply {

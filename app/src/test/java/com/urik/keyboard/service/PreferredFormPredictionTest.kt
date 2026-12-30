@@ -227,4 +227,14 @@ class PreferredFormPredictionTest {
 
         assertTrue("a blocked form stays blocked, got: $words", "it's" !in words)
     }
+
+    @Test
+    fun `the words that share the taps of a word are found from the word alone`() = runTest {
+        // "in" ends on a side letter of its key, so read as a buffer it would only ever find "in" and "on".
+        assertEquals("it", spellCheckManager.tapsFor("in"))
+        assertEquals("ith", spellCheckManager.tapsFor("It's"))
+        assertEquals(listOf("it", "on"), spellCheckManager.tapRivals("in", "en", 2))
+        assertEquals("its", spellCheckManager.tapRivals("it's", "en", 2).first())
+        assertEquals("it's", spellCheckManager.tapRivals("its", "en", 2).first())
+    }
 }

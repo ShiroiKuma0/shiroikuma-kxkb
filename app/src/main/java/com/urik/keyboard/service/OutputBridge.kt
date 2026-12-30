@@ -59,6 +59,17 @@ class OutputBridge(
         0
     }
 
+    /**
+     * Where the caret stands, or null when the field does not say: [safeGetCursorPosition] counts the text
+     * instead, which is right only as long as the text is shorter than what it asks for.
+     */
+    fun caretPosition(): Int? {
+        val read = safeGetCursorPosition()
+        if (read < MAX_CURSOR_POSITION_CHARS) return read
+        val reported = state.selectionStateTracker.getCurrentState().selectionStart
+        return maxOf(read, reported).takeIf { reported >= MAX_CURSOR_POSITION_CHARS }
+    }
+
     fun highlightCurrentWord() {
         try {
             if (state.displayBuffer.isNotEmpty()) {
@@ -170,6 +181,43 @@ class OutputBridge(
         if (start < 0 || text.isEmpty()) return
         ic?.setComposingRegion(start, start + text.length)
         state.onRecompositionSucceeded(text, start)
+    }
+
+    /**
+     * Replace the [length] characters at [start] — a word behind the caret — with [word] and leave the caret
+     * at [caret]. The word in progress, if any, stays in progress: it only moves by the difference in length.
+     * [caretMoves] says whether [caret] differs from where the caret stands now — the field reports only then.
+     */
+    fun replaceWord(start: Int, length: Int, word: String, caret: Int, caretMoves: Boolean) {
+        val connection = ic ?: return
+        val shift = word.length - length
+        val composing = state.displayBuffer
+        val composingStart =
+            if (composing.isNotEmpty() && state.composingRegionStart > start) state.composingRegionStart + shift else -1
+        val composingEnd = if (composingStart == -1) -1 else composingStart + composing.length
+
+        val expected = InputStateManager.ExpectedTypingOus(composingStart, composingEnd, caret)
+        state.clearPendingTypingOus()
+        when {
+            composingStart == -1 -> state.isActivelyEditing = caretMoves
+            caretMoves -> state.enqueueTypingOus(expected)
+        }
+        state.expectSettling(expected, android.os.SystemClock.uptimeMillis() + SETTLE_MS)
+        state.selectionStateTracker.setExpectedPositionAfterOperation(caret)
+
+        connection.beginBatchEdit()
+        try {
+            connection.setComposingRegion(start, start + length)
+            connection.commitText(word, 1)
+            connection.setSelection(caret, caret)
+            if (composingStart != -1) {
+                connection.setComposingRegion(composingStart, composingEnd)
+                state.composingRegionStart = composingStart
+            }
+        } finally {
+            connection.endBatchEdit()
+        }
+        state.lastKnownCursorPosition = caret
     }
 
     fun commitPreviousSwipeAndInsertSpace() {
@@ -342,6 +390,8 @@ class OutputBridge(
     }
 
     companion object {
+        /** How long a replaced word may take to settle in a field that reports every step. */
+        const val SETTLE_MS = 300L
         const val MAX_CURSOR_POSITION_CHARS = 1000
         const val MAX_COMPOSING_REASSERTIONS = 2
         const val WORD_BOUNDARY_CONTEXT_LENGTH = 64

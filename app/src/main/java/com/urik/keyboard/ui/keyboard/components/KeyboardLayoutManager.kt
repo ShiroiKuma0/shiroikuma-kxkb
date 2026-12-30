@@ -166,6 +166,7 @@ class KeyboardLayoutManager(
         // Let the detector widen a key's sectors to the directions that key really carries (see
         // FlickGestureDetector.computeDirection) — resolved against the face that would actually commit.
         detector.setPopulatedDirectionsProvider { key -> populatedFlickDirections(key) }
+        detector.setClearSwipeProvider { key, direction -> needsClearSwipe(key, direction) }
         detector.setFlickListener(object : FlickGestureDetector.FlickListener {
             override fun onFlickStart(key: KeyboardKey.FlickKey, anchorX: Float, anchorY: Float) {}
             override fun onFlickDirectionChanged(
@@ -271,6 +272,31 @@ class KeyboardLayoutManager(
         FlickGestureDetector.FlickDirection.UP_RIGHT -> firstFlickPosition(key, "upRight", "up", "right")
         FlickGestureDetector.FlickDirection.DOWN_LEFT -> firstFlickPosition(key, "downLeft", "down", "left")
         FlickGestureDetector.FlickDirection.DOWN_RIGHT -> firstFlickPosition(key, "downRight", "down", "right")
+    }
+
+    /** Whether letters are being typed right now, on a cluster board. Set by the service. */
+    var isMidWord: () -> Boolean = { false }
+
+    /** How long a swipe to a number, a mark or an action must be in the middle of a word (dp). */
+    fun updateClusterSwipe(dp: Int) {
+        flickGestureDetector.clearSwipeDp = dp
+    }
+
+    /**
+     * In the middle of a word a cluster key's number, mark or action takes a clear swipe; a short slide types
+     * the letter. Left and right stay easy (letters of the same key), and so does any direction that holds a
+     * letter. With the compass guide up the finger was held on purpose, so an ordinary swipe is enough.
+     */
+    private fun needsClearSwipe(
+        key: KeyboardKey.FlickKey,
+        direction: FlickGestureDetector.FlickDirection
+    ): Boolean {
+        if (key.clusterMains.isEmpty() || flickPopup != null) return false
+        val pos = effectiveFlickPosition(key, direction)
+        if (pos == "center" || pos == "left" || pos == "right") return false
+        val face = flickFace(key, lastKeyboardState)
+        if (!face.center.any { it.isLetter() } || !isMidWord()) return false
+        return key.bindings[pos] != null || flickCharAt(face, pos)?.any { it.isLetter() } != true
     }
 
     private fun handleFlickBinding(binding: KeyboardKey.FlickBinding) {
@@ -679,6 +705,28 @@ class KeyboardLayoutManager(
     }
 
     // --- Compass long-press extra-key strip ("XK") ------------------------------------------------------
+    /** The flick key whose press owns the one gesture detector; a later press takes it over. */
+    private var flickOwner: View? = null
+
+    /** The owner went down while another flick key was still held. */
+    private var flickOverlapped = false
+
+    /**
+     * A flick key goes down while [flickOwner] is still held, as happens all the time in fast typing: the held
+     * key is entered now, in the order pressed, and its release is ignored. Both presses share one detector, so
+     * without this the first letter was lost and the second one's swipe was measured from the first finger.
+     */
+    private fun finishHeldFlickKey() {
+        cancelFlickStripTimer()
+        cancelFlickGuideTimer()
+        cancelArrowRepeat()
+        cancelVoiceHold()
+        if (flickStripActive) dismissFlickStrip()
+        flickOwner = null
+        flickOverlapped = false
+        flickGestureDetector.finish()
+    }
+
     private val flickStripHandler = Handler(Looper.getMainLooper())
     private var flickStripRunnable: Runnable? = null
     private var flickStripActive = false
@@ -1174,8 +1222,25 @@ class KeyboardLayoutManager(
         customKeyMappings = mappings
     }
 
+    /** Until when the alarm plays: a key's own tick would cut it off, for one vibrator plays one thing. */
+    private var alarmUntil = 0L
+
+    /**
+     * The correction alarm: two long pulses, unlike anything a key does, at [strength] of its own (1–255) and
+     * whether or not the keys vibrate.
+     */
+    fun triggerCorrectionAlarm(strength: Int) {
+        val amplitude =
+            if (supportsAmplitudeControl) strength.coerceIn(1, 255) else android.os.VibrationEffect.DEFAULT_AMPLITUDE
+        val scale = HapticSignature.durationScaleFor(strength)
+        alarmUntil = 0L
+        vibrateEffect(HapticSignature.CorrectionAlarm.createEffect(amplitude, scale))
+        alarmUntil = android.os.SystemClock.uptimeMillis() + (HapticSignature.CorrectionAlarm.durationMs * scale).toLong()
+    }
+
     private fun vibrateEffect(effect: android.os.VibrationEffect) {
         val v = vibrator ?: return
+        if (android.os.SystemClock.uptimeMillis() < alarmUntil) return
         try {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
                 vibrationAttributes != null
@@ -1376,7 +1441,8 @@ class KeyboardLayoutManager(
                 isRTL = layout.isRTL,
                 script = layout.script,
                 showFlickHints = layout.showFlickHints,
-                hardwareKeymap = layout.hardwareKeymap
+                hardwareKeymap = layout.hardwareKeymap,
+                correctionStripHeightDp = layout.correctionStripHeightDp
             )
 
         val keyboardContainer =
@@ -2166,8 +2232,13 @@ class KeyboardLayoutManager(
     internal fun flickTouchListener(key: KeyboardKey.FlickKey): View.OnTouchListener =
         View.OnTouchListener { view, event ->
             val keyAt = { _: Float, _: Float -> view.getTag(R.id.key_data) as? KeyboardKey }
+            if (event.action != MotionEvent.ACTION_DOWN && flickOwner !== view) return@OnTouchListener true
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
+                    val overlaps = flickOwner != null && flickOwner !== view
+                    if (overlaps) finishHeldFlickKey()
+                    flickOwner = view
+                    flickOverlapped = overlaps
                     // Flick keys own their whole gesture. Stop the parent keyboard view from
                     // intercepting and cancelling the flick mid-swipe — without this, certain
                     // keys (e.g. さ) had their flick cancelled on longer swipes, dropping input.
@@ -2226,6 +2297,7 @@ class KeyboardLayoutManager(
                         flickGestureDetector.handleTouchEvent(event, keyAt)
                     }
                 MotionEvent.ACTION_UP -> {
+                    flickOwner = null
                     cancelFlickStripTimer()
                     cancelFlickGuideTimer()
                     val wasRepeating = arrowRepeatActive
@@ -2248,6 +2320,7 @@ class KeyboardLayoutManager(
                     }
                 }
                 MotionEvent.ACTION_CANCEL -> {
+                    flickOwner = null
                     cancelFlickStripTimer()
                     cancelFlickGuideTimer()
                     val wasRepeating = arrowRepeatActive
@@ -2270,6 +2343,15 @@ class KeyboardLayoutManager(
     @VisibleForTesting
     @SuppressLint("ClickableViewAccessibility")
     internal fun cleanupButton(button: Button) {
+        if (button === flickOwner) {
+            if (flickOverlapped) {
+                // The key before it redrew the board (a capital used up): this press gets no release any more.
+                flickStripHandler.post { if (flickOwner === button) finishHeldFlickKey() }
+            } else {
+                flickOwner = null
+                flickGestureDetector.cancel()
+            }
+        }
         buttonLongPressRunnables.remove(button)
         buttonPendingCallbacks.remove(button)?.let { pending ->
             pending.handler.removeCallbacks(pending.runnable)

@@ -1081,6 +1081,61 @@ constructor(
     }
 
     /**
+     * The taps that spell [word] on the active cluster board, as a buffer (each tap its key's centre letter,
+     * the apostrophe costing none) — for a word that stands in the text and whose taps are long gone. Null
+     * where no key of the word is ambiguous: a flat board, or a word of another alphabet.
+     */
+    fun tapsFor(word: String): String? {
+        val bands = clusterBands
+        if (bands.isEmpty()) return null
+        val folded = foldClusterBuffer(word).filter { it != '\'' }
+        if (folded.isEmpty()) return null
+        val taps = StringBuilder(folded.length)
+        for (c in folded) {
+            if (!c.isLetter()) return null
+            taps.append(if (c in bands) c else bands.entries.firstOrNull { c in it.value }?.key ?: c)
+        }
+        return taps.toString().takeIf { t -> t.any { it in bands } }
+    }
+
+    /**
+     * The words that the taps of [word] spell just as well — what may have been meant instead — likeliest
+     * first: the other form of a contraction ("it's" / "its"), then the words typed most, then the commonest.
+     * A word far rarer than the best of them ([RIVAL_RARITY]) is left out unless it is typed.
+     */
+    suspend fun tapRivals(word: String, languageCode: String, limit: Int): List<String> {
+        val taps = tapsFor(word) ?: return emptyList()
+        val bands = clusterBands
+        val sets = taps.map { bands[it] ?: setOf(it) }
+        val own = wordNormalizer.canonicalizeApostrophes(word).lowercase()
+        val dictionary = getUrikDictionary(languageCode)?.clusterCandidates(sets, RIVAL_POOL).orEmpty()
+        val best = dictionary.maxOfOrNull { it.second } ?: 0L
+        val frequencies = LinkedHashMap<String, Long>()
+        dictionary.forEach { (w, f) -> frequencies.merge(w.lowercase(), f, ::maxOf) }
+        val contractions = if (languageCode == "en") {
+            Contractions.candidatesForBands(sets).associate { (form, _) -> form.lowercase() to form }
+        } else {
+            emptyMap()
+        }
+        val typed = wordFrequencyRepository
+            .topWords(languageCode, TYPED_HISTORY_SCAN)
+            .filter { (w, count) -> count >= 2 && w.all { it.isLetter() } && spellsTaps(w, taps) }
+            .toMap()
+        val bareOwn = own.replace("'", "")
+        return (contractions.keys + frequencies.keys + typed.keys)
+            .distinct()
+            .filter { it != own && !isWordBlacklisted(it) }
+            .filter { it in contractions || it in typed || it == bareOwn || (frequencies[it] ?: 0L) * RIVAL_RARITY >= best }
+            .sortedWith(
+                compareByDescending<String> { it.replace("'", "") == bareOwn }
+                    .thenByDescending { typed[it] ?: 0 }
+                    .thenByDescending { frequencies[it] ?: 0L }
+            )
+            .take(limit)
+            .map { contractions[it] ?: it }
+    }
+
+    /**
      * A stored single-letter learned surface is a sentence-start auto-cap artifact ("A" for Czech "a"),
      * never deliberate casing — fold it so it can't shadow the lowercase dictionary word and doesn't
      * display capitalized mid-sentence (sentence-start recasing still capitalizes it there).
@@ -2301,6 +2356,11 @@ constructor(
         // carries it forward), so this is an in-memory scan of a few thousand short strings — and a word
         // outside your top 2 000 in one language is one you have typed a handful of times at most.
         const val TYPED_HISTORY_SCAN = 2000
+
+        // Same-tap rivals ([tapRivals]): how many are looked at, and how much rarer than the commonest a
+        // word you do not type may be ("lab" is 58 times rarer than "let", "lan" 625 times).
+        const val RIVAL_POOL = 40
+        const val RIVAL_RARITY = 100L
         const val TYPED_HISTORY_MAX_RESULTS = 8
         const val FOLD_MEMO_MAX = 8000
         const val CONTRACTION_DOMINANCE_RATIO = 20L

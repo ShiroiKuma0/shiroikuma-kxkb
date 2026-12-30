@@ -157,6 +157,21 @@ sealed class HapticSignature {
         }
     }
 
+    /** A word just typed looks wrong: two pulses, each twice as long as any key's. */
+    data object CorrectionAlarm : HapticSignature() {
+        override val durationMs = 240L
+
+        override fun createEffect(baseAmplitude: Int, durationScale: Float): VibrationEffect {
+            val amplitude =
+                if (baseAmplitude == VibrationEffect.DEFAULT_AMPLITUDE) baseAmplitude else baseAmplitude.coerceIn(1, 255)
+            return VibrationEffect.createWaveform(
+                scaledTimings(longArrayOf(0, 75, 90, 75), durationScale),
+                intArrayOf(0, amplitude, 0, amplitude),
+                -1
+            )
+        }
+    }
+
     data object NumberClick : HapticSignature() {
         override val durationMs = 25L
 

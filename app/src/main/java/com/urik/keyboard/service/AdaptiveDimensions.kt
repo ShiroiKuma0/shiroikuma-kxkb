@@ -66,6 +66,8 @@ data class AdaptiveDimensions(
     val clusterRightOffsetPx: Int? = null,
     // Suggestion / candidate bar overrides (height reuses suggestionBarHeightPx, scaled in applyTo).
     val suggestionBgColor: Int? = null,
+    /** Correction strip height; null = [CorrectionStripView.DEFAULT_HEIGHT_DP]. */
+    val correctionStripHeightPx: Int? = null,
     val suggestionFont: String? = null,
     val suggestionWeight: Int? = null,
     val suggestionTextScale: Float = 1f,

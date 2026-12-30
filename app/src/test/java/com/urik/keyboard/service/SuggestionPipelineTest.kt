@@ -151,6 +151,23 @@ class SuggestionPipelineTest {
     }
 
     @Test
+    fun `a predicted next word is paired with the word it follows`() = runTest(testDispatcher) {
+        // Nothing is composing: the text still ends with "live", which is not the word being counted.
+        whenever(mockIc.getTextBeforeCursor(any(), any())).thenReturn("They live ")
+        pipeline.recordWordUsage("in")
+        verify(mockWordFrequencyRepository).recordBigram("live", "in", "en")
+    }
+
+    @Test
+    fun `a composing word is paired with the word before it`() = runTest(testDispatcher) {
+        // On a cluster board the text holds the taps' centre letters, not the word.
+        whenever(mockIc.getTextBeforeCursor(any(), any())).thenReturn("They live it")
+        inputState.displayBuffer = "it"
+        pipeline.recordWordUsage("in")
+        verify(mockWordFrequencyRepository).recordBigram("live", "in", "en")
+    }
+
+    @Test
     fun `coordinatePostCommitReplacement learns word on autocorrect undo`() = runTest(testDispatcher) {
         val replacementState = PostCommitReplacementState(
             originalWord = "teh",
