@@ -17,7 +17,7 @@
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="16dp"
-        android:background="@drawable/test_field_background"
+        android:tag="box:field_line"
         android:hint="@string/test_field_hint"
         android:importantForAutofill="no"
         android:inputType="textMultiLine|textCapSentences|textNoSuggestions"

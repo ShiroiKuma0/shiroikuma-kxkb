@@ -305,7 +305,7 @@
     <string name="clipboard_panel_delete_all_confirm">Zmazať všetky nepripnuté položky schránky?</string>
 
     <!-- Clipboard Accessibility -->
-    <string name="clipboard_consent_message">Urik môže čítať a ukladať obsah schránky donekonečna. Ak si to neželáte, prejdite do nastavení a vypnite históriu schránky.</string>
+    <string name="clipboard_consent_message">白い熊 kxkb môže čítať a ukladať obsah schránky donekonečna. Ak si to neželáte, prejdite do nastavení a vypnite históriu schránky.</string>
     <string name="clipboard_panel_close">Zavrieť schránku</string>
     <string name="clipboard_item_description">Položka schránky: %1$s</string>
     <string name="clipboard_item_pin">Pripnúť položku schránky</string>

@@ -343,7 +343,7 @@
     <string name="clipboard_panel_empty">クリップボード履歴はありません</string>
     <string name="clipboard_panel_delete_all">すべて削除</string>
     <string name="clipboard_panel_delete_all_confirm">ピン留めされていないクリップボードの項目をすべて削除しますか？</string>
-    <string name="clipboard_consent_message">Urikはクリップボードの内容を無期限に読み取り・保存できます。不要な場合は設定でクリップボード履歴をオフにしてください。</string>
+    <string name="clipboard_consent_message">白い熊 kxkbはクリップボードの内容を無期限に読み取り・保存できます。不要な場合は設定でクリップボード履歴をオフにしてください。</string>
     <string name="clipboard_panel_close">クリップボードを閉じる</string>
 
     <!-- Clipboard Accessibility -->
@@ -402,14 +402,12 @@
     <string name="chrome_about_package">パッケージ</string>
     <string name="chrome_about_version">バージョン</string>
     <string name="chrome_about_version_code">バージョンコード</string>
-    <string name="chrome_about_upstream_version">元のバージョン</string>
     <string name="chrome_about_build">ビルド</string>
     <string name="chrome_about_first_installed">初回インストール</string>
     <string name="chrome_about_this_installed">このバージョンのインストール</string>
     <string name="chrome_about_running_since">起動日時</string>
     <string name="chrome_about_running_for">%1$d日%2$d時間%3$d分</string>
     <string name="chrome_about_author">作者</string>
-    <string name="chrome_about_based_on">元のアプリ</string>
     <string name="chrome_about_licence">ライセンス</string>
     <string name="chrome_about_source">GitHub のソースコード</string>
     <string name="chrome_about_no_browser">アドレスを開くブラウザーがインストールされていません。</string>

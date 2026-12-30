@@ -880,7 +880,7 @@
     <string name="clipboard_panel_empty">No clipboard history</string>
     <string name="clipboard_panel_delete_all">Delete All</string>
     <string name="clipboard_panel_delete_all_confirm">Delete all unpinned clipboard items?</string>
-    <string name="clipboard_consent_message">Urik can read and store clipboard contents indefinitely. If you do not want this, go to settings and turn off clipboard history.</string>
+    <string name="clipboard_consent_message">白い熊 kxkb can read and store clipboard contents indefinitely. If you do not want this, go to settings and turn off clipboard history.</string>
     <string name="clipboard_panel_close">Close clipboard</string>
 
     <!-- Clipboard Accessibility -->
@@ -1154,19 +1154,16 @@
     <string name="chrome_about_package">Package</string>
     <string name="chrome_about_version">Version</string>
     <string name="chrome_about_version_code">Version code</string>
-    <string name="chrome_about_upstream_version">Upstream version</string>
     <string name="chrome_about_build">Build</string>
     <string name="chrome_about_first_installed">First installed</string>
     <string name="chrome_about_this_installed">This version installed</string>
     <string name="chrome_about_running_since">Running since</string>
     <string name="chrome_about_running_for">%1$d d %2$d h %3$d min</string>
     <string name="chrome_about_author">Author</string>
-    <string name="chrome_about_based_on">Based on</string>
     <string name="chrome_about_licence">Licence</string>
     <string name="chrome_about_source">Source code on GitHub</string>
     <string name="chrome_about_no_browser">No browser is installed to open the address.</string>
     <string name="chrome_about_repo" translatable="false">https://github.com/ShiroiKuma0/shiroikuma-kxkb</string>
-    <string name="chrome_about_based_on_value" translatable="false">Urik by urikdev</string>
     <string name="keyboard_ui_char_card">Character card</string>
     <string name="keyboard_ui_char_card_on">Name and properties of the highlighted character, above the long-press strip</string>
     <string name="keyboard_ui_char_card_off">No card above the long-press strip</string>
@@ -1475,4 +1472,12 @@
     <string name="chrome_role_filter_state_6">Filter: state 6</string>
     <string name="chrome_role_filter_state_6_note">The sixth state of a list; further states take the colours again from the first.</string>
     <!-- /chrome roles -->
+    <string name="start_ui_note">Colours, sizes, rows, the correction strip, voice input and the backup.</string>
+    <string name="start_settings_note">Languages, typing, layouts, dictionaries and privacy.</string>
+    <string name="start_enable_note">Switch the keyboard on in the phone’s settings.</string>
+    <string name="start_tips_note">Gestures and shortcuts of the keyboard.</string>
+    <string name="start_about_note">Version, licence and source code.</string>
+    <string name="tips_title">Tips</string>
+    <string name="tip_space_title">Space Bar Menu</string>
+    <string name="tip_space_description">Slide from the space bar in any direction to choose another layout, another language or an action.</string>
 </resources>

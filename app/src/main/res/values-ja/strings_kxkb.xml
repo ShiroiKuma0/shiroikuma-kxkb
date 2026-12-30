@@ -851,4 +851,12 @@
     <string name="letters_fold_all">すべての文字を閉じる</string>
     <string name="word_pairs_sort_first">前の単語</string>
     <string name="word_lists_title">学習済みの単語と組</string>
+    <string name="start_ui_note">配色、サイズ、行、修正バー、音声入力、バックアップの設定。</string>
+    <string name="start_settings_note">言語、入力、レイアウト、辞書、プライバシーの設定。</string>
+    <string name="start_enable_note">端末の設定でこのキーボードを有効にします。</string>
+    <string name="start_tips_note">キーボードの便利な操作。</string>
+    <string name="start_about_note">バージョン、ライセンス、ソースコード。</string>
+    <string name="tips_title">使い方のヒント</string>
+    <string name="tip_space_title">スペースバーのメニュー</string>
+    <string name="tip_space_description">スペースバーからどの方向へでもスライドすると、別のレイアウト、言語、操作を選べます。</string>
 </resources>

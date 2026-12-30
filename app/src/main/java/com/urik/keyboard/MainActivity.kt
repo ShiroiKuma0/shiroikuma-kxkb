@@ -1,8 +1,9 @@
 package com.urik.keyboard
 
-import com.urik.keyboard.chrome.Pills
 import com.urik.keyboard.chrome.ChromeColors
-import com.urik.keyboard.chrome.ChromeRole
+import com.urik.keyboard.chrome.ChromeIcons.Does
+import com.urik.keyboard.chrome.ChromeIcons.Icon
+import com.urik.keyboard.chrome.Tiles
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -11,23 +12,22 @@ import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.urik.keyboard.utils.KxkbToast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.urik.keyboard.data.KeyboardRepository
 import com.urik.keyboard.model.KeyboardKey
 import com.urik.keyboard.model.KeyboardMode
 import com.urik.keyboard.settings.SettingsActivity
+import com.urik.keyboard.settings.TipsSheet
 import com.urik.keyboard.settings.theme.KeyboardPreviewRenderer
 import com.urik.keyboard.settings.theme.ThemePickerActivity
 import com.urik.keyboard.theme.ThemeManager
@@ -71,61 +71,39 @@ class MainActivity : AppCompatActivity() {
         previewContainer = null
     }
 
-    private fun createMainLayout(): android.widget.FrameLayout = android.widget.FrameLayout(this).apply {
+    /** One column that scrolls: the name, the icon, the keyboard as it looks now, then the tiles. */
+    private fun createMainLayout(): ScrollView = ScrollView(this).apply {
         setBackgroundColor(ChromeColors.background)
-
-        addView(createCenteredContent())
-        addView(createButtonsSection())
-        addView(createFeaturesButton())
-    }
-
-    private fun createCenteredContent(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
+        isFillViewport = true
+        clipToPadding = false
 
         val isPortrait =
             resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
-        layoutParams =
-            android.widget.FrameLayout
-                .LayoutParams(
-                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                    android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                    val topMargin = if (isPortrait) dpToPx(120) else dpToPx(16)
-                    setMargins(0, topMargin, 0, 0)
-                }
-
-        val label =
-            TextView(context).apply {
-                text = context.getString(R.string.ime_label)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-                setTextColor(ChromeColors.text)
-                gravity = Gravity.CENTER
+        column.addView(TextView(context).apply {
+            text = context.getString(R.string.ime_label)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(ChromeColors.heading)
+            gravity = Gravity.CENTER
+        })
+        column.addView(
+            ImageView(context).apply { setImageResource(R.mipmap.ic_launcher_round) },
+            LinearLayout.LayoutParams(dpToPx(80), dpToPx(80)).apply {
+                setMargins(0, dpToPx(12), 0, dpToPx(16))
+                gravity = Gravity.CENTER_HORIZONTAL
             }
-
-        val logo =
-            ImageView(context).apply {
-                setImageResource(R.mipmap.ic_launcher_round)
-                layoutParams =
-                    LinearLayout
-                        .LayoutParams(
-                            dpToPx(80),
-                            dpToPx(80)
-                        ).apply {
-                            val margin = dpToPx(16)
-                            setMargins(0, margin, 0, margin)
-                            gravity = Gravity.CENTER_HORIZONTAL
-                        }
-            }
-
-        addView(label)
-        addView(logo)
-
-        if (isPortrait) {
-            val preview = createKeyboardPreviewCard()
-            addView(preview)
-        }
+        )
+        if (isPortrait) column.addView(createKeyboardPreviewCard())
+        column.addView(
+            createActions(),
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dpToPx(20) }
+        )
+        addView(column)
     }
 
     private fun createKeyboardPreviewCard(): MaterialCardView {
@@ -204,124 +182,28 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun createFeaturesButton(): com.google.android.material.floatingactionbutton.FloatingActionButton =
-        com.google.android.material.floatingactionbutton.FloatingActionButton(this).apply {
-            size = com.google.android.material.floatingactionbutton.FloatingActionButton.SIZE_MINI
-            setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_info))
-            imageTintList = android.content.res.ColorStateList.valueOf(ChromeColors[ChromeRole.BAR_ICON])
-            backgroundTintList = android.content.res.ColorStateList.valueOf(ChromeColors[ChromeRole.BAR_GROUND])
-
-            layoutParams =
-                android.widget.FrameLayout
-                    .LayoutParams(
-                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
-                    ).apply {
-                        gravity = Gravity.TOP or Gravity.END
-                        val margin = dpToPx(16)
-                        setMargins(margin, margin, margin, margin)
-                    }
-
-            setOnClickListener {
-                showFeaturesBottomSheet()
+    /** What can be done from here: the kxkb UI first and heavy, then the settings, then the rest. */
+    private fun createActions(): LinearLayout = Tiles.grid(
+        this,
+        main = tile(R.string.keyboard_ui_settings_title, R.string.start_ui_note, Icon.PALETTE, Does.VIEW) {
+            startActivity(SettingsActivity.createIntent(this, SettingsActivity.PAGE_KEYBOARD_UI))
+        },
+        others = listOf(
+            tile(R.string.open_settings, R.string.start_settings_note, Icon.SLIDERS, Does.CONTACT) {
+                startActivity(SettingsActivity.createIntent(this))
+            },
+            tile(R.string.enable_keyboard_title, R.string.start_enable_note, Icon.KEYBOARD, Does.CONNECT) {
+                openKeyboardSettings()
+            },
+            tile(R.string.tips_title, R.string.start_tips_note, Icon.INFO, Does.SHARE) { TipsSheet.show(this) },
+            tile(R.string.about_button, R.string.start_about_note, Icon.BOOK, Does.MESSAGE) {
+                startActivity(Intent(this, com.urik.keyboard.settings.AboutActivity::class.java))
             }
-        }
+        )
+    )
 
-    private fun createButtonsSection(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-
-        layoutParams =
-            android.widget.FrameLayout
-                .LayoutParams(
-                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                    android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    gravity = Gravity.BOTTOM
-                }
-
-        val enableButton =
-            MaterialButton(context).apply {
-                text = context.getString(R.string.enable_keyboard_title)
-                val buttonPadding = dpToPx(16)
-                setPadding(buttonPadding, buttonPadding, buttonPadding, buttonPadding)
-
-                Pills.style(this, main = true)
-
-                setOnClickListener {
-                    openKeyboardSettings()
-                }
-            }
-
-        val settingsButton =
-            MaterialButton(context).apply {
-                text = context.getString(R.string.open_settings)
-                val buttonPadding = dpToPx(16)
-                setPadding(buttonPadding, buttonPadding, buttonPadding, buttonPadding)
-
-                Pills.style(this, main = false)
-
-                setOnClickListener {
-                    val intent = SettingsActivity.createIntent(context)
-                    startActivity(intent)
-                }
-            }
-
-        val aboutButton =
-            MaterialButton(context).apply {
-                text = context.getString(R.string.about_button)
-                val buttonPadding = dpToPx(16)
-                setPadding(buttonPadding, buttonPadding, buttonPadding, buttonPadding)
-
-                Pills.style(this, main = false)
-
-                setOnClickListener {
-                    val intent = Intent(context, com.urik.keyboard.settings.AboutActivity::class.java)
-                    startActivity(intent)
-                }
-            }
-
-        val enableButtonParams =
-            LinearLayout
-                .LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    val margin = dpToPx(8)
-                    setMargins(0, 0, 0, margin)
-                }
-
-        val settingsButtonParams =
-            LinearLayout
-                .LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    val margin = dpToPx(8)
-                    setMargins(0, 0, 0, margin)
-                }
-
-        val aboutButtonParams =
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-
-        addView(enableButton, enableButtonParams)
-        addView(settingsButton, settingsButtonParams)
-        addView(aboutButton, aboutButtonParams)
-    }
-
-    private fun showFeaturesBottomSheet() {
-        val bottomSheet = BottomSheetDialog(this)
-        val view =
-            layoutInflater.inflate(
-                R.layout.bottom_sheet_features,
-                findViewById(android.R.id.content),
-                false
-            )
-        bottomSheet.setContentView(view)
-        bottomSheet.show()
-    }
+    private fun tile(title: Int, note: Int, icon: Icon, does: Does, onClick: () -> Unit) =
+        Tiles.Tile(getString(title), getString(note), icon, does, onClick)
 
     private fun openKeyboardSettings() {
         try {
@@ -355,6 +237,6 @@ class MainActivity : AppCompatActivity() {
     private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
 
     companion object {
-        private const val BASE_PADDING_DP = 32
+        private const val BASE_PADDING_DP = 24
     }
 }

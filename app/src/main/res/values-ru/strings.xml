@@ -314,7 +314,7 @@
     <string name="clipboard_panel_empty">История буфера обмена пустая</string>
     <string name="clipboard_panel_delete_all">Удалить Все</string>
     <string name="clipboard_panel_delete_all_confirm">Удалить все незакрепленные элементы буфера обмена?</string>
-    <string name="clipboard_consent_message">Urik может читать и хранить содержимое буфера обмена неограниченное время. Если вы не хотите этого, перейдите в настройки и отключите историю буфера обмена.</string>
+    <string name="clipboard_consent_message">白い熊 kxkb может читать и хранить содержимое буфера обмена неограниченное время. Если вы не хотите этого, перейдите в настройки и отключите историю буфера обмена.</string>
     <string name="clipboard_panel_close">Закрыть буфер обмена</string>
 
     <!-- Clipboard Accessibility -->

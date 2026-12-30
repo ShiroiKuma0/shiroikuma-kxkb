@@ -343,7 +343,7 @@
     <string name="clipboard_panel_empty">Няма елементи</string>
     <string name="clipboard_panel_delete_all">Изтрий всички</string>
     <string name="clipboard_panel_delete_all_confirm">Изтриване на всички незакачени елементи?</string>
-    <string name="clipboard_consent_message">Urik може да съхранява съдържанието на клипборда неограничено време. Ако не желаете това, изключете го от настройките.</string>
+    <string name="clipboard_consent_message">白い熊 kxkb може да съхранява съдържанието на клипборда неограничено време. Ако не желаете това, изключете го от настройките.</string>
     <string name="clipboard_panel_close">Затвори клипборда</string>
 
     <!-- Clipboard Accessibility -->

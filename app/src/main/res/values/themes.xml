@@ -22,6 +22,11 @@
         <item name="colorSurfaceVariant">@color/kxr_surface</item>
         <item name="colorOnSurfaceVariant">@color/kxr_list_secondary</item>
         <item name="colorSurfaceContainer">@color/kxr_background</item>
+        <!-- The ground of a bottom sheet and of a card: left out, they fall back to Material's grey. -->
+        <item name="colorSurfaceContainerLow">@color/kxr_background</item>
+        <item name="colorSurfaceContainerLowest">@color/kxr_background</item>
+        <item name="colorSurfaceBright">@color/kxr_background</item>
+        <item name="colorSurfaceDim">@color/kxr_background</item>
         <item name="colorSurfaceContainerHigh">@color/kxr_surface</item>
         <item name="colorSurfaceContainerHighest">@color/kxr_surface</item>
 

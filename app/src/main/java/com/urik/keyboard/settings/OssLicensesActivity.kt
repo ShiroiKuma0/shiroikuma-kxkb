@@ -102,6 +102,14 @@ class OssLicensesActivity : AppCompatActivity() {
         builder.append("OPEN SOURCE LICENSES\n\n")
         builder.append("This application uses the following open source libraries:\n\n")
 
+        // The copyright notice the GPL asks every version of this program to keep.
+        addLicense(
+            builder,
+            "Urik — Copyright © 2025 Urik Development",
+            "https://github.com/urikdev/Urik",
+            "GNU GPL v3.0"
+        )
+
         addLicense(
             builder,
             "AndroidX Libraries",

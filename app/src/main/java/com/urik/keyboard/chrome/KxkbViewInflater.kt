@@ -9,6 +9,7 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.annotation.Keep
 import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
 import androidx.appcompat.widget.AppCompatButton
 import androidx.appcompat.widget.AppCompatCheckBox
 import androidx.appcompat.widget.AppCompatCheckedTextView
@@ -64,6 +65,7 @@ class KxkbViewInflater : MaterialComponentsViewInflater() {
             it.setHintTextColor(ChromeColors[ChromeRole.FIELD_HINT])
             it.backgroundTintList = ColorStateList.valueOf(ChromeColors[ChromeRole.FIELD_LINE])
             it.highlightColor = ChromeColors[ChromeRole.SELECTION]
+            paintByTag(it, attrs)
         }
 
     /** A selection mark stays a mark (never a switch): chosen and not chosen each have a role. */
@@ -98,7 +100,7 @@ class KxkbViewInflater : MaterialComponentsViewInflater() {
 
     /**
      * The fork's own layouts hold no colour: a view names its ROLE in `android:tag` — `ink:<role>` for its
-     * text, `bg:<role>` for its ground, `tint:<role>` for its image — and is painted here, the one place
+     * text, `bg:<role>` for its ground, `tint:<role>` for its image, `box:<role>` for a field framed all round — and is painted here, the one place
      * every inflated view passes through. Returns whether the tag named a role.
      */
     private fun paintByTag(view: View, attrs: AttributeSet): Boolean {
@@ -110,6 +112,15 @@ class KxkbViewInflater : MaterialComponentsViewInflater() {
         when (tag.substring(0, sep)) {
             "ink" -> (view as? TextView)?.setTextColor(color) ?: return false
             "bg" -> view.setBackgroundColor(color)
+            "box" -> {
+                // The tint of a stock field colours its line; over a box it would fill the whole of it.
+                view.backgroundTintList = null
+                view.background = GradientDrawable().apply {
+                    setColor(ChromeColors.background)
+                    cornerRadius = Pills.dp(view.context, 14f).toFloat()
+                    setStroke(Pills.dp(view.context, 1.5f), color)
+                }
+            }
             "tint" -> (view as? ImageView)?.imageTintList = ColorStateList.valueOf(color)
             else -> return false
         }
