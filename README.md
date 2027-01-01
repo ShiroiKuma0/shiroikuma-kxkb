@@ -14,7 +14,7 @@ capture — sentences spoken outside with the screen off, reviewed at home.
 
 Installs **side-by-side** with any other keyboard (package `shiroikuma.kxkb`).
 
-**📥 Latest release: [`1.6.1+000`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
+**📥 Latest release: [`1.6.1+002`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
 
 </div>
 
@@ -283,7 +283,7 @@ or add the character to that key’s row for good. “＠” and “@” are nev
 **白い熊 kxkb** is free software under the **[GNU GPL v3](LICENSE)**. It grew out of the code of
 [Urik](https://github.com/urikdev/Urik) (Copyright © 2025 Urik Development, GPL-3.0).
 
-The version is `<version>+<build>`, for example `1.6.1+000`: our own numbering, with a build counter
+The version is `<version>+<build>`, for example `1.6.1+002`: our own numbering, with a build counter
 that starts again at `+000` on each new version. Development happens on the `custom` branch.
 
 ## Building

@@ -4,7 +4,11 @@ Every change of **白い熊 kxkb**, newest first. The version is `<version>+<NNN
 the build counter in three digits, which rises with every build and starts again at `+000` on each new
 version. (The numbering is our own since `1.0.0`; the entries before it carry the older `0.23.1` numbers.)
 
-## Unreleased
+## 1.6.1+002 — 2027-01-01
+
+### 白い熊 kxkb
+
+Two repairs of the suggestion line. (Build 1.6.1+001 led here; it was not released.)
 
 - **The quotation marks, “:@)” and both pairs of brackets always close the suggestion line.** With eight to
   eleven predicted words one or two of them went missing. All Czech and English layouts, and the other languages too.

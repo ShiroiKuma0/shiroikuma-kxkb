@@ -1317,3 +1317,6 @@ ran out of memory with Gradle's default test heap and was run with 4 GB, set by 
 at least 40 dp and kept 16 dp more free, 85 px too much on the Mate XT. Every fixed item of the bar now counts with
 its measured width, the dictation and warning signs included, and text widths are rounded up. Words are still taken in
 order: the line ends at the first one that does not fit. 2 539 tests green.
+
+**Released as `1.6.1+002`** (白い熊, 2027-01-01), build `1.6.1+001` included. R8 mappings in
+`.scratch/mapping-<version>.txt`. Fork releases: add `1.6.1+002`.
