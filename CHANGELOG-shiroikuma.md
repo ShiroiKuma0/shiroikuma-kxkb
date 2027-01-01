@@ -8,55 +8,8 @@ version. (The numbering is our own since `1.0.0`; the entries before it carry th
 
 ### 白い熊 kxkb
 
-Every pill of the share dialog can be edited.
-
-- **“Edit…”** stands first in the menu of a held pill, for apps and direct targets alike, and replaces “Rename”: the
-  name, the icon and the colour, with the pill as it will look above them.
-- **The icon** is the app's own, one of 25 glyphs, the icon of any installed app, or any picture. Where the pill does
-  not show its app's icon, a small one at the lower right says where the item goes.
-- **The colour** changes the glyph; the frame and the text take it too where that is switched on. “…” opens a picker
-  with swatches, three sliders and the colour code.
-- **“Send to”** chooses another destination for a direct target; its place and its changes move along.
-- **A protected contact** opens the editor first, with a note; nothing of it is kept without “Add”.
-- **A dictated sentence** goes as text to a direct target that takes text, as a file to the others.
-- **Folding the phone** leaves the share dialog, the editor and its pickers open, with everything entered so far.
-- The changes travel in the backup.
-
-## 1.6.0+001 — 2027-01-01
-
-### 白い熊 kxkb
-
-The app asks for the access to all files when it starts.
-
-- **While the access is missing**, each start of the app asks for it: “Grant” opens Android's page for it, “Not now”
-  asks again at the next start. Once it is granted nothing shows. The keyboard itself never asks, nor does a page
-  that another app opened.
-- **The UI page** shows in the section of the file dialog whether it is granted; a tap opens Android's page.
-- **A backup can be imported without it**, through Android's own picker.
-
-## 1.6.0+000 — 2027-01-01
-
-### 白い熊 kxkb
-
-Files, directories and sharing have dialogs of our own, the same as in the sister apps.
-
-- **One file dialog** for everything the keyboard saves, opens or keeps in a directory: backups, the layout
-  library, recordings, the voice model, learned words, settings, fonts. Five looks, four orders, hidden files,
-  the storages and the directories used last, a typed path, a new directory. It reopens where it stood after a fold.
-- **Its search** goes through the subdirectories by name, by tags (“sumo -- 相撲”) or by regular expression,
-  with filters for kind, code, year and tag.
-- **Importing a backup** takes any backup of this keyboard, from any directory; files of other apps are dimmed.
-- **One share dialog** in place of the system's sheet, for a dictated sentence, a layout as YAML and the error
-  log: the apps as pills, held and moved into your own order, hidden from their menu, and direct targets such as a
-  paired device of 魔法絨毯.
-- **The UI page** has the colours of both, and the tag list file the search reads.
-- The order, the looks, the hidden apps and the direct targets travel in the backup with the colours.
-
-## 1.5.0+000 — 2026-12-31
-
-### 白い熊 kxkb
-
-The bar offers your words with the capital you gave them, and knows “Polish” from “polish”.
+Your words keep the capital you gave them, and files, directories and sharing have dialogs of our own.
+(Builds 1.5.0+000 to 1.6.0+001 led here; none of them was released.)
 
 - **An added word keeps its capital.** “Jiyūsagyōban”, once in the user dictionary, is never offered as
   “jiyūsagyōban”: not from the first taps, not in the next-word row, the expanded list, a swipe or the
@@ -69,7 +22,32 @@ The bar offers your words with the capital you gave them, and knows “Polish”
 - **An ordinary word added only with a capital** (“Mate”) is offered in lower case too, in English and Czech.
   Names (“Praha”) are not. A long press on the lower-case one takes it off the bar for good.
 - **An added lower-case word** now takes the capital at the beginning of a sentence.
-- The database is now version 14 (one new table); the spellings travel in the backup with the word pairs.
+- **One file dialog** for everything the keyboard saves, opens or keeps in a directory: backups, the layout
+  library, recordings, the voice model, learned words, settings, fonts. Five looks, four orders, hidden files,
+  the storages and the directories used last, a typed path, a new directory. It reopens where it stood after a fold.
+- **Its search** goes through the subdirectories by name, by tags (“sumo -- 相撲”) or by regular expression,
+  with filters for kind, code, year and tag.
+- **Importing a backup** takes any backup of this keyboard, from any directory; files of other apps are dimmed.
+- **The access to all files** is asked for at each start of the app while it is missing: “Grant” opens Android’s
+  page for it, “Not now” asks again at the next start. The keyboard itself never asks, nor does a page that
+  another app opened. The UI page shows whether it is granted, and a backup can be imported without it, through
+  Android’s own picker.
+- **One share dialog** in place of the system’s sheet, for a dictated sentence, a layout as YAML and the error
+  log: the apps as pills, held and moved into your own order, hidden from their menu, and direct targets such as a
+  paired device of 魔法絨毯.
+- **Every pill of the share dialog can be edited**, from “Edit…” in the menu of a held pill: the name, the icon
+  and the colour, with the pill as it will look above them.
+- **Its icon** is the app’s own, one of 25 glyphs, the icon of any installed app, or any picture. Where the pill
+  does not show its app’s icon, a small one at the lower right says where the item goes.
+- **Its colour** changes the glyph; the frame and the text take it too where that is switched on. “…” opens a
+  picker with swatches, three sliders and the colour code.
+- **“Send to”** chooses another destination for a direct target; its place and its changes move along.
+- **A protected contact** opens the editor first, with a note; nothing of it is kept without “Add”.
+- **A dictated sentence** goes as text to a direct target that takes text, as a file to the others.
+- **Folding the phone** leaves the share dialog, the editor and its pickers open, with everything entered so far.
+- **The UI page** has the colours of both dialogs, and the tag list file the search reads.
+- **In the backup:** the spellings travel with the word pairs; the looks, the order, the hidden apps, the direct
+  targets and the changes to the pills travel with the colours. The database is now version 14 (one new table).
 
 ## 1.4.1+001 — 2026-12-30
 

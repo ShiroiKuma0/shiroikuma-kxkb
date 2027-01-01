@@ -14,7 +14,7 @@ capture — sentences spoken outside with the screen off, reviewed at home.
 
 Installs **side-by-side** with any other keyboard (package `shiroikuma.kxkb`).
 
-**📥 Latest release: [`1.4.1+001`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
+**📥 Latest release: [`1.6.1+000`](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kxkb/releases)
 
 </div>
 
@@ -35,6 +35,8 @@ word consistent with what you tapped and ranks them by frequency.
   covers the rest. Pairs respect punctuation: after “it.” the row offers how you begin a sentence.
 - **Tab cycles** the highlight across the candidates the bar is showing; **long-press Space**
   inserts a literal space when you don’t want the prediction.
+- **Your words keep their capital**: “Jiyūsagyōban” is never offered as “jiyūsagyōban”. Where a word lives
+  in both cases, both are offered, and the word before decides which leads — “speak Polish”, “to polish”.
 - A **▾ expandable pane** opens a scrollable grid of the full long tail (tens of candidates).
 
 ---
@@ -237,6 +239,19 @@ encrypted with a real passphrase; one from an early version is re-encrypted on f
 
 ---
 
+## 🗂 Files and sharing — in dialogs of its own
+
+**One file dialog** opens and saves everything: backups, layouts, recordings, the voice model, fonts. Five
+looks, the directories used last, and a **search through the subdirectories** by name, by tag or by regular
+expression, with filters for kind, code, year and tag.
+
+**One share dialog** replaces the system’s sheet: the apps as pills in **your own order**, the ones you never
+use hidden, direct targets beside them. Hold a pill to give it **a name, an icon and a colour of your own** —
+one of 25 glyphs, the icon of any app, or any picture. Fold the phone in the middle of it and everything
+is still there.
+
+---
+
 ## 🔎 Know every character — the Unicode card
 Slide along a key’s long-press row and a card tells you exactly what you are about to type: the Unicode
 name and code point, the Japanese name, the character in its cell, its width class, variants, case forms
@@ -268,7 +283,7 @@ or add the character to that key’s row for good. “＠” and “@” are nev
 **白い熊 kxkb** is free software under the **[GNU GPL v3](LICENSE)**. It grew out of the code of
 [Urik](https://github.com/urikdev/Urik) (Copyright © 2025 Urik Development, GPL-3.0).
 
-The version is `<version>+<build>`, for example `1.4.1+001`: our own numbering, with a build counter
+The version is `<version>+<build>`, for example `1.6.1+000`: our own numbering, with a build counter
 that starts again at `+000` on each new version. Development happens on the `custom` branch.
 
 ## Building

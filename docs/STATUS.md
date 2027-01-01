@@ -1304,3 +1304,6 @@ fold through `savedStateRegistry`. Tests set `FileAccess.missing`, since Robolec
 a screen that shares calls `ShareDialog.attach(this)` in its `onCreate`. Its two launchers have fixed keys, so that an
 answer on its way still arrives. `ShareTargets.saveLink` writes link, order and edits at once; edits are kept in
 `share_edits` of the chrome prefs. The glyph key `folder` is the sister apps' common key, not a word of ours.
+
+**Released as `1.6.1+000`** (白い熊, 2027-01-01), builds `1.5.0+000` to `1.6.0+001` included. R8 mappings in
+`.scratch/mapping-<version>.txt`. Fork releases: add `1.6.1+000`.
