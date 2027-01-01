@@ -1496,15 +1496,15 @@ constructor(
         // FUTO-style candidate line: lay candidates out at their natural width, left to right, showing as
         // many as fit in the bar (reserving room for the ✎ chip and the ▾ + emoji buttons). Tab cycles these.
         val density = context.resources.displayMetrics.density
-        val emojiWidth = if (!emojiButtonEnabled) 0 else reservedBarButtonWidth(emojiButton, (44 * density).toInt())
-        val expandWidth = reservedBarButtonWidth(expandBtn, (40 * density).toInt())
-        val editChipWidth = editChipView
-            ?.takeIf { it.parent != null }
-            ?.let { reservedBarButtonWidth(it, (40 * density).toInt()) }
-            ?: 0
+        val emojiWidth = if (!emojiButtonEnabled) 0 else reservedBarButtonWidth(emojiButton)
+        val expandWidth = reservedBarButtonWidth(expandBtn)
+        // What already stands at the left of the line: the dictation and warning signs, the ✎ chip.
+        val leadingWidth = listOf(degradedIndicatorView, voiceIndicatorView, editChipView)
+            .filter { it?.parent === bar }
+            .sumOf { reservedBarButtonWidth(it) }
         val barWidth = (bar.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels) -
             bar.paddingLeft - bar.paddingRight
-        val available = (barWidth - emojiWidth - expandWidth - editChipWidth - (16 * density).toInt())
+        val available = (barWidth - emojiWidth - expandWidth - leadingWidth)
             .coerceAtLeast((100 * density).toInt())
 
         val suggestionTextColor =
@@ -1522,7 +1522,8 @@ constructor(
         // Which candidates the line shows: all of them in order while they fit; otherwise the bracket and
         // quotation pairs of the custom row keep the end of the line (CustomSuggestionRow.layOut).
         val widths = suggestions.map {
-            (suggestionMeasurePaint.measureText(it).toInt() + chipHPad * 2).coerceAtMost(available)
+            // Rounded up, as the TextView does it: nothing else is kept free for a rounding error.
+            (kotlin.math.ceil(suggestionMeasurePaint.measureText(it)).toInt() + chipHPad * 2).coerceAtMost(available)
         }
         val order = com.urik.keyboard.service.CustomSuggestionRow.layOut(suggestions, widths, available, chipGap)
         activeSuggestionIndices.clear()
@@ -1577,21 +1578,22 @@ constructor(
     }
 
     /**
-     * The width a trailing bar button (✎ / ▾ / emoji) will REALLY take. They are WRAP_CONTENT TextViews
-     * whose glyph and padding scale with the suggestion-text-size knob, so the old flat 40 dp reserve
-     * under-counted them on a large-text look and the row was budgeted too generously. Measure, never
-     * guess; the old constant stays only as a floor.
+     * The width a fixed item of the bar (✎ / ▾ / emoji / the signs) will REALLY take. They are WRAP_CONTENT
+     * TextViews whose glyph and padding scale with the suggestion-text-size knob, so the old flat 40 dp
+     * reserve under-counted them on a large-text look and the row was budgeted too generously. Measure,
+     * never guess — and no floor either: 40 dp for a ▾ of 21 dp, with 16 dp kept free beside it, left out
+     * candidates that had room (白い熊, 2027-01-01).
      *
      * (This alone did not cause the vanishing ▾ — see [spToPx] for that — but an under-counted reserve
      * is the same class of defect and makes the row overflow that much easier.)
      */
-    private fun reservedBarButtonWidth(view: View?, fallbackPx: Int): Int {
+    private fun reservedBarButtonWidth(view: View?): Int {
         if (view == null || view.visibility == GONE) return 0
         val unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         view.measure(unspecified, unspecified)
         val lp = view.layoutParams as? ViewGroup.MarginLayoutParams
         val margins = (lp?.marginStart ?: 0) + (lp?.marginEnd ?: 0)
-        return (view.measuredWidth + margins).coerceAtLeast(fallbackPx)
+        return view.measuredWidth + margins
     }
 
     private data class SuggestionFit(

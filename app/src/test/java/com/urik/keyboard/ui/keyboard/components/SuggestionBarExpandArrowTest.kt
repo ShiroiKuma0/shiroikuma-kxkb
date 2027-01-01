@@ -187,4 +187,59 @@ class SuggestionBarExpandArrowTest {
             .invoke(view, emptyList<String>())
         assertEquals("An empty bar carries no ▾", null, expandArrow(bar))
     }
+
+    /**
+     * A gap before the ▾ is right only when the next candidate is wider than it (白い熊, 2027-01-01): the
+     * line used to keep more free than its buttons took, and a word that had room was left out. At every
+     * width the ▾ must still end at the edge, also beside the dictation sign.
+     */
+    @Test
+    fun `the line leaves no candidate out that has room`() {
+        val bar = renderBar(selectionEnabled = true, composingWord = null)
+        bar.setPadding(10, 0, 0, 0)
+        val view = lastView!!
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val gap = (6 * context.resources.displayMetrics.density).toInt()
+        val render = SwipeKeyboardView::class.java
+            .getDeclaredMethod("updateSuggestionBarContent", List::class.java).apply { isAccessible = true }
+        val words = listOf("jo", "–", "napiš", "no", "ale", "to", "a", "já", "teď", "víte", "+", "-")
+        val four = listOf("„…“", ":@)", "(…)", "[…]")
+        val all = words + four
+        val sign = TextView(context).apply {
+            text = "●"
+            setPadding(20, 0, 20, 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = 4 }
+        }
+        var overflowed = 0
+        for (withSign in listOf(false, true)) {
+            set(view, "voiceIndicatorView", if (withSign) sign else null)
+            for (width in 300..620) {
+                bar.layout(0, 0, width, 140)
+                render.invoke(view, all)
+                bar.measure(
+                    View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(140, View.MeasureSpec.EXACTLY)
+                )
+                bar.layout(0, 0, width, 140)
+                val where = "width $width, sign $withSign"
+                val children = (0 until bar.childCount).map { bar.getChildAt(it) }
+                val shown = children.filterIsInstance<TextView>().map { it.text.toString() }.filter { it in all }
+                val spacer = children.single { it !is TextView }
+                assertEquals("$where: the ▾ ends at the edge", width, expandArrow(bar)!!.right)
+                if (shown.size == all.size) continue
+                overflowed++
+                assertEquals("$where: the four close the line", four, shown.takeLast(4))
+                val next = words.first { it !in shown }
+                val chip = children.filterIsInstance<TextView>().first { it.text.toString() == shown.first() }
+                val paint = TextPaint(chip.paint)
+                val needed = kotlin.math.ceil(paint.measureText(next)).toInt() +
+                    chip.paddingLeft + chip.paddingRight + gap
+                assertTrue("$where: “$next” ($needed) had room in ${spacer.width}", spacer.width < needed)
+            }
+        }
+        assertTrue("The widths must include overflowing lines", overflowed > 50)
+    }
 }

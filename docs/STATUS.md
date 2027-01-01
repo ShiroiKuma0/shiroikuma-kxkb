@@ -1307,3 +1307,13 @@ answer on its way still arrives. `ShareTargets.saveLink` writes link, order and 
 
 **Released as `1.6.1+000`** (白い熊, 2027-01-01), builds `1.5.0+000` to `1.6.0+001` included. R8 mappings in
 `.scratch/mapping-<version>.txt`. Fork releases: add `1.6.1+000`.
+
+**The four pinned items survive the cap** (白い熊, 2027-01-01; build `1.6.1+001`). `CustomSuggestionRow.merge` put a
+pinned item lost to the cap of 16 back by dropping entries from the end, which could be pinned ones themselves: with
+8 to 11 predictions one or two were missing. Their places are now set aside first. 2 538 tests green; the full suite
+ran out of memory with Gradle's default test heap and was run with 4 GB, set by an init script outside the repository.
+
+**No candidate left out that has room** (白い熊, 2027-01-01; build `1.6.1+002`). `populateSuggestions` counted the ▾ as
+at least 40 dp and kept 16 dp more free, 85 px too much on the Mate XT. Every fixed item of the bar now counts with
+its measured width, the dictation and warning signs included, and text widths are rounded up. Words are still taken in
+order: the line ends at the first one that does not fit. 2 539 tests green.
