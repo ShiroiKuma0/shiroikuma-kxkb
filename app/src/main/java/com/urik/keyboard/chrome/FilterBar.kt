@@ -62,6 +62,11 @@ class FilterBar(
     private val context: Context,
     /** The key the screen's filter state is kept under. */
     private val screen: String,
+    /**
+     * For a list that brings a search field of its own (the file dialog): [head] is the share bar and the filter
+     * row only, with the count at the row's left; what is on belongs to that one search and is not kept.
+     */
+    private val embedded: Boolean = false,
     private val listener: Listener
 ) {
     /** One chip: a state, a “show only” value or a sort order. [count] only where it is cheap to know. */
@@ -87,7 +92,11 @@ class FilterBar(
         val sort: Boolean = false,
         val defaultKey: String? = null,
         /** What a held chip of this group says; `%1$s` is the chip's label. */
-        val explain: Int = R.string.filter_explain_show_only
+        val explain: Int = R.string.filter_explain_show_only,
+        /** Several options may be on at once ([Selection.many]). */
+        val multi: Boolean = false,
+        /** The options stand in the order given (the most used first); they are pinned, not rearranged. */
+        val fixedOrder: Boolean = false
     )
 
     /**
@@ -97,11 +106,22 @@ class FilterBar(
     data class Spec(
         val states: List<Option>?,
         val groups: List<Group>,
-        val defaultPins: List<String> = emptyList()
+        val defaultPins: List<String> = emptyList(),
+        /** What the line of the states is called, where it is not “State”. */
+        val stateLabel: CharSequence? = null,
+        val stateIcon: ChromeIcons.Icon = ChromeIcons.Icon.LAYERS,
+        val stateColor: Int? = null,
+        val stateExplain: Int = R.string.filter_explain_state
     )
 
     /** What is on: the search text, the chosen state (null = All) and per group its chosen option. */
-    data class Selection(val query: String, val state: String?, val chosen: Map<String, String>) {
+    data class Selection(
+        val query: String,
+        val state: String?,
+        val chosen: Map<String, String>,
+        /** Per [Group.multi] group everything that is on in it. */
+        val many: Map<String, Set<String>> = emptyMap()
+    ) {
         fun on(group: String): String? = chosen[group]
     }
 
@@ -136,16 +156,20 @@ class FilterBar(
 
     private var spec = Spec(null, emptyList())
     private var query = ""
-    private var state: String? = read("state")?.takeIf { it.isNotEmpty() }
+    private var state: String? = if (embedded) null else read("state")?.takeIf { it.isNotEmpty() }
+    private val many = mutableMapOf<String, LinkedHashSet<String>>()
+
+    /** A chip or a heading is being dragged: its line must not be rebuilt under the finger. */
+    private var dragging = false
     private val chosen: MutableMap<String, String> =
-        read("on").orEmpty().split(";").mapNotNull { p -> p.split("=").takeIf { it.size == 2 }?.let { it[0] to it[1] } }
+        (if (embedded) "" else read("on").orEmpty()).split(";").mapNotNull { p -> p.split("=").takeIf { it.size == 2 }?.let { it[0] to it[1] } }
             .toMap().toMutableMap()
     private var open = read("open") == "1"
     private var allSize = read("size") == "all"
     private var found = 0
     private var total = 0
 
-    val selection: Selection get() = Selection(query, state, effectiveChosen())
+    val selection: Selection get() = Selection(query, state, effectiveChosen(), many.mapValues { it.value.toSet() })
 
     private fun effectiveChosen(): Map<String, String> {
         val out = chosen.toMutableMap()
@@ -154,6 +178,7 @@ class FilterBar(
     }
 
     private fun persistSelection() {
+        if (embedded) return
         write("state", state ?: "")
         write("on", chosen.entries.joinToString(";") { "${it.key}=${it.value}" })
     }
@@ -185,8 +210,9 @@ class FilterBar(
     init {
         head = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10f), dp(6f), dp(10f), dp(2f))
-            addView(searchField())
+            if (embedded) setPadding(dp(14f), dp(2f), dp(14f), 0) else setPadding(dp(10f), dp(6f), dp(10f), dp(2f))
+            val field = searchField()
+            if (!embedded) addView(field)
             addView(shareBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(FilterMeasure.BAR_HEIGHT)).apply { topMargin = dp(6f) })
             addView(filterRow())
         }
@@ -202,7 +228,7 @@ class FilterBar(
             val group = newSpec.groups.firstOrNull { it.key == g }
             if (group == null || group.options.none { it.key == chosen[g] }) chosen.remove(g)
         }
-        refresh()
+        if (dragging) refreshCount() else refresh()
     }
 
     fun setCounts(found: Int, total: Int) {
@@ -228,6 +254,7 @@ class FilterBar(
     private fun clearEverything() {
         state = null
         chosen.clear()
+        many.clear()
         if (query.isNotEmpty()) field.setText("") else changed()
     }
 
@@ -309,10 +336,18 @@ class FilterBar(
         rowItems.orientation = LinearLayout.HORIZONTAL
         rowItems.gravity = Gravity.CENTER_VERTICAL
         rowScroll.isHorizontalScrollBarEnabled = false
+        if (embedded) {
+            (count.parent as ViewGroup).removeView(count)
+            addView(count, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8f) })
+        }
         rowScroll.addView(rowItems)
         // Carried up into the row, a chip of the fold-under is pinned; pinned chips are rearranged here.
         rowScroll.setOnDragListener { _, e -> onRowDrag(e) }
         addView(rowScroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (embedded) {
+            (clearAll.parent as ViewGroup).removeView(clearAll)
+            addView(clearAll)
+        }
         foldButton.setOnClickListener { setOpen(!open) }
         foldButton.contentDescription = context.getString(R.string.filter_fold)
         addView(foldButton, LinearLayout.LayoutParams(dp(40f), dp(40f)).apply { marginStart = dp(6f) })
@@ -323,6 +358,7 @@ class FilterBar(
         write("open", if (open) "1" else "0")
         panel.visibility = if (open) View.VISIBLE else View.GONE
         if (open) scrollLinesToChosen()
+        showBar()
         foldButton.invalidate()
     }
 
@@ -332,6 +368,7 @@ class FilterBar(
         state?.let { s -> spec.states?.firstOrNull { it.key == s }?.let { out += "state:$s" to it } }
         orderedGroups().filter { !it.sort }.forEach { g ->
             chosen[g.key]?.let { o -> g.options.firstOrNull { it.key == o }?.let { out += "${g.key}:$o" to it } }
+            many[g.key]?.forEach { o -> g.options.firstOrNull { it.key == o }?.let { out += "${g.key}:$o" to it } }
         }
         spec.groups.filter { it.sort }.forEach { g ->
             chosen[g.key]?.takeIf { it != g.defaultKey }?.let { o ->
@@ -341,11 +378,10 @@ class FilterBar(
         return out
     }
 
-    private fun pins(): List<String> {
-        val stored = read("pins")
-        val list = if (stored == null) spec.defaultPins else stored.split(",").filter { it.isNotEmpty() }
-        return list.filter { optionOf(it) != null }
-    }
+    /** Every pin, also of a chip that is not among the filters at present (a tag nothing found carries). */
+    private fun allPins(): List<String> = read("pins")?.split(",")?.filter { it.isNotEmpty() } ?: spec.defaultPins
+
+    private fun pins(): List<String> = allPins().filter { optionOf(it) != null }
 
     private fun setPins(list: List<String>) = write("pins", list.joinToString(","))
 
@@ -356,7 +392,7 @@ class FilterBar(
 
     private fun isOn(id: String): Boolean {
         val (g, o) = id.split(":", limit = 2)
-        return if (g == "state") state == o else effectiveChosen()[g] == o
+        return if (g == "state") state == o else effectiveChosen()[g] == o || many[g]?.contains(o) == true
     }
 
     /** A tap on a chip: choose it, or — chosen already — switch it off. */
@@ -366,7 +402,10 @@ class FilterBar(
             state = if (o == "all" || state == o) null else o
         } else {
             val group = spec.groups.firstOrNull { it.key == g } ?: return
-            if (group.sort) {
+            if (group.multi) {
+                val on = many.getOrPut(g) { LinkedHashSet() }
+                if (!on.remove(o)) on += o
+            } else if (group.sort) {
                 if (o == group.defaultKey) chosen.remove(g) else chosen[g] = o
             } else if (chosen[g] == o) {
                 chosen.remove(g)
@@ -378,8 +417,8 @@ class FilterBar(
     }
 
     private fun switchOff(id: String) {
-        val (g, _) = id.split(":", limit = 2)
-        if (g == "state") state = null else chosen.remove(g)
+        val (g, o) = id.split(":", limit = 2)
+        if (g == "state") state = null else if (many[g]?.remove(o) != true) chosen.remove(g)
         changed()
     }
 
@@ -481,11 +520,12 @@ class FilterBar(
         lineScrolls.clear()
         sizePill.text = context.getString(if (allSize) R.string.filter_size_less else R.string.filter_size_all)
         spec.states?.let { states ->
-            val all = Option("all", context.getString(R.string.filter_all), ChromeIcons.Icon.LIST, ChromeColors[ChromeRole.SEC_BASE], states.sumOf { it.count ?: 0 }.takeIf { states.all { s -> s.count != null } })
-            groupsBox.addView(line("state", context.getString(R.string.filter_group_state), ChromeIcons.Icon.LAYERS, ChromeColors[ChromeRole.SEC_BASE], listOf(all) + orderedOptions("state", states), draggableHeading = false))
+            val stateColor = spec.stateColor ?: ChromeColors[ChromeRole.SEC_BASE]
+            val all = Option("all", context.getString(R.string.filter_all), ChromeIcons.Icon.LIST, stateColor, states.sumOf { it.count ?: 0 }.takeIf { states.all { s -> s.count != null } })
+            groupsBox.addView(line("state", spec.stateLabel ?: context.getString(R.string.filter_group_state), spec.stateIcon, stateColor, listOf(all) + orderedOptions("state", states), draggableHeading = false))
         }
         orderedGroups().forEach { g ->
-            groupsBox.addView(line(g.key, g.label, g.icon, g.color, orderedOptions(g.key, g.options), draggableHeading = !g.sort))
+            groupsBox.addView(line(g.key, g.label, g.icon, g.color, if (g.fixedOrder) g.options else orderedOptions(g.key, g.options), draggableHeading = !g.sort))
         }
         if (open) scrollLinesToChosen()
     }
@@ -504,7 +544,7 @@ class FilterBar(
             if (draggableHeading) {
                 setOnLongClickListener { v ->
                     tick(v)
-                    v.startDragAndDrop(ClipData.newPlainText("kxkb_filter_group", groupKey), View.DragShadowBuilder(v), GroupDrag(groupKey), 0)
+                    dragging = v.startDragAndDrop(ClipData.newPlainText("kxkb_filter_group", groupKey), View.DragShadowBuilder(v), GroupDrag(groupKey), 0)
                     true
                 }
             }
@@ -541,10 +581,23 @@ class FilterBar(
         lineScrolls.forEach { (scroll, chosenView) -> chosenView?.let { v -> scroll.post { scroll.smoothScrollTo(maxOf(0, v.left - dp(24f)), 0) } } }
     }
 
+    /** In little room the share bar steps aside while the filters are folded. */
+    var littleRoom = false
+        set(value) {
+            if (field != value) {
+                field = value
+                showBar()
+            }
+        }
+
+    private fun showBar() {
+        shareBar.visibility = if (spec.states.isNullOrEmpty() || (littleRoom && !open)) View.GONE else View.VISIBLE
+    }
+
     private fun refresh() {
         refreshRow()
         refreshGroups()
-        shareBar.visibility = if (spec.states.isNullOrEmpty()) View.GONE else View.VISIBLE
+        showBar()
         shareBar.invalidate()
         refreshCount()
     }
@@ -583,38 +636,13 @@ class FilterBar(
         setOnLongClickListener { v ->
             v.alpha = 0.4f
             tick(v)
-            v.startDragAndDrop(ClipData.newPlainText("kxkb_filter_chip", id), View.DragShadowBuilder(v), ChipDrag(id, inRow, v), 0)
+            dragging = v.startDragAndDrop(ClipData.newPlainText("kxkb_filter_chip", id), View.DragShadowBuilder(v), ChipDrag(id, inRow, v), 0)
             true
         }
     }
 
     /** On = a 3 dp frame in the filter's colour and a soft glow (never a fill); off = a thin frame. */
-    private fun chipBackground(color: Int, on: Boolean): Drawable {
-        val r = dp(16f).toFloat()
-        val frame = GradientDrawable().apply {
-            cornerRadius = r
-            setColor(ChromeColors[ChromeRole.BACKGROUND])
-            setStroke(if (on) px(FilterMeasure.ON_FRAME) else px(FilterMeasure.OFF_FRAME), if (on) color else ChromeColors.withAlpha(color, 0.75f))
-        }
-        val glowW = px(FilterMeasure.GLOW_WIDTH)
-        val strength = FilterMeasure.GLOW_STRENGTH.fraction(context)
-        if (!on || glowW == 0 || strength <= 0f) return frame
-        // The soft glow: a few fading rings outside the frame — never a fill.
-        val rings = 3
-        val layers = (rings downTo 1).map { i ->
-            GradientDrawable().apply {
-                cornerRadius = r + glowW * i / rings
-                setColor(Color.TRANSPARENT)
-                setStroke(maxOf(1, glowW / rings + 1), ChromeColors.withAlpha(color, strength * (rings + 1 - i) / rings))
-            }
-        } + frame
-        return LayerDrawable(layers.toTypedArray()).apply {
-            layers.indices.forEach { i ->
-                val inset = glowW - glowW * (rings - i).coerceAtLeast(0) / rings
-                setLayerInset(i, inset, inset, inset, inset)
-            }
-        }
-    }
+    private fun chipBackground(color: Int, on: Boolean): Drawable = frame(context, color, on)
 
     private fun track(drag: ChipDrag, x: Float, y: Float, view: View) {
         // Positions in the screen, so that the row and the panel compare.
@@ -635,7 +663,7 @@ class FilterBar(
             DragEvent.ACTION_DRAG_LOCATION -> {
                 track(drag, e.x, e.y, chips)
                 // Inside the fold-under a chip moves only within its own group.
-                if (!drag.fromRow && drag.view.parent === chips) {
+                if (!drag.fromRow && drag.view.parent === chips && spec.groups.none { it.key == chips.tag && it.fixedOrder }) {
                     val to = nearest(chips, e.x, e.y)
                     val from = chips.indexOfChild(drag.view)
                     val first = if (chips.tag == "state") 1 else 0 // “All” stays first.
@@ -653,6 +681,9 @@ class FilterBar(
     private fun endChipDrag(drag: ChipDrag) {
         if (drag.view.alpha == 1f) return // already ended (every listener gets ENDED)
         drag.view.alpha = 1f
+        dragging = false
+        // What was counted meanwhile was held back.
+        if (embedded) head.post { refresh() }
         if (!drag.moved) {
             explain(drag.id)
             return
@@ -661,6 +692,7 @@ class FilterBar(
         val chips = drag.view.parent as? ViewGroup
         if (!drag.fromRow && chips != null && chips !== rowItems && chips.tag is String) {
             val g = chips.tag as String
+            if (spec.groups.any { it.key == g && it.fixedOrder }) return
             val keys = (0 until chips.childCount).map { (chips.getChildAt(it).tag as String).substringAfter(":") }.filter { it != "all" }
             write("order_$g", keys.joinToString(","))
         }
@@ -680,7 +712,8 @@ class FilterBar(
             DragEvent.ACTION_DROP -> {
                 if (!drag.fromRow) pin(drag.id)
                 else if (tokens().isEmpty()) {
-                    setPins((0 until rowItems.childCount).mapNotNull { rowItems.getChildAt(it).tag as? String })
+                    val shown = (0 until rowItems.childCount).mapNotNull { rowItems.getChildAt(it).tag as? String }
+                    setPins(shown + allPins().filter { it !in shown })
                 }
             }
             DragEvent.ACTION_DRAG_ENDED -> endChipDrag(drag)
@@ -715,6 +748,8 @@ class FilterBar(
                 if (to in movable && to != from) runCatching { groupsBox.removeView(dragged); groupsBox.addView(dragged, to) }
             }
             DragEvent.ACTION_DRAG_ENDED -> {
+                dragging = false
+                if (embedded) head.post { refresh() }
                 val keys = (0 until groupsBox.childCount).map { groupsBox.getChildAt(it).tag as String }
                     .filter { k -> k != "state" && spec.groups.firstOrNull { it.key == k }?.sort != true }
                 write("gorder", keys.joinToString(","))
@@ -724,14 +759,14 @@ class FilterBar(
     }
 
     private fun pin(id: String) {
-        val list = pins().toMutableList()
+        val list = allPins().toMutableList()
         if (id !in list && !id.endsWith(":all")) list += id
         setPins(list)
         refreshRow()
     }
 
     private fun unpin(id: String) {
-        setPins(pins() - id)
+        setPins(allPins() - id)
         refreshRow()
     }
 
@@ -753,7 +788,7 @@ class FilterBar(
         val g = id.substringBefore(":")
         val res = when {
             g == "state" && opt.key == "all" -> R.string.filter_explain_all
-            g == "state" -> R.string.filter_explain_state
+            g == "state" -> spec.stateExplain
             else -> spec.groups.firstOrNull { it.key == g }?.explain ?: R.string.filter_explain_show_only
         }
         val message = context.getString(res, opt.label) + "\n\n" + context.getString(R.string.filter_explain_drag)
@@ -938,6 +973,36 @@ class FilterBar(
 
     companion object {
         /** The colour of the [index]-th state of a list (a language, by its place): the six state roles in turn. */
+        /** The frame of a filter: on, 3 dp and a soft glow (never a fill); off, thin. */
+        internal fun frame(context: Context, color: Int, on: Boolean): Drawable {
+            fun dp(v: Float) = Pills.dp(context, v)
+            fun px(m: FilterMeasure) = maxOf(if (m == FilterMeasure.GLOW_WIDTH) 0 else 1, dp(m.dp(context)))
+            val r = dp(16f).toFloat()
+            val frame = GradientDrawable().apply {
+                cornerRadius = r
+                setColor(ChromeColors[ChromeRole.BACKGROUND])
+                setStroke(if (on) px(FilterMeasure.ON_FRAME) else px(FilterMeasure.OFF_FRAME), if (on) color else ChromeColors.withAlpha(color, 0.75f))
+            }
+            val glowW = px(FilterMeasure.GLOW_WIDTH)
+            val strength = FilterMeasure.GLOW_STRENGTH.fraction(context)
+            if (!on || glowW == 0 || strength <= 0f) return frame
+            // The soft glow: a few fading rings outside the frame — never a fill.
+            val rings = 3
+            val layers = (rings downTo 1).map { i ->
+                GradientDrawable().apply {
+                    cornerRadius = r + glowW * i / rings
+                    setColor(Color.TRANSPARENT)
+                    setStroke(maxOf(1, glowW / rings + 1), ChromeColors.withAlpha(color, strength * (rings + 1 - i) / rings))
+                }
+            } + frame
+            return LayerDrawable(layers.toTypedArray()).apply {
+                layers.indices.forEach { i ->
+                    val inset = glowW - glowW * (rings - i).coerceAtLeast(0) / rings
+                    setLayerInset(i, inset, inset, inset, inset)
+                }
+            }
+        }
+
         fun stateColor(index: Int): Int = ChromeColors[STATE_ROLES[index % STATE_ROLES.size]]
 
         private val STATE_ROLES = listOf(

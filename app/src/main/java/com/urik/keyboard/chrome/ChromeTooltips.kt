@@ -22,9 +22,11 @@ import com.urik.keyboard.R
 object ChromeTooltips {
     private const val SHOWN_MS = 2500L
 
-    fun watch(activity: Activity) {
+    fun watch(activity: Activity) = watch(activity.window.decorView)
+
+    /** The same for a window of its own, as the file dialog has one. */
+    fun watch(decor: View) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-        val decor = activity.window.decorView
         decor.viewTreeObserver.addOnGlobalLayoutListener { adopt(decor) }
     }
 

@@ -56,6 +56,16 @@
     </style>
 
     <!-- Black/yellow dialog: black fill, yellow border, yellow title/text, yellow outlined buttons. -->
+    <!-- The file dialog: the whole window is its own, see-through around the panel. -->
+    <style name="Theme.Urik.FileDialog" parent="Theme.Urik.Dialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
     <style name="Theme.Urik.Dialog" parent="Theme.Material3.Dark.Dialog.Alert">
         <item name="colorPrimary">@color/kxr_accent</item>
         <item name="colorSurface">@color/kxr_dialog_ground</item>

@@ -4,6 +4,7 @@ import com.urik.keyboard.chrome.ChromeColors
 import com.urik.keyboard.chrome.ChromeIcons.Does
 import com.urik.keyboard.chrome.ChromeIcons.Icon
 import com.urik.keyboard.chrome.Tiles
+import com.urik.keyboard.chrome.files.FileAccess
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -56,6 +57,7 @@ class MainActivity : AppCompatActivity() {
         val mainLayout = createMainLayout()
         setContentView(mainLayout)
         applyWindowInsets(mainLayout)
+        FileAccess.atStart(this, entry = true, restored = savedInstanceState != null)
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

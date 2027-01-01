@@ -1,7 +1,6 @@
 package com.urik.keyboard.settings.privacydata
 
-import com.urik.keyboard.chrome.ChromeIcons
-import com.urik.keyboard.chrome.Pills
+import com.urik.keyboard.chrome.share.ShareDialog
 import android.app.Activity
 import android.content.Intent
 import android.os.Build
@@ -25,6 +24,11 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import com.urik.keyboard.R
+import com.urik.keyboard.chrome.ChromeIcons
+import com.urik.keyboard.chrome.Pills
+import com.urik.keyboard.chrome.files.FileChooser
+import com.urik.keyboard.chrome.files.FileMode
+import com.urik.keyboard.chrome.files.FileRequest
 import com.urik.keyboard.data.database.DatabaseSecurityManager
 import com.urik.keyboard.settings.SettingsEventHandler
 import com.urik.keyboard.settings.learnedwords.LearnedWordsFragment
@@ -45,49 +49,10 @@ class PrivacyDataFragment : PreferenceFragmentCompat() {
     private lateinit var clipboardPref: SwitchPreferenceCompat
     private var exportErrorLogPref: Preference? = null
 
-    private val exportLauncher =
-        registerForActivityResult(
-            ActivityResultContracts.StartActivityForResult()
-        ) { result ->
-            if (result.resultCode == Activity.RESULT_OK) {
-                result.data?.data?.let { uri ->
-                    viewModel.exportDictionary(uri)
-                }
-            }
-        }
-
-    private val importLauncher =
-        registerForActivityResult(
-            ActivityResultContracts.StartActivityForResult()
-        ) { result ->
-            if (result.resultCode == Activity.RESULT_OK) {
-                result.data?.data?.let { uri ->
-                    viewModel.importDictionary(uri)
-                }
-            }
-        }
-
-    private val exportSettingsLauncher =
-        registerForActivityResult(
-            ActivityResultContracts.StartActivityForResult()
-        ) { result ->
-            if (result.resultCode == Activity.RESULT_OK) {
-                result.data?.data?.let { uri ->
-                    viewModel.exportSettings(uri)
-                }
-            }
-        }
-
-    private val importSettingsLauncher =
-        registerForActivityResult(
-            ActivityResultContracts.StartActivityForResult()
-        ) { result ->
-            if (result.resultCode == Activity.RESULT_OK) {
-                result.data?.data?.let { uri ->
-                    viewModel.importSettings(uri)
-                }
-            }
-        }
+    private val exportChooser = FileChooser(this, "export_dictionary") { uri, _ -> viewModel.exportDictionary(uri) }
+    private val importChooser = FileChooser(this, "import_dictionary") { uri, _ -> viewModel.importDictionary(uri) }
+    private val exportSettingsChooser = FileChooser(this, "export_settings") { uri, _ -> viewModel.exportSettings(uri) }
+    private val importSettingsChooser = FileChooser(this, "import_settings") { uri, _ -> viewModel.importSettings(uri) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -300,9 +265,7 @@ class PrivacyDataFragment : PreferenceFragmentCompat() {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
 
-            startActivity(
-                Intent.createChooser(shareIntent, resources.getString(R.string.privacy_settings_export_error_log))
-            )
+            ShareDialog.show(requireActivity(), shareIntent)
         } catch (_: Exception) {
             AlertDialog
                 .Builder(requireContext())
@@ -325,48 +288,20 @@ class PrivacyDataFragment : PreferenceFragmentCompat() {
     }
 
     private fun launchExportPicker() {
-        val dateStr = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
-        val fileName = "urik_dictionary_$dateStr.json"
-
-        val intent =
-            Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/json"
-                putExtra(Intent.EXTRA_TITLE, fileName)
-            }
-        exportLauncher.launch(intent)
+        val date = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
+        exportChooser.open(FileRequest(FileMode.SAVE, getString(R.string.files_what_dictionary_save), name = "urik_dictionary_$date.json"))
     }
 
-    private fun launchImportPicker() {
-        val intent =
-            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/json"
-            }
-        importLauncher.launch(intent)
-    }
+    private fun launchImportPicker() =
+        importChooser.open(FileRequest(FileMode.OPEN, getString(R.string.files_what_dictionary_open), endings = setOf("json")))
 
     private fun launchExportSettingsPicker() {
-        val dateStr = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
-        val fileName = "urik_settings_$dateStr.json"
-
-        val intent =
-            Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/json"
-                putExtra(Intent.EXTRA_TITLE, fileName)
-            }
-        exportSettingsLauncher.launch(intent)
+        val date = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
+        exportSettingsChooser.open(FileRequest(FileMode.SAVE, getString(R.string.files_what_settings_save), name = "urik_settings_$date.json"))
     }
 
-    private fun launchImportSettingsPicker() {
-        val intent =
-            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/json"
-            }
-        importSettingsLauncher.launch(intent)
-    }
+    private fun launchImportSettingsPicker() =
+        importSettingsChooser.open(FileRequest(FileMode.OPEN, getString(R.string.files_what_settings_open), endings = setOf("json")))
 
     private fun handleManageLearnedWordsTap() {
         val biometricManager = BiometricManager.from(requireContext())

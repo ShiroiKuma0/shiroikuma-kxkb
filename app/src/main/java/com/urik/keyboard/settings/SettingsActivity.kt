@@ -55,6 +55,7 @@ class SettingsActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
+        com.urik.keyboard.chrome.share.ShareDialog.attach(this)
         returnTask = intent.getStringExtra(EXTRA_RETURN_TASK)
         throughTheDoor = intent.getBooleanExtra(EXTRA_THROUGH_THE_DOOR, false)
         if (returnTask != null || throughTheDoor) installReturnOnBack()
@@ -69,6 +70,10 @@ class SettingsActivity : AppCompatActivity() {
 
         applyWindowInsets()
         setupFragmentTitleUpdates()
+        // Never over a page that another app opened.
+        if (returnTask == null && !throughTheDoor) {
+            com.urik.keyboard.chrome.files.FileAccess.atStart(this, entry = false, restored = savedInstanceState != null)
+        }
 
         if (savedInstanceState == null) {
             val page: androidx.fragment.app.Fragment? =

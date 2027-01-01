@@ -1,5 +1,6 @@
 package com.urik.keyboard.settings.library
 
+import com.urik.keyboard.chrome.share.ShareDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -147,6 +148,7 @@ class KeyboardEditorActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ShareDialog.attach(this)
         window.statusBarColor = ChromeColors[ChromeRole.STATUS_BAR]
         window.navigationBarColor = ChromeColors[ChromeRole.NAV_BAR]
         restoredInstance = savedInstanceState != null
@@ -1163,9 +1165,9 @@ class KeyboardEditorActivity : AppCompatActivity() {
     }
 
     /**
-     * Emit the layout as futokxkb-style YAML ([KeyboardYamlEmitter]) and fire a share chooser on a cache
+     * Emit the layout as futokxkb-style YAML ([KeyboardYamlEmitter]) and open the share dialog on a cache
      * file via the existing FileProvider. A preview dialog shows the YAML with Share + Copy; Share writes
-     * `cacheDir/export/<id>.yaml` and sends an `ACTION_SEND`/`ACTION_VIEW` chooser, Copy is the fallback.
+     * `cacheDir/export/<id>.yaml` and offers it in the share dialog, Copy is the fallback.
      */
     private fun exportYaml() {
         commitTopBar()
@@ -1196,7 +1198,7 @@ class KeyboardEditorActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Write [yaml] to `cacheDir/export/<id>.yaml` and fire a share chooser via the app's FileProvider. */
+    /** Write [yaml] to `cacheDir/export/<id>.yaml` and open the share dialog, via the app's FileProvider. */
     private fun shareYaml(yaml: String) {
         try {
             val dir = java.io.File(cacheDir, "export").apply { mkdirs() }
@@ -1213,7 +1215,7 @@ class KeyboardEditorActivity : AppCompatActivity() {
                 putExtra(Intent.EXTRA_TEXT, yaml)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(send, getString(R.string.editor_export_yaml)))
+            ShareDialog.show(this, send)
         } catch (e: Exception) {
             // Sharing failed (no file access / no chooser target) → fall back to the clipboard.
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

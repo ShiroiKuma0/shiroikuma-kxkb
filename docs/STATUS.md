@@ -1271,3 +1271,36 @@ stand two to a row from 520 dp of width divided by the font scale, else one. 2 4
 
 **Released as `1.4.1+001`** (白い熊, 2026-12-30), builds `1.4.0+003` to `1.4.1+000` included. R8 mappings in
 `.scratch/mapping-<version>.txt`. Fork releases: add `1.4.1+001`.
+
+**Own capitals, and both spellings of a word** (白い熊, 2026-12-31; build `1.5.0+000`). “jiyūsagyōban” came
+from the typing history, which is lower case; a shortcut or a correction is offered only once typed in full, so
+its first taps were left to the history. `UserDictionaryRepository.casedValues` now dresses every store
+(`SpellCheckManager.userCasing`, ahead of the `.cased` list). A word with two spellings — both added, or added
+with a capital while `dictionaries/<lang>.common` (`tools/common_words.sh`, hunspell; en and cs, none for ru) has
+it as an ordinary word — is split in two at the bar funnel (`SuggestionPipeline.withSpellings`), ordered by
+`word_casing` (database version 14, `WordCasingRepository`): counts per word before, then overall, then the
+user dictionary's. Written by `noteSpelling`, never where `shouldAutoCapitalize` holds. The plain spelling is not
+preserve-case, so a sentence start makes the two one (`distinct` in the display only: the raw list keeps both,
+for a change of shift). `recaseForCommit` looks for the exact spelling first. On a flat board the typed spelling
+leads until the place has shown the other. The old pairs hold no case, so this starts without evidence.
+
+**File dialog and share dialog** (白い熊, 2026-12-31; build `1.6.0+000`, 2027-01-01). `chrome/files/`: pages use
+`FileChooser` (made as a fragment field; keeps the open request, its place and its extra through
+`savedStateRegistry`, falls back to Android's picker without all-files access) → `FileDialog`. `SkTagNames.kt` and
+`SkFileSearch.kt` are ported from 書類管理 and 相撲: a rule is changed there first. The filters above what was found
+are `FilterBar(embedded = true)`. `chrome/share/`: `ShareDialog.show(activity, send)`, never `createChooser`; the
+manifest's queries make the other apps visible. Choices of both live in the chrome prefs, so they travel with the
+colours; the directories used last do not. Icons of pills there are set by side (`setCompoundDrawables…`, not
+`…Relative…`): a pill measured before its direction is resolved left no room for the icon and cut “Cancel”.
+
+**All files access at the start** (白い熊, 2027-01-01; build `1.6.0+001`). `chrome/files/FileAccess.kt`:
+`atStart(activity, entry, restored)` in the `onCreate` of `MainActivity` (the entry) and of `SettingsActivity` (only
+when it comes back after the process had ended, and never through 自由作業盤's door). An open question is kept over a
+fold through `savedStateRegistry`. Tests set `FileAccess.missing`, since Robolectric cannot answer Android's question.
+
+**The editor of the share pills** (白い熊, 2027-01-01; build `1.6.1+000`). Model: 書類管理's `SkShareEditor.kt`.
+`ShareEditor` (the form), `SharePill` (the look of a pill with its edits, the glyphs, `SharePicture`),
+`ShareColorPicker`, `AppIconPicker`. `ShareSession` holds what is open on one screen and reopens it after a fold:
+a screen that shares calls `ShareDialog.attach(this)` in its `onCreate`. Its two launchers have fixed keys, so that an
+answer on its way still arrives. `ShareTargets.saveLink` writes link, order and edits at once; edits are kept in
+`share_edits` of the chrome prefs. The glyph key `folder` is the sister apps' common key, not a word of ours.

@@ -1,9 +1,5 @@
 package com.urik.keyboard.settings.eximport
 
-import com.urik.keyboard.chrome.ChromeDialogs
-import com.urik.keyboard.chrome.ChromeIcons
-import com.urik.keyboard.chrome.Pills
-import com.urik.keyboard.chrome.ChromeColors
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -26,6 +22,13 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.urik.keyboard.R
+import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeDialogs
+import com.urik.keyboard.chrome.ChromeIcons
+import com.urik.keyboard.chrome.Pills
+import com.urik.keyboard.chrome.files.FileChooser
+import com.urik.keyboard.chrome.files.FileMode
+import com.urik.keyboard.chrome.files.FileRequest
 import com.urik.keyboard.data.database.DatabaseAvailability
 import com.urik.keyboard.service.BackupManager
 import com.urik.keyboard.service.BackupPart
@@ -65,6 +68,15 @@ class ExportImportFragment : Fragment() {
     private val yellow: Int get() = ChromeColors.text
     private val dim: Int get() = ChromeColors.note
     private val red: Int get() = ChromeColors.delete
+
+    private val directoryChooser = FileChooser(this, "backup_dir") { uri, _ ->
+        FileChooser.pathOf(uri)?.let { saveDir(it.path) }
+    }
+
+    private val backupChooser = FileChooser(this, "backup") { uri, parts ->
+        val names = parts.orEmpty().split(',')
+        runImport(uri, BackupPart.entries.filter { it.name in names }.toSet())
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val scroll = ScrollView(requireContext()).apply {
@@ -267,28 +279,28 @@ class ExportImportFragment : Fragment() {
 
     // ---- import ----------------------------------------------------------------------------------------
 
+    /**
+     * Any backup of ours, from the backup directory or elsewhere; the sister apps' beside it cannot be taken.
+     * What was selected here travels with the request, so it outlives a fold of the screen.
+     */
     private fun onImport() {
-        if (!ensureReady()) return
         if (selectedParts.isEmpty()) {
             flash(getString(R.string.export_import_none_selected)); return
         }
-        val backups = listBackups()
-        if (backups.isEmpty()) {
-            flash(getString(R.string.export_import_no_backups)); return
-        }
-        ChromeDialogs.actions(
-            requireContext(), getString(R.string.export_import_pick_backup),
-            backups.map { ChromeDialogs.Row(it.name, ChromeIcons.Icon.IMPORT, ChromeIcons.Does.CONNECT, opens = true) },
-            cancelText = getString(R.string.export_import_cancel)
-        ) { which -> runImport(backups[which]) }
+        backupChooser.open(
+            FileRequest(
+                FileMode.OPEN, getString(R.string.files_what_backup), exportDir?.takeIf { it.isNotBlank() },
+                endings = setOf("zip"), prefix = BackupManager.EXPORT_PREFIX, extra = selectedParts.joinToString(",") { it.name }
+            )
+        )
     }
 
-    private fun runImport(file: File) {
+    private fun runImport(file: Uri, parts: Set<BackupPart>) {
         flash(getString(R.string.export_import_importing))
-        val parts = selectedParts.toSet()
+        val resolver = requireContext().contentResolver
         lifecycleScope.launch {
             val result = runCatching {
-                withContext(Dispatchers.IO) { file.inputStream().use { backupManager.import(parts, it) } }
+                withContext(Dispatchers.IO) { requireNotNull(resolver.openInputStream(file)).use { backupManager.import(parts, it) } }
             }
             result.onSuccess { showImportResult(it) }
                 .onFailure {
@@ -350,59 +362,18 @@ class ExportImportFragment : Fragment() {
         return true
     }
 
+    /** Where the backups are kept, chosen in the file dialog. */
     private fun editDir(current: String?) {
-        val input = EditText(requireContext()).apply {
-            setText(current ?: "")
-            hint = getString(R.string.export_import_dir_hint)
-            setSingleLine()
+        if (!hasAllFilesAccess()) {
+            requestAllFilesAccess(); return
         }
-        val box = FrameLayout(requireContext()).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(input) }
-        AlertDialog.Builder(requireContext(), R.style.Theme_Urik_Dialog)
-            .setTitle(R.string.export_import_dir_dialog_title)
-            .setMessage(R.string.export_import_dir_dialog_message)
-            .setView(box)
-            .setPositiveButton(R.string.export_import_save) { _, _ -> saveDir(input.text.toString()) }
-            .setNeutralButton(R.string.export_import_browse) { _, _ ->
-                val start = current?.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.isDirectory }
-                    ?: Environment.getExternalStorageDirectory()
-                browseForDirectory(start) { picked -> saveDir(picked.absolutePath) }
-            }
-            .setNegativeButton(R.string.export_import_cancel, null)
-            .show()
+        directoryChooser.open(FileRequest(FileMode.DIRECTORY, getString(R.string.files_what_backup_dir), current?.takeIf { it.isNotBlank() }))
     }
 
     private fun saveDir(path: String) {
         lifecycleScope.launch {
             settingsRepository.setExportImportPath(path)
             rebuild()
-        }
-    }
-
-    private fun browseForDirectory(dir: File, onPick: (File) -> Unit) {
-        if (!hasAllFilesAccess()) {
-            requestAllFilesAccess(); return
-        }
-        val subDirs = dir.listFiles { f -> f.isDirectory }?.sortedBy { it.name.lowercase() } ?: emptyList()
-        val rows = mutableListOf<ChromeDialogs.Row>()
-        val targets = mutableListOf<File?>()
-        rows.add(
-            ChromeDialogs.Row(getString(R.string.export_import_pick_here), ChromeIcons.Icon.CHECK, ChromeIcons.Does.CONNECT)
-        )
-        targets.add(null)
-        dir.parentFile?.let {
-            rows.add(ChromeDialogs.Row(".. (${it.name.ifBlank { "/" }})", ChromeIcons.Icon.UP, opens = true))
-            targets.add(it)
-        }
-        subDirs.forEach {
-            rows.add(ChromeDialogs.Row(it.name, ChromeIcons.Icon.DIRECTORY, opens = true))
-            targets.add(it)
-        }
-        ChromeDialogs.actions(
-            requireContext(), dir.absolutePath, rows,
-            cancelText = getString(R.string.export_import_cancel)
-        ) { which ->
-            val t = targets[which]
-            if (t == null) onPick(dir) else browseForDirectory(t, onPick)
         }
     }
 

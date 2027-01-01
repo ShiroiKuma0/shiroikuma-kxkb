@@ -2,35 +2,23 @@ package com.urik.keyboard.settings.keyboardui
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.graphics.Typeface
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import com.urik.keyboard.ui.keyboard.components.CorrectionStripView
-import com.urik.keyboard.ui.keyboard.components.HapticSignature
-import com.urik.keyboard.utils.KxkbToast
-import com.urik.keyboard.chrome.AboutBlock
-import com.urik.keyboard.chrome.ChromeColors
-import com.urik.keyboard.chrome.ChromeIcons
-import com.urik.keyboard.chrome.ChromePageState
-import android.widget.LinearLayout
-import com.urik.keyboard.chrome.Pills
-import com.urik.keyboard.chrome.LanguagePicker
-import com.urik.keyboard.chrome.ChromeArea
-import com.urik.keyboard.chrome.ChromeRole
-import com.urik.keyboard.chrome.SectionIndex
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.RecyclerView
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
@@ -41,9 +29,25 @@ import androidx.preference.PreferenceScreen
 import androidx.preference.PreferenceViewHolder
 import androidx.preference.SeekBarPreference
 import androidx.preference.SwitchPreferenceCompat
-import android.content.Context
+import androidx.recyclerview.widget.RecyclerView
 import com.urik.keyboard.R
 import com.urik.keyboard.automation.AutomationAuth
+import com.urik.keyboard.chrome.AboutBlock
+import com.urik.keyboard.chrome.ChromeArea
+import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeDialogs
+import com.urik.keyboard.chrome.ChromeIcons
+import com.urik.keyboard.chrome.ChromePageState
+import com.urik.keyboard.chrome.ChromeRole
+import com.urik.keyboard.chrome.LanguagePicker
+import com.urik.keyboard.chrome.Pills
+import com.urik.keyboard.chrome.SectionIndex
+import com.urik.keyboard.chrome.files.FileAccess
+import com.urik.keyboard.chrome.files.FileChooser
+import com.urik.keyboard.chrome.files.FileDialogPrefs
+import com.urik.keyboard.chrome.files.FileMode
+import com.urik.keyboard.chrome.files.FileRequest
+import com.urik.keyboard.chrome.files.SkFiles
 import com.urik.keyboard.data.BfuLayoutPrefs
 import com.urik.keyboard.data.CustomLayoutStore
 import com.urik.keyboard.data.LayoutRegistry
@@ -53,6 +57,9 @@ import com.urik.keyboard.service.GeometryBucket
 import com.urik.keyboard.service.KeyboardFonts
 import com.urik.keyboard.service.LanguageManager
 import com.urik.keyboard.settings.SettingsEventHandler
+import com.urik.keyboard.ui.keyboard.components.CorrectionStripView
+import com.urik.keyboard.ui.keyboard.components.HapticSignature
+import com.urik.keyboard.utils.KxkbToast
 import com.urik.keyboard.utils.LanguageDisplayNames
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -160,17 +167,24 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
     private lateinit var libBadgeColorPref: ColorSwatchPreference
     private var testField: EditText? = null
 
-    /** Where a freshly imported font is applied — set per font picker before launching the SAF import. */
+    /** Where a freshly imported font is applied — set per font picker before its file is chosen. */
     private var onFontImported: (String) -> Unit = {}
 
-    private val importFontLauncher =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            uri?.let { handleFontImport(it) }
-        }
+    private val fontChooser = FileChooser(this, "font") { uri, _ -> handleFontImport(uri) }
+
+    private val tagListChooser = FileChooser(this, "tag_list") { uri, _ ->
+        FileChooser.pathOf(uri)?.let { setTagList(it.path) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         viewModel = ViewModelProvider(this)[KeyboardUiViewModel::class.java]
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // It may have been switched on Android's own page.
+        findPreference<Preference>(FILE_ACCESS_ROW)?.summary = getString(fileAccessState())
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -1112,6 +1126,28 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
                     }
                 )
             }
+            if (area == ChromeArea.FILES) {
+                cat.addPreference(
+                    Preference(context).apply {
+                        key = FILE_ACCESS_ROW
+                        isPersistent = false
+                        layoutResource = R.layout.preference_item_kxkb
+                        title = resources.getString(R.string.files_access_title)
+                        summary = resources.getString(fileAccessState())
+                        setOnPreferenceClickListener { FileAccess.openPage(requireContext()); true }
+                    }
+                )
+                cat.addPreference(
+                    Preference(context).apply {
+                        key = TAG_LIST_ROW
+                        isPersistent = false
+                        layoutResource = R.layout.preference_item_kxkb
+                        title = resources.getString(R.string.files_tag_list)
+                        summary = tagListSummary(context)
+                        setOnPreferenceClickListener { editTagList(); true }
+                    }
+                )
+            }
             if (area == ChromeArea.FILTERS) {
                 // The measures of the filter look, before its colours (the rule: every measure is a role too).
                 com.urik.keyboard.chrome.FilterMeasure.entries.forEach { m ->
@@ -1286,9 +1322,44 @@ class KeyboardUiFragment : PreferenceFragmentCompat() {
             onPick = apply,
             onImport = {
                 onFontImported = apply
-                importFontLauncher.launch(arrayOf("*/*"))
+                fontChooser.open(FileRequest(FileMode.OPEN, getString(R.string.files_what_font), endings = setOf("ttf", "otf")))
             }
         )
+    }
+
+    private fun fileAccessState(): Int = if (SkFiles.allowed) R.string.files_access_on else R.string.files_access_off
+
+    private fun tagListSummary(context: Context): String =
+        FileDialogPrefs.tagListPath(context).ifEmpty { resources.getString(R.string.files_tag_list_none) } + "\n" +
+            resources.getString(R.string.files_tag_list_note)
+
+    private fun setTagList(path: String) {
+        FileDialogPrefs.setTagListPath(requireContext(), path)
+        findPreference<Preference>(TAG_LIST_ROW)?.summary = tagListSummary(requireContext())
+    }
+
+    /** The Org file whose tags the search of the file dialog offers; it is read by its path. */
+    private fun editTagList() {
+        val set = FileDialogPrefs.tagListPath(requireContext())
+        fun choose() = tagListChooser.open(
+            FileRequest(FileMode.OPEN, getString(R.string.files_what_tag_list), set.ifEmpty { null }?.let { java.io.File(it).parent }, endings = setOf("org"))
+        )
+        if (!SkFiles.allowed) {
+            // It is read by its path, so Android's picker would not do.
+            KxkbToast.show(requireContext(), R.string.files_need_access, android.widget.Toast.LENGTH_LONG)
+            return
+        }
+        if (set.isEmpty()) {
+            choose()
+            return
+        }
+        ChromeDialogs.actions(
+            requireContext(), set,
+            listOf(
+                ChromeDialogs.Row(getString(R.string.files_choose_file), ChromeIcons.Icon.FILE, opens = true),
+                ChromeDialogs.Row(getString(R.string.files_tag_list_clear), ChromeIcons.Icon.CLOSE, ChromeIcons.Does.BLOCK)
+            )
+        ) { which -> if (which == 0) choose() else setTagList("") }
     }
 
     private fun handleFontImport(uri: Uri) {
@@ -1838,6 +1909,8 @@ private const val PAGE = "kxkb_ui"
 
 /** The fold key of the "About this app" block, kept with the sections' fold states. */
 private const val ABOUT = "about"
+private const val TAG_LIST_ROW = "kb_ui_tag_list"
+private const val FILE_ACCESS_ROW = "kb_ui_file_access"
 
 private fun areaKey(area: ChromeArea) = "kb_ui_cat_colours_${area.name.lowercase()}"
 
@@ -1853,7 +1926,8 @@ private val COLOUR_AREAS: List<Pair<ChromeArea, Int>> = listOf(
     ChromeArea.FOUNDATION to R.string.chrome_area_foundation,
     ChromeArea.TOASTS to R.string.chrome_area_toasts,
     ChromeArea.SECTION_ICONS to R.string.chrome_area_section_icons,
-    ChromeArea.FILTERS to R.string.chrome_area_filters
+    ChromeArea.FILTERS to R.string.chrome_area_filters,
+    ChromeArea.FILES to R.string.chrome_area_files
 )
 
 /**
@@ -1886,5 +1960,6 @@ private val SECTION_LOOK: Map<String, Pair<ChromeIcons.Icon, ChromeRole>> = mapO
     areaKey(ChromeArea.TOASTS) to (ChromeIcons.Icon.EYE to ChromeRole.SEC_FLASH),
     areaKey(ChromeArea.SECTION_ICONS) to (ChromeIcons.Icon.STAR to ChromeRole.SEC_BASE),
     areaKey(ChromeArea.FILTERS) to (ChromeIcons.Icon.SLIDERS to ChromeRole.SEC_CONTROLS),
+    areaKey(ChromeArea.FILES) to (ChromeIcons.Icon.DIRECTORY to ChromeRole.SEC_FRAME),
     "kb_ui_cat_maintenance" to (ChromeIcons.Icon.RESET to ChromeRole.SEC_WARNING)
 )

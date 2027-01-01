@@ -25,6 +25,23 @@
         <package android:name="shiroikuma.mpvkakucho" />
         <!-- 白い熊 文字: the character card offers "Open in 文字" only when it is installed. -->
         <package android:name="shiroikuma.moji" />
+        <!-- The share dialog lists the apps that take what is shared, and those that offer places of their own
+             as direct targets. -->
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="shiroikuma.action.PICK_SHARE_DESTINATION" />
+        </intent>
+        <intent>
+            <action android:name="shiroikuma.action.SEND_TO_DESTINATION" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <!-- The icon of any installed app can be taken for a pill of the share dialog. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+        </intent>
     </queries>
 
     <application

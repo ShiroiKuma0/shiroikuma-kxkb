@@ -1,9 +1,6 @@
 package com.urik.keyboard.settings.voice
 
-import com.urik.keyboard.chrome.ChromeIcons
-import com.urik.keyboard.chrome.Pills
-import com.urik.keyboard.chrome.ChromeColors
-import com.urik.keyboard.chrome.ChromeRole
+import com.urik.keyboard.chrome.share.ShareDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -42,6 +39,13 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.urik.keyboard.R
 import com.urik.keyboard.automation.GengoshimaHandoff
+import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeIcons
+import com.urik.keyboard.chrome.ChromeRole
+import com.urik.keyboard.chrome.Pills
+import com.urik.keyboard.chrome.files.FileChooser
+import com.urik.keyboard.chrome.files.FileMode
+import com.urik.keyboard.chrome.files.FileRequest
 import com.urik.keyboard.data.UserDictionaryRepository
 import com.urik.keyboard.data.VoiceCaptureStore
 import com.urik.keyboard.data.VoiceCorpusRepository
@@ -191,6 +195,10 @@ class VoiceCaptureFragment : Fragment() {
     private var markCorrected = VoiceReviewColors.CORRECTED
 
     private val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT)
+
+    private val directoryChooser = FileChooser(this, "recording_dir") { uri, resume ->
+        FileChooser.pathOf(uri)?.let { saveRecordingDir(it.path, resume) }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         savedInstanceState?.getStringArrayList(STATE_DROPS)?.let { pendingDrops.addAll(it) }
@@ -403,38 +411,18 @@ class VoiceCaptureFragment : Fragment() {
     }
 
     /**
-     * The directory, typed or browsed to. [OGG_DIR] under the shared storage root is only ever a
-     * SUGGESTION — the hint in the box and where the browser opens — and never a silent default: a
-     * recording written to a directory 白い熊 did not name is a file they have to go looking for.
+     * The directory, chosen in the file dialog. [OGG_DIR] under the shared storage root is only ever where it
+     * opens, never a silent default: a recording written to a directory 白い熊 did not name is a file they have
+     * to go looking for. [resume] travels with the request, so it outlives a fold of the screen.
      */
     private fun editRecordingDir(current: String?, resume: String? = null) {
-        val suggestion = File(Environment.getExternalStorageDirectory(), OGG_DIR)
-        val input = EditText(requireContext()).apply {
-            setText(current ?: "")
-            hint = suggestion.absolutePath
-            setSingleLine()
-            setTextColor(yellow)
+        if (!hasAllFilesAccess()) {
+            KxkbToast.show(requireContext(), getString(R.string.voice_capture_ogg_no_access))
+            requestAllFilesAccess()
+            return
         }
-        val box = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), 0)
-            addView(input)
-        }
-        AlertDialog.Builder(requireContext(), R.style.Theme_Urik_Dialog)
-            .setTitle(R.string.voice_capture_ogg_dir_title)
-            .setMessage(getString(R.string.voice_capture_ogg_dir_message, suggestion.absolutePath))
-            .setView(box)
-            .setPositiveButton(R.string.export_import_save) { _, _ ->
-                saveRecordingDir(input.text.toString(), resume)
-            }
-            .setNeutralButton(R.string.export_import_browse) { _, _ ->
-                val start = current?.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.isDirectory }
-                    ?: suggestion.takeIf { it.isDirectory }
-                    ?: Environment.getExternalStorageDirectory()
-                browseForDirectory(start) { picked -> saveRecordingDir(picked.absolutePath, resume) }
-            }
-            .setNegativeButton(R.string.export_import_cancel, null)
-            .show()
+        val start = current ?: File(Environment.getExternalStorageDirectory(), OGG_DIR).path
+        directoryChooser.open(FileRequest(FileMode.DIRECTORY, getString(R.string.files_what_recordings), start, extra = resume))
     }
 
     /**
@@ -450,58 +438,6 @@ class VoiceCaptureFragment : Fragment() {
             val row = resume?.let { uuid -> rows.firstOrNull { it.entry.uuid == uuid && !it.dropped } }
             if (row != null && recordingDir != null) saveOgg(row) else rebuild()
         }
-    }
-
-    /**
-     * One dialog per directory: the list walks, the buttons decide. "Use this directory" is the POSITIVE
-     * button, so it sits at the bottom right of Cancel (白い熊, 2026-10-20) — the decision belongs where a
-     * dialog's decisions are, not at the top of a list of places to go, where it read as another place.
-     */
-    private fun browseForDirectory(dir: File, onPick: (File) -> Unit) {
-        if (!hasAllFilesAccess()) {
-            requestAllFilesAccess()
-            return
-        }
-        val subDirs = dir.listFiles { f -> f.isDirectory }?.sortedBy { it.name.lowercase() } ?: emptyList()
-        val labels = mutableListOf<String>()
-        val targets = mutableListOf<File>()
-        dir.parentFile?.let {
-            labels.add(".. (" + it.name.ifBlank { "/" } + ")")
-            targets.add(it)
-        }
-        val hasUp = labels.isNotEmpty()
-        subDirs.forEach {
-            labels.add(it.name)
-            targets.add(it)
-        }
-        // The places to go, as full-width pills; the dialog's own buttons stay the decisions.
-        var dialog: AlertDialog? = null
-        val column = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(6), dp(8), dp(2))
-        }
-        labels.forEachIndexed { i, label ->
-            val up = hasUp && i == 0
-            column.addView(
-                Pills.iconPill(
-                    requireContext(), label,
-                    if (up) ChromeIcons.Icon.UP else ChromeIcons.Icon.DIRECTORY,
-                    ChromeIcons.color(ChromeIcons.Does.VIEW), opens = true, fullWidth = true
-                ) {
-                    dialog?.dismiss()
-                    browseForDirectory(targets[i], onPick)
-                },
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(3); bottomMargin = dp(3) }
-            )
-        }
-        dialog = AlertDialog.Builder(requireContext(), R.style.Theme_Urik_Dialog)
-            .setTitle(dir.absolutePath)
-            .setView(android.widget.ScrollView(requireContext()).apply { addView(column) })
-            .setPositiveButton(R.string.export_import_pick_here) { _, _ -> onPick(dir) }
-            .setNegativeButton(R.string.export_import_cancel, null)
-            .show()
     }
 
     /**
@@ -891,7 +827,7 @@ class VoiceCaptureFragment : Fragment() {
     /**
      * The same sentence handed to another app. Plain `text/plain` and nothing else: the recording stays
      * here — it is the keyboard's training material and belongs to the voice corpus, not to whatever app
-     * the chooser lands on.
+     * the share dialog lands on.
      */
     private fun shareSentence(row: Row) {
         val text = textOf(row) ?: return
@@ -900,7 +836,7 @@ class VoiceCaptureFragment : Fragment() {
             putExtra(Intent.EXTRA_TEXT, text)
         }
         runCatching {
-            startActivity(Intent.createChooser(send, getString(R.string.voice_capture_share_title)))
+            ShareDialog.show(requireActivity(), send)
         }.onFailure {
             KxkbToast.show(requireContext(), getString(R.string.voice_capture_share_failed))
         }

@@ -1,10 +1,5 @@
 package com.urik.keyboard.settings.voice
 
-import com.urik.keyboard.chrome.ChromeDialogs
-import com.urik.keyboard.chrome.ChromeIcons
-import com.urik.keyboard.chrome.Pills
-import com.urik.keyboard.chrome.ChromeColors
-import com.urik.keyboard.chrome.ChromeRole
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -27,6 +22,14 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.urik.keyboard.R
+import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeDialogs
+import com.urik.keyboard.chrome.ChromeIcons
+import com.urik.keyboard.chrome.ChromeRole
+import com.urik.keyboard.chrome.Pills
+import com.urik.keyboard.chrome.files.FileChooser
+import com.urik.keyboard.chrome.files.FileMode
+import com.urik.keyboard.chrome.files.FileRequest
 import com.urik.keyboard.service.voice.VoiceModelStore
 import com.urik.keyboard.settings.SettingsRepository
 import com.urik.keyboard.utils.KxkbToast
@@ -73,6 +76,8 @@ class VoiceSettingsFragment : Fragment() {
             }
             rebuild()
         }
+
+    private val modelChooser = FileChooser(this, "model") { uri, _ -> FileChooser.pathOf(uri)?.let { confirmImport(it) } }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val scroll = ScrollView(requireContext()).apply {
@@ -341,37 +346,7 @@ class VoiceSettingsFragment : Fragment() {
 
     private fun pickModelZip() {
         val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        browseForZip(if (downloads.isDirectory) downloads else Environment.getExternalStorageDirectory())
-    }
-
-    /** House file browser (All-Files-Access real paths, no SAF): directories to descend, .zip files to pick. */
-    private fun browseForZip(dir: File) {
-        val subDirs = dir.listFiles { f -> f.isDirectory }?.sortedBy { it.name.lowercase() } ?: emptyList()
-        val zips = dir.listFiles { f -> f.isFile && f.name.endsWith(".zip", ignoreCase = true) }
-            ?.sortedByDescending { it.lastModified() } ?: emptyList()
-        val rows = mutableListOf<ChromeDialogs.Row>()
-        val actions = mutableListOf<() -> Unit>()
-        dir.parentFile?.let { parent ->
-            rows.add(ChromeDialogs.Row(".. (${parent.name.ifBlank { "/" }})", ChromeIcons.Icon.UP, opens = true))
-            actions.add { browseForZip(parent) }
-        }
-        zips.forEach { zip ->
-            rows.add(
-                ChromeDialogs.Row(
-                    "${zip.name} (${zip.length() / (1024 * 1024)} MB)",
-                    ChromeIcons.Icon.IMPORT, ChromeIcons.Does.CONNECT, opens = true
-                )
-            )
-            actions.add { confirmImport(zip) }
-        }
-        subDirs.forEach { sub ->
-            rows.add(ChromeDialogs.Row(sub.name, ChromeIcons.Icon.DIRECTORY, opens = true))
-            actions.add { browseForZip(sub) }
-        }
-        ChromeDialogs.actions(
-            requireContext(), dir.absolutePath, rows,
-            cancelText = getString(R.string.export_import_cancel)
-        ) { which -> actions[which]() }
+        modelChooser.open(FileRequest(FileMode.OPEN, getString(R.string.files_what_model), downloads.path, endings = setOf("zip")))
     }
 
     private fun confirmImport(zip: File) {

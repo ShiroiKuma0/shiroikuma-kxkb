@@ -18,7 +18,10 @@ object ChromeIcons {
     enum class Icon {
         EDIT, DELETE, COPY, EXPORT, IMPORT, ADD, CLOSE, CHECK, UP, DOWN, LEFT, RIGHT, SLIDERS, PALETTE, TEXT,
         SIZE, LIST, KEYBOARD, MIC, LOCK, GLOBE, DEVICE, INFO, RESET, PLAY, EYE, LAYERS, BRANCH, BOOK, BLOCK,
-        TOGGLE, KEYCAP, MOVE, CODE, DIRECTORY, HISTORY, STAR, PRIVACY, SPARK, POINTER, GAUGE
+        TOGGLE, KEYCAP, MOVE, CODE, DIRECTORY, HISTORY, STAR, PRIVACY, SPARK, POINTER, GAUGE,
+        SAVE, FILE, DOCUMENT, DIRECTORY_NEW, SEARCH, SEARCH_OFF, EYE_OFF, ALPHABET, WEIGHT, SHAPES,
+        LOOK_COLUMNS, LOOK_LIST, LOOK_COMPACT, LOOK_TILES, LOOK_LARGE, PICTURE, VIDEO, SOUND, PACKAGE, ARCHIVE, PDF, FONT,
+        STORAGE, TAG, CALENDAR, BRACKETS, MORE, CHECK_ALL, OPEN_BOOK, DROP, ADD_CIRCLE
     }
 
     /** What a row does, and so which colour its icon takes. */
@@ -87,6 +90,12 @@ object ChromeIcons {
             drawPath(path, line)
         }
 
+        /** A sheet of paper with a folded corner: a file. */
+        private fun sheet(c: Canvas) {
+            c.poly(5f, 3.5f, 14f, 3.5f, 19f, 8.5f, 19f, 20.5f, 5f, 20.5f, close = true)
+            c.poly(14f, 3.5f, 14f, 8.5f, 19f, 8.5f)
+        }
+
         private fun paint(c: Canvas) {
             when (icon) {
                 Icon.EDIT -> { c.poly(4f, 20f, 5f, 15.5f, 16f, 4.5f, 19.5f, 8f, 8.5f, 19f, close = true); c.l(13.5f, 7f, 17f, 10.5f) }
@@ -95,6 +104,7 @@ object ChromeIcons {
                 Icon.EXPORT -> { c.l(12f, 15f, 12f, 4f); c.poly(7.5f, 8.5f, 12f, 4f, 16.5f, 8.5f); c.poly(4f, 14f, 4f, 20f, 20f, 20f, 20f, 14f) }
                 Icon.IMPORT -> { c.l(12f, 4f, 12f, 15f); c.poly(7.5f, 10.5f, 12f, 15f, 16.5f, 10.5f); c.poly(4f, 14f, 4f, 20f, 20f, 20f, 20f, 14f) }
                 Icon.ADD -> { c.l(12f, 5f, 12f, 19f); c.l(5f, 12f, 19f, 12f) }
+                Icon.ADD_CIRCLE -> { c.c(12f, 12f, 9f); c.l(12f, 7.5f, 12f, 16.5f); c.l(7.5f, 12f, 16.5f, 12f) }
                 Icon.CLOSE -> { c.l(6f, 6f, 18f, 18f); c.l(18f, 6f, 6f, 18f) }
                 Icon.CHECK -> c.poly(4.5f, 12.5f, 9.5f, 17.5f, 19.5f, 6.5f)
                 Icon.UP -> { c.l(12f, 19f, 12f, 5f); c.poly(6f, 11f, 12f, 5f, 18f, 11f) }
@@ -152,6 +162,40 @@ object ChromeIcons {
                 Icon.SPARK -> { c.poly(12f, 3.5f, 13.8f, 10.2f, 20.5f, 12f, 13.8f, 13.8f, 12f, 20.5f, 10.2f, 13.8f, 3.5f, 12f, 10.2f, 10.2f, close = true) }
                 Icon.POINTER -> { c.poly(6f, 4f, 18f, 12.5f, 12.5f, 13.5f, 9.5f, 19f, close = true) }
                 Icon.GAUGE -> { c.arc(3.5f, 5.5f, 20.5f, 22.5f, 180f, 180f); c.l(12f, 14f, 16f, 9f); c.dot(12f, 14f, 1.5f) }
+                // The file dialog's (白い熊, 2026-12-31).
+                Icon.SAVE -> { c.poly(4f, 4f, 16.5f, 4f, 20f, 7.5f, 20f, 20f, 4f, 20f, close = true); c.poly(7.5f, 4f, 7.5f, 9f, 14.5f, 9f, 14.5f, 4f); c.r(7.5f, 13f, 16.5f, 20f, 1f) }
+                Icon.FILE -> sheet(c)
+                Icon.DOCUMENT -> { sheet(c); c.l(8.5f, 12f, 15.5f, 12f); c.l(8.5f, 15f, 15.5f, 15f); c.l(8.5f, 18f, 13f, 18f) }
+                Icon.DIRECTORY_NEW -> { c.poly(3.5f, 6f, 9.5f, 6f, 11.5f, 8.5f, 20.5f, 8.5f, 20.5f, 19f, 3.5f, 19f, close = true); c.l(12f, 11f, 12f, 16.5f); c.l(9.25f, 13.75f, 14.75f, 13.75f) }
+                Icon.SEARCH -> { c.c(10.5f, 10.5f, 6f); c.l(15f, 15f, 20f, 20f) }
+                Icon.SEARCH_OFF -> { c.c(10.5f, 10.5f, 6f); c.l(15f, 15f, 20f, 20f); c.l(8.3f, 8.3f, 12.7f, 12.7f); c.l(12.7f, 8.3f, 8.3f, 12.7f) }
+                Icon.EYE_OFF -> {
+                    path.reset(); path.moveTo(2.5f, 12f); path.quadTo(12f, 2.5f, 21.5f, 12f); path.quadTo(12f, 21.5f, 2.5f, 12f)
+                    c.drawPath(path, line); c.c(12f, 12f, 3f); c.l(4.5f, 4f, 19.5f, 20f)
+                }
+                Icon.ALPHABET -> { c.poly(3.5f, 17f, 7.5f, 6.5f, 11.5f, 17f); c.l(5f, 13.5f, 10f, 13.5f); c.poly(14f, 6.5f, 20.5f, 6.5f, 14f, 17f, 20.5f, 17f) }
+                Icon.WEIGHT -> { c.c(12f, 6.5f, 2.5f); c.poly(7.5f, 9f, 16.5f, 9f, 19.5f, 20f, 4.5f, 20f, close = true) }
+                Icon.SHAPES -> { c.poly(12f, 3.5f, 16f, 10f, 8f, 10f, close = true); c.r(4f, 13.5f, 10.5f, 20f, 1f); c.c(17f, 16.75f, 3.4f) }
+                Icon.LOOK_COLUMNS -> { c.r(3.5f, 5f, 20.5f, 19f, 1.5f); c.l(9.2f, 5f, 9.2f, 19f); c.l(14.8f, 5f, 14.8f, 19f) }
+                Icon.LOOK_LIST -> { c.r(4f, 5f, 20f, 10.5f, 1.5f); c.r(4f, 13.5f, 20f, 19f, 1.5f) }
+                Icon.LOOK_COMPACT -> { c.l(4f, 6f, 20f, 6f); c.l(4f, 10f, 20f, 10f); c.l(4f, 14f, 20f, 14f); c.l(4f, 18f, 20f, 18f) }
+                Icon.LOOK_TILES -> for (y in 0..1) for (x in 0..2) c.r(3.5f + x * 6f, 5f + y * 7.5f, 8.5f + x * 6f, 11.5f + y * 7.5f, 1f)
+                Icon.LOOK_LARGE -> for (y in 0..1) for (x in 0..1) c.r(4f + x * 8.75f, 4f + y * 8.75f, 11.25f + x * 8.75f, 11.25f + y * 8.75f, 1f)
+                Icon.PICTURE -> { c.r(3.5f, 4.5f, 20.5f, 19.5f); c.c(8.5f, 9.5f, 1.6f); c.poly(4f, 18f, 10f, 13f, 13f, 15.5f, 16.5f, 11.5f, 20.3f, 15.5f) }
+                Icon.VIDEO -> { c.r(3.5f, 5f, 20.5f, 19f); c.poly(10f, 8.7f, 15.2f, 12f, 10f, 15.3f, close = true) }
+                Icon.SOUND -> { c.c(7.5f, 17f, 2.6f); c.c(16.9f, 15f, 2.6f); c.poly(10.1f, 17f, 10.1f, 6.5f, 19.5f, 4.5f, 19.5f, 15f) }
+                Icon.PACKAGE -> { c.poly(12f, 3.5f, 20f, 7.5f, 20f, 16.5f, 12f, 20.5f, 4f, 16.5f, 4f, 7.5f, close = true); c.poly(4f, 7.5f, 12f, 11.5f, 20f, 7.5f); c.l(12f, 11.5f, 12f, 20.5f) }
+                Icon.ARCHIVE -> { c.r(3.5f, 4.5f, 20.5f, 9f, 1f); c.poly(5f, 9f, 5f, 19.5f, 19f, 19.5f, 19f, 9f); c.l(9.5f, 13f, 14.5f, 13f) }
+                Icon.PDF -> { sheet(c); c.poly(9f, 18.5f, 9f, 12f, 12.5f, 12f, 14f, 13.6f, 12.5f, 15.2f, 9f, 15.2f) }
+                Icon.FONT -> { sheet(c); c.poly(9f, 18f, 12f, 11f, 15f, 18f); c.l(10.1f, 15.6f, 13.9f, 15.6f) }
+                Icon.STORAGE -> { c.poly(9f, 3.5f, 18.5f, 3.5f, 18.5f, 20.5f, 5.5f, 20.5f, 5.5f, 7f, close = true); c.l(10f, 7f, 10f, 10f); c.l(12.8f, 7f, 12.8f, 10f); c.l(15.6f, 7f, 15.6f, 10f) }
+                Icon.TAG -> { c.poly(4f, 4f, 12f, 4f, 20.5f, 12.5f, 12.5f, 20.5f, 4f, 12f, close = true); c.dot(8.2f, 8.2f, 1.5f) }
+                Icon.CALENDAR -> { c.r(4f, 5.5f, 20f, 20f); c.l(4f, 10f, 20f, 10f); c.l(8.5f, 3.5f, 8.5f, 7f); c.l(15.5f, 3.5f, 15.5f, 7f) }
+                Icon.BRACKETS -> { c.poly(8.5f, 5f, 4.5f, 5f, 4.5f, 19f, 8.5f, 19f); c.poly(15.5f, 5f, 19.5f, 5f, 19.5f, 19f, 15.5f, 19f) }
+                Icon.MORE -> { c.dot(6f, 12f, 1.7f); c.dot(12f, 12f, 1.7f); c.dot(18f, 12f, 1.7f) }
+                Icon.CHECK_ALL -> { c.poly(2.5f, 12.5f, 7f, 17f, 15.5f, 7f); c.l(11.5f, 16.5f, 12f, 17f); c.l(12f, 17f, 21f, 7f) }
+                Icon.OPEN_BOOK -> { c.poly(12f, 7f, 9f, 5f, 3f, 5f, 3f, 18f, 9f, 18f, 12f, 20f, 15f, 18f, 21f, 18f, 21f, 5f, 15f, 5f, close = true); c.l(12f, 7f, 12f, 20f) }
+                Icon.DROP -> { path.reset(); path.moveTo(7f, 10f); path.lineTo(17f, 10f); path.lineTo(12f, 15f); path.close(); c.drawPath(path, solid) }
             }
         }
     }

@@ -1,11 +1,5 @@
 package com.urik.keyboard.settings.library
 
-import com.urik.keyboard.chrome.ChromeDialogs
-import com.urik.keyboard.chrome.ChromeIcons
-import com.urik.keyboard.chrome.FilterBar
-import com.urik.keyboard.chrome.Pills
-import com.urik.keyboard.chrome.ChromeColors
-import com.urik.keyboard.chrome.ChromeRole
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Paint
@@ -30,6 +24,15 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.urik.keyboard.R
+import com.urik.keyboard.chrome.ChromeColors
+import com.urik.keyboard.chrome.ChromeDialogs
+import com.urik.keyboard.chrome.ChromeIcons
+import com.urik.keyboard.chrome.ChromeRole
+import com.urik.keyboard.chrome.FilterBar
+import com.urik.keyboard.chrome.Pills
+import com.urik.keyboard.chrome.files.FileChooser
+import com.urik.keyboard.chrome.files.FileMode
+import com.urik.keyboard.chrome.files.FileRequest
 import com.urik.keyboard.data.CustomLayoutStore
 import com.urik.keyboard.data.GitArchive
 import com.urik.keyboard.data.KeyboardRepository
@@ -48,10 +51,11 @@ import com.urik.keyboard.service.LibraryLook
 import com.urik.keyboard.service.PostureDetector
 import com.urik.keyboard.settings.SettingsRepository
 import com.urik.keyboard.theme.ThemeManager
+import com.urik.keyboard.ui.keyboard.components.KeyboardLayoutManager
 import com.urik.keyboard.utils.CacheMemoryManager
 import com.urik.keyboard.utils.KxkbToast
-import com.urik.keyboard.ui.keyboard.components.KeyboardLayoutManager
 import dagger.hilt.android.AndroidEntryPoint
+import org.json.JSONObject
 import java.io.File
 import java.util.Locale
 import javax.inject.Inject
@@ -59,7 +63,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 
 /**
  * The Library — browse every layout grouped under a per-language heading. Tapping a layout renders it as a
@@ -106,6 +109,10 @@ class LibraryFragment : Fragment() {
             themeManager = themeManager,
             cacheMemoryManager = cacheMemoryManager
         )
+    }
+
+    private val directoryChooser = FileChooser(this, "library_dir") { uri, _ ->
+        FileChooser.pathOf(uri)?.let { saveRepoPath(it.path) }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -544,37 +551,35 @@ class LibraryFragment : Fragment() {
         addView(pillButton(getString(R.string.library_git_import), icon = ChromeIcons.Icon.IMPORT, does = ChromeIcons.Does.CONNECT) { importFile(file, dir) })
     }
 
+    /** The archive's directory, chosen in the file dialog; one that is set can also be given up again. */
     private fun editRepoPath(current: String?) {
-        val input = EditText(requireContext()).apply {
-            setText(current ?: "")
-            hint = getString(R.string.library_git_path_dialog_hint)
-            setSingleLine()
+        if (current.isNullOrBlank()) {
+            chooseRepo(null)
+            return
         }
-        val pad = dp(20)
-        val box = FrameLayout(requireContext()).apply { setPadding(pad, dp(8), pad, 0); addView(input) }
-        AlertDialog.Builder(requireContext(), R.style.Theme_Urik_Dialog)
-            .setTitle(R.string.library_git_path_dialog_title)
-            .setMessage(R.string.library_git_path_dialog_message)
-            .setView(box)
-            .setPositiveButton(R.string.library_git_save) { _, _ ->
-                lifecycleScope.launch {
-                    settingsRepository.setLibraryRepoPath(input.text.toString())
-                    rebuild()
-                }
-            }
-            .setNeutralButton(R.string.library_git_browse) { _, _ ->
-                val start = current?.takeIf { it.isNotBlank() }?.let { File(it) }
-                    ?.takeIf { it.isDirectory }
-                    ?: Environment.getExternalStorageDirectory()
-                browseForDirectory(start) { picked ->
-                    lifecycleScope.launch {
-                        settingsRepository.setLibraryRepoPath(picked.absolutePath)
-                        rebuild()
-                    }
-                }
-            }
-            .setNegativeButton(R.string.library_git_cancel, null)
-            .show()
+        ChromeDialogs.actions(
+            requireContext(), current,
+            listOf(
+                ChromeDialogs.Row(getString(R.string.files_choose_other_directory), ChromeIcons.Icon.DIRECTORY, opens = true),
+                ChromeDialogs.Row(getString(R.string.files_no_directory), ChromeIcons.Icon.CLOSE, ChromeIcons.Does.BLOCK)
+            )
+        ) { which -> if (which == 0) chooseRepo(current) else saveRepoPath("") }
+    }
+
+    private fun chooseRepo(start: String?) {
+        if (!hasAllFilesAccess()) {
+            flash(getString(R.string.library_git_need_access))
+            requestAllFilesAccess()
+            return
+        }
+        directoryChooser.open(FileRequest(FileMode.DIRECTORY, getString(R.string.files_what_library), start))
+    }
+
+    private fun saveRepoPath(path: String) {
+        lifecycleScope.launch {
+            settingsRepository.setLibraryRepoPath(path)
+            rebuild()
+        }
     }
 
     /** Edit the HTTPS remote — URL, username, token (masked) — in one dialog; saves all three at once. */
@@ -677,65 +682,6 @@ class LibraryFragment : Fragment() {
             flash(result.message)
             rebuild()
         }
-    }
-
-    /**
-     * A no-SAF, in-app directory browser (we hold All-Files-Access): list the subdirectories of [dir], let
-     * the user walk up/into them, create a new one, or pick [dir] itself. Re-shows itself per navigation.
-     */
-    private fun browseForDirectory(dir: File, onPick: (File) -> Unit) {
-        if (!hasAllFilesAccess()) {
-            flash(getString(R.string.library_git_need_access)); requestAllFilesAccess(); return
-        }
-        val subdirs = (dir.listFiles { f -> f.isDirectory && !f.name.startsWith(".") } ?: emptyArray())
-            .sortedBy { it.name.lowercase(Locale.ROOT) }
-        val labels = mutableListOf<String>()
-        val targets = mutableListOf<File>()
-        val hasUp = dir.parentFile != null
-        dir.parentFile?.let { labels.add(getString(R.string.library_git_up)); targets.add(it) }
-        subdirs.forEach { labels.add(it.name); targets.add(it) }
-        // The places to go, as full-width pills; the dialog's own buttons stay the decisions.
-        var dialog: AlertDialog? = null
-        val column = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(6), dp(8), dp(2))
-        }
-        labels.forEachIndexed { i, label ->
-            val up = hasUp && i == 0
-            column.addView(
-                Pills.iconPill(
-                    requireContext(), label,
-                    if (up) ChromeIcons.Icon.UP else ChromeIcons.Icon.DIRECTORY,
-                    ChromeIcons.color(ChromeIcons.Does.VIEW), opens = true, fullWidth = true
-                ) {
-                    dialog?.dismiss()
-                    browseForDirectory(targets[i], onPick)
-                },
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(3); bottomMargin = dp(3) }
-            )
-        }
-        dialog = AlertDialog.Builder(requireContext(), R.style.Theme_Urik_Dialog)
-            .setTitle(dir.absolutePath)
-            .setView(ScrollView(requireContext()).apply { addView(column) })
-            .setPositiveButton(R.string.library_git_select_directory) { _, _ -> onPick(dir) }
-            .setNeutralButton(R.string.library_git_new_directory) { _, _ ->
-                val input = EditText(requireContext()).apply { setSingleLine() }
-                val pad = dp(20)
-                AlertDialog.Builder(requireContext(), R.style.Theme_Urik_Dialog)
-                    .setTitle(R.string.library_git_new_directory)
-                    .setView(FrameLayout(requireContext()).apply { setPadding(pad, dp(8), pad, 0); addView(input) })
-                    .setPositiveButton(R.string.library_git_save) { _, _ ->
-                        val name = input.text.toString().trim().takeIf { it.isNotEmpty() }
-                        val created = name?.let { File(dir, it).apply { mkdirs() } }
-                        browseForDirectory(created?.takeIf { it.isDirectory } ?: dir, onPick)
-                    }
-                    .setNegativeButton(R.string.library_git_cancel) { _, _ -> browseForDirectory(dir, onPick) }
-                    .show()
-            }
-            .setNegativeButton(R.string.library_git_cancel, null)
-            .show()
     }
 
     private fun hasAllFilesAccess(): Boolean = Environment.isExternalStorageManager()
