@@ -61,7 +61,8 @@ constructor(
     private val fatFingerExpander: FatFingerExpander = FatFingerExpander(),
     // The unified per-language user dictionary (explicit words + shortcuts). Nullable so the many direct
     // test constructions stay valid; the real instance is supplied by the Hilt provider.
-    private val userDictionaryRepository: com.urik.keyboard.data.UserDictionaryRepository? = null
+    private val userDictionaryRepository: com.urik.keyboard.data.UserDictionaryRepository? = null,
+    private val wordCasingRepository: com.urik.keyboard.data.WordCasingRepository? = null
 ) : MemoryPressureSubscriber {
     private val initializationComplete = CompletableDeferred<Boolean>()
     private var initializationJob: Job? = null
@@ -246,9 +247,11 @@ constructor(
      * The proper-cased surface of a dictionary [word] in [languageCode] ("czech" -> "Czech", "monday" ->
      * "Monday"), or null when the word is not a proper noun there. Case-insensitive on the way in, so the
      * typed "CZECH" resolves too (the caller's casing pass then applies caps-lock etc. on top).
+     * 白い熊's own dictionary comes first ([userCasing]).
      */
     fun properCasing(word: String, languageCode: String): String? {
         val lang = languageCode.split("-").first()
+        userCasing(word, lang)?.let { return it }
         val map = casedSurfaces[lang] ?: run {
             // The dictionary load populates it; a language queried before its dictionary loads gets the file
             // read here, once (a missing file caches as empty).
@@ -258,6 +261,110 @@ constructor(
         }
         if (map.isEmpty()) return null
         return map[word.lowercase()]
+    }
+
+    /**
+     * The spelling the user dictionary of [languageCode] holds for [word], or null (白い熊, 2026-12-31: a word
+     * added as "Jiyūsagyōban" is never offered in lower case). The typing history and the word pairs are
+     * stored in lower case, and an entry that is offered only once typed in full (a shortcut, a correction)
+     * leaves its first taps to them — so the entry has to dress whatever store the word came from.
+     */
+    fun userCasing(word: String, languageCode: String): String? =
+        spellingsOf(word, languageCode.split("-").first()).singleOrNull()?.surface?.takeIf { it.any(Char::isUpperCase) }
+
+    /** One spelling of a word that has several; [usedHere] is how often it was written after the word before. */
+    data class Spelling(val surface: String, val usedHere: Int)
+
+    private data class Candidate(val surface: String, val uses: Int)
+
+    /**
+     * The spellings 白い熊 may mean by [word]: those the user dictionary holds, and beside a capital the plain
+     * word when that is an ordinary word of its own ("Mate" and "mate", never "praha") and was not taken off
+     * the bar. Empty when the user dictionary holds no capital for it.
+     */
+    private fun spellingsOf(word: String, lang: String): List<Candidate> {
+        val lower = word.lowercase()
+        val own = userDictionaryRepository?.casedValues(lang)?.get(lower) ?: return emptyList()
+        val candidates = own.map { Candidate(it.value, it.frequency) }
+        val plainToo = own.none { it.value == lower } && ordinaryWords[lang]?.get(lower) == true &&
+            wordCasingRepository?.isDropped(lang, lower) != true
+        return if (plainToo) candidates + Candidate(lower, 0) else candidates
+    }
+
+    /** Has [word] more than one spelling (白い熊, 2026-12-31: words added in both cases are offered in both)? */
+    fun hasSpellings(word: String, languageCode: String): Boolean =
+        spellingsOf(word, languageCode.split("-").first()).size > 1
+
+    /**
+     * The spellings of [word], or none when it has fewer than two: first the one written most often after
+     * [key] — what a word pair is stored under in this place, null when no word stands before — then the one
+     * written most often anywhere.
+     */
+    fun spellingsAfter(word: String, languageCode: String, key: String?): List<Spelling> {
+        val lang = languageCode.split("-").first()
+        val candidates = spellingsOf(word, lang)
+        if (candidates.size < 2) return emptyList()
+        return candidates
+            .sortedWith(
+                compareByDescending<Candidate> { wordCasingRepository?.countAfter(lang, key, it.surface) ?: 0 }
+                    .thenByDescending { wordCasingRepository?.countOf(lang, it.surface) ?: 0 }
+                    .thenByDescending { it.uses }
+            )
+            .map { Spelling(it.surface, wordCasingRepository?.countAfter(lang, key, it.surface) ?: 0) }
+    }
+
+    /** [surface] was written after [key]; counted when it is one of several spellings of its word. */
+    fun recordSpelling(surface: String, languageCode: String, key: String?) {
+        val lang = languageCode.split("-").first()
+        val spellings = spellingsOf(surface, lang)
+        if (spellings.size > 1 && spellings.any { it.surface == surface }) {
+            wordCasingRepository?.record(lang, key, surface)
+        }
+    }
+
+    /**
+     * Stop offering [surface], the plain spelling the dictionary put beside a capital of 白い熊's own. False
+     * when it is anything else — an own entry is deleted, not dropped.
+     */
+    fun dropPlainSpelling(surface: String, languageCode: String): Boolean {
+        val lang = languageCode.split("-").first()
+        val casing = wordCasingRepository ?: return false
+        val spellings = spellingsOf(surface, lang)
+        if (spellings.size < 2 || spellings.none { it.surface == surface && it.uses == 0 }) return false
+        if (userDictionaryRepository?.casedValues(lang)?.get(surface.lowercase())?.any { it.value == surface } == true) {
+            return false
+        }
+        casing.drop(lang, surface)
+        return true
+    }
+
+    /** Which own words with a capital are ordinary words too, by language; false = looked up and not. */
+    private val ordinaryWords = ConcurrentHashMap<String, Map<String, Boolean>>()
+
+    /**
+     * Load what [userCasing] and the spellings read. Cheap when nothing changed; `dictionaries/<lang>.common`
+     * (see `tools/common_words.sh`) is scanned only for own words not looked up before, and never kept.
+     */
+    suspend fun loadUserCasing(languageCode: String) {
+        val lang = languageCode.split("-").first()
+        val repository = userDictionaryRepository ?: return
+        repository.matchesFor(lang)
+        val own = repository.casedValues(lang).keys
+        if (own.isEmpty()) return
+        wordCasingRepository?.load(lang)
+        val known = ordinaryWords[lang].orEmpty()
+        val missing = own.filterTo(HashSet()) { it !in known }
+        if (missing.isEmpty()) return
+        val found = withContext(ioDispatcher) { ordinaryAmong(missing, lang) }
+        ordinaryWords[lang] = known + missing.associateWith { it in found }
+    }
+
+    private fun ordinaryAmong(words: Set<String>, lang: String): Set<String> = try {
+        context.assets.open("dictionaries/$lang.common").bufferedReader().useLines { lines ->
+            lines.filter { it in words }.toHashSet()
+        }
+    } catch (_: Exception) {
+        emptySet()
     }
 
     /** The generated cross-language pollution list `dictionaries/<lang>.removed` (lowercase, one per line). */

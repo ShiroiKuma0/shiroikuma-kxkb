@@ -106,6 +106,7 @@ constructor(
                 blacklistRepository
             )
             source.wordCorrectionDao = copy.wordCorrectionDao()
+            source.wordCasingDao = copy.wordCasingDao()
             val archive = ByteArrayOutputStream()
             val exported = source.export(PARTS, archive, "set-aside ${file.name}")
             check(exported.ok) { "export from the copy failed: ${exported.errors}" }

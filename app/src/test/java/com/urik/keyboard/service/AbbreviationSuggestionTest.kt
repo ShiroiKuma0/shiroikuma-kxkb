@@ -4,10 +4,13 @@ import android.content.Context
 import android.content.res.AssetManager
 import android.graphics.PointF
 import com.urik.keyboard.data.UserDictionaryRepository
+import com.urik.keyboard.data.WordCasingRepository
 import com.urik.keyboard.data.WordFrequencyRepository
 import com.urik.keyboard.data.database.UserDictionaryDao
 import com.urik.keyboard.data.database.UserDictionaryEntry
 import com.urik.keyboard.data.database.UserDictionaryKind
+import com.urik.keyboard.data.database.WordCasing
+import com.urik.keyboard.data.database.WordCasingDao
 import com.urik.keyboard.utils.CacheMemoryManager
 import com.urik.keyboard.utils.ManagedCache
 import java.io.ByteArrayInputStream
@@ -50,6 +53,7 @@ class AbbreviationSuggestionTest {
     private lateinit var wordNormalizer: WordNormalizer
     private lateinit var spellCheckManager: SpellCheckManager
     private val dao: UserDictionaryDao = mock()
+    private val casingDao: WordCasingDao = mock { onBlocking { getForLanguage(any()) } doReturn emptyList() }
 
     private val testDictionary =
         """
@@ -116,6 +120,11 @@ class AbbreviationSuggestionTest {
         val urikBytes = TestUrikBuilder.buildUrikFromText(testDictionary)
         whenever(assetManager.open("dictionaries/en.urik")).thenAnswer { ByteArrayInputStream(urikBytes) }
 
+        whenever(assetManager.open("dictionaries/en.common")).thenAnswer {
+            ByteArrayInputStream("mate\npolish\ntie\n".toByteArray())
+        }
+        whenever(wordNormalizer.normalize(any(), any())).thenAnswer { (it.arguments[0] as String).lowercase() }
+
         spellCheckManager =
             SpellCheckManager(
                 context = context,
@@ -126,7 +135,8 @@ class AbbreviationSuggestionTest {
                 blacklistRepository = blacklistRepository,
                 ioDispatcher = testDispatcher,
                 wordNormalizer = wordNormalizer,
-                userDictionaryRepository = UserDictionaryRepository(dao, wordNormalizer)
+                userDictionaryRepository = UserDictionaryRepository(dao, wordNormalizer),
+                wordCasingRepository = WordCasingRepository(casingDao, wordNormalizer)
             )
     }
 
@@ -181,5 +191,94 @@ class AbbreviationSuggestionTest {
         assertTrue("got: $words", "e.g." in words)
         assertTrue("got: $words", words.indexOf("EG") < words.indexOf("e.g."))
         assertFalse("e.g." in bar("e"))
+    }
+
+    @Test
+    fun `a word added with a capital gives its spelling to the history and the word pairs`() = runTest {
+        own(
+            Triple(UserDictionaryKind.SHORTCUT, "jiyusagyoban", "Jiyūsagyōban"),
+            Triple(UserDictionaryKind.SHORTCUT, "omw", "On my way"),
+            Triple(UserDictionaryKind.WORD, "Polish", "Polish"),
+            Triple(UserDictionaryKind.WORD, "polish", "polish")
+        )
+        // The correction is offered only for all of its taps, so the first ones are left to the history.
+        assertFalse("Jiyūsagyōban" in bar("ji"))
+
+        assertEquals("Jiyūsagyōban", spellCheckManager.properCasing("jiyūsagyōban", "en"))
+        assertEquals(null, spellCheckManager.properCasing("omw", "en"))
+        assertEquals("both spellings were added", null, spellCheckManager.userCasing("polish", "en"))
+        assertEquals("another language", null, spellCheckManager.userCasing("jiyūsagyōban", "cs"))
+    }
+
+    private fun spellings(word: String, after: String?) =
+        spellCheckManager.spellingsAfter(word, "en", after).map { it.surface }
+
+    @Test
+    fun `a word added in both cases is written as it was after the same word`() = runTest {
+        own(
+            Triple(UserDictionaryKind.WORD, "Polish", "Polish"),
+            Triple(UserDictionaryKind.WORD, "polish", "polish")
+        )
+        spellCheckManager.loadUserCasing("en")
+
+        spellCheckManager.recordSpelling("Polish", "en", "speak")
+        spellCheckManager.recordSpelling("Polish", "en", "speak")
+        spellCheckManager.recordSpelling("polish", "en", "to")
+
+        assertEquals(listOf("Polish", "polish"), spellings("polish", "speak"))
+        assertEquals(listOf("polish", "Polish"), spellings("polish", "to"))
+        assertEquals("the one written more often leads elsewhere", listOf("Polish", "polish"), spellings("polish", "a"))
+        assertEquals(listOf(1, 0), spellCheckManager.spellingsAfter("Polish", "en", "to").map { it.usedHere })
+    }
+
+    @Test
+    fun `an ordinary word added with a capital keeps its plain spelling, a name does not`() = runTest {
+        own(
+            Triple(UserDictionaryKind.WORD, "Mate", "Mate"),
+            Triple(UserDictionaryKind.WORD, "Marek", "Marek")
+        )
+        spellCheckManager.loadUserCasing("en")
+
+        assertEquals("the own spelling leads", listOf("Mate", "mate"), spellings("mate", null))
+        assertEquals(emptyList<String>(), spellings("marek", null))
+        assertEquals("Marek", spellCheckManager.properCasing("marek", "en"))
+        assertEquals("two spellings: none is forced", null, spellCheckManager.properCasing("mate", "en"))
+        assertFalse(spellCheckManager.hasSpellings("tie", "en"))
+    }
+
+    @Test
+    fun `the plain spelling of the dictionary can be taken off the bar, an own one is not dropped`() = runTest {
+        own(
+            Triple(UserDictionaryKind.WORD, "Mate", "Mate"),
+            Triple(UserDictionaryKind.WORD, "Polish", "Polish"),
+            Triple(UserDictionaryKind.WORD, "polish", "polish")
+        )
+        spellCheckManager.loadUserCasing("en")
+
+        assertFalse(spellCheckManager.dropPlainSpelling("Mate", "en"))
+        assertFalse(spellCheckManager.dropPlainSpelling("polish", "en"))
+        assertTrue(spellCheckManager.dropPlainSpelling("mate", "en"))
+        assertEquals("Mate", spellCheckManager.properCasing("mate", "en"))
+    }
+
+    @Test
+    fun `stored counts are read back`() = runTest {
+        own(Triple(UserDictionaryKind.WORD, "Mate", "Mate"))
+        whenever(casingDao.getForLanguage("en")).thenReturn(listOf(WordCasing(1, "en", "mate", "my", "mate", 3)))
+        spellCheckManager.loadUserCasing("en")
+
+        assertEquals(listOf("mate", "Mate"), spellings("mate", "my"))
+    }
+
+    @Test
+    fun `the spelling follows an entry added later`() = runTest {
+        own()
+        spellCheckManager.loadUserCasing("en")
+        assertEquals(null, spellCheckManager.userCasing("jiyūsagyōban", "en"))
+
+        own(Triple(UserDictionaryKind.SHORTCUT, "jiyusagyoban", "Jiyūsagyōban"))
+        spellCheckManager.learnCorrection("en", "jiyusagyoban", "Jiyūsagyōban")
+
+        assertEquals("Jiyūsagyōban", spellCheckManager.userCasing("jiyūsagyōban", "en"))
     }
 }

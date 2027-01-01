@@ -68,6 +68,11 @@ class WordPairCleanupMigrationTest {
             fun count(sql: String) = migrated.openHelper.readableDatabase.query(sql).use { it.moveToFirst(); it.getInt(0) }
             assertEquals(1, count("SELECT COUNT(*) FROM user_word_frequency"))
             assertEquals(1, count("SELECT COUNT(*) FROM learned_words"))
+            // Version 14: the table of spellings, whose schema Room checks on opening.
+            migrated.wordCasingDao().put("en", "polish", "to", "polish", 1, 1)
+            migrated.wordCasingDao().put("en", "polish", "to", "Polish", 1, 1)
+            migrated.wordCasingDao().put("en", "polish", "to", "polish", 2, 2)
+            assertEquals(setOf("Polish" to 1, "polish" to 2), migrated.wordCasingDao().getAll().map { it.surface to it.count }.toSet())
             assertEquals(0, count("SELECT COUNT(*) FROM learned_words_fts WHERE learned_words_fts MATCH 'hhiuld'"))
             assertEquals(1, count("SELECT COUNT(*) FROM learned_words_fts WHERE learned_words_fts MATCH 'kxkb'"))
         } finally {

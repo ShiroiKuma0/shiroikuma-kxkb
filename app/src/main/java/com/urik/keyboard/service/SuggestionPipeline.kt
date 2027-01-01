@@ -57,6 +57,7 @@ class SuggestionPipeline(
                 try {
                     delay(suggestionDebounceDelay)
 
+                    loadUserCasing()
                     val processed = textInputProcessor.processWordInput(taps ?: bufferSnapshot, inputMethod)
                     val result =
                         if (taps == null && processed is ProcessingResult.Success) {
@@ -226,16 +227,107 @@ class SuggestionPipeline(
      * `tools/case_dictionaries.sh`). The result carries preserveCase so sentence-start / shift casing keeps
      * the surface rather than re-deriving it, and the typed lead on a flat board takes it too, so "czech"
      * typed and Space-committed becomes "Czech" (long-press Space still commits the literal). A learned
-     * word already arrives preserve-case with the casing you taught it, and is left alone.
+     * word already arrives preserve-case with the casing you taught it, and is left alone — unless that is
+     * plain lower case and your own dictionary spells the word with a capital.
      */
     private fun withProperCasing(suggestions: List<SpellingSuggestion>): List<SpellingSuggestion> {
         val lang = host.currentLayoutLanguage().split("-").first()
         if (lang in CASELESS_LANGUAGES) return suggestions
-        return suggestions.map { suggestion ->
-            if (suggestion.preserveCase) return@map suggestion
+        return withSpellings(suggestions, lang).map { suggestion ->
+            if (suggestion.source == SPELLING_SOURCE) return@map suggestion
+            if (suggestion.preserveCase) {
+                // An own word added in lower case still takes the capital at the beginning of a sentence.
+                if (suggestion.source == "userdict" && suggestion.word.all { it.isLowerCase() || it in " '’-" }) {
+                    return@map suggestion.copy(preserveCase = false)
+                }
+                val own = suggestion.word.takeIf { suggestion.source == "learned" && it.none(Char::isUpperCase) }
+                    ?.let { spellCheckManager.userCasing(it, lang) }
+                return@map if (own == null) suggestion else suggestion.copy(word = own)
+            }
             val proper = properSurface(suggestion.word, lang) ?: return@map suggestion
             if (proper == suggestion.word) suggestion else suggestion.copy(word = proper, preserveCase = true)
         }
+    }
+
+    /**
+     * A word that has two spellings ("Polish" and "polish") is offered in both, side by side where the first of
+     * them stood; the word before decides which comes first (白い熊, 2026-12-31). Two exceptions: the next-word
+     * row offers only the spelling written here before, once there is one, and what was TYPED on a flat board
+     * keeps its lead until this place has shown another. The plain spelling is not preserve-case: at the
+     * beginning of a sentence the two become one, and [capitalizeSuggestions] shows it once.
+     */
+    private fun withSpellings(suggestions: List<SpellingSuggestion>, lang: String): List<SpellingSuggestion> {
+        if (suggestions.none { spellCheckManager.hasSpellings(it.word, lang) }) return suggestions
+        val key = placeKey(state.displayBuffer)
+        val done = HashSet<String>()
+        return suggestions.flatMap { suggestion ->
+            val spellings = spellCheckManager.spellingsAfter(suggestion.word, lang, key)
+            if (spellings.isEmpty()) return@flatMap listOf(suggestion)
+            if (!done.add(suggestion.word.lowercase())) return@flatMap emptyList()
+            val knownHere = spellings.any { it.usedHere > 0 }
+            val surfaces = when {
+                suggestion.source == "bigram" && knownHere -> spellings.filter { it.usedHere > 0 }.map { it.surface }
+                suggestion.source == "typed" &&
+                    (suggestion.preserveCase || !knownHere || suggestion.word.any(Char::isUpperCase)) ->
+                    (listOf(suggestion.word) + spellings.map { it.surface }).distinct()
+                else -> spellings.map { it.surface }
+            }
+            surfaces.map {
+                suggestion.copy(word = it, source = SPELLING_SOURCE, preserveCase = it.any(Char::isUpperCase))
+            }
+        }
+    }
+
+    /** What a pair is stored under for the word begun by [composing], read off the field; null without one. */
+    private fun placeKey(composing: String): String? {
+        val text = outputBridge.safeGetTextBeforeCursor(PAIR_LOOKBACK)
+        val before = if (composing.isNotEmpty() && text.endsWith(composing, true)) text.dropLast(composing.length) else text
+        return (PairBoundary.of(before) as? PairBoundary.Boundary.After)?.key
+    }
+
+    /**
+     * The spellings of a SWIPED [word], best first, or none when it has only one. The word swiped before may
+     * still be composing: it is the word before, not part of this one.
+     */
+    fun spellingsOfSwiped(word: String): List<String> {
+        val lang = host.currentLayoutLanguage().split("-").first()
+        if (lang in CASELESS_LANGUAGES || !spellCheckManager.hasSpellings(word, lang)) return emptyList()
+        return spellCheckManager.spellingsAfter(word, lang, placeKey("")).map { it.surface }
+    }
+
+    /** Never lets a failure here cost the bar its suggestions. */
+    suspend fun loadUserCasing() {
+        try {
+            spellCheckManager.loadUserCasing(host.currentLayoutLanguage())
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            ErrorLogger.logException(
+                component = "SuggestionPipeline",
+                severity = ErrorLogger.Severity.LOW,
+                exception = e,
+                context = mapOf("operation" to "loadUserCasing")
+            )
+        }
+    }
+
+    /**
+     * Remember which spelling of [word] was written after which word. False at the beginning of a sentence:
+     * the capital there proves nothing, so neither spelling is credited with it.
+     */
+    private fun noteSpelling(word: String, language: String): Boolean {
+        val lang = language.split("-").first()
+        if (lang in CASELESS_LANGUAGES || !spellCheckManager.hasSpellings(word, lang)) return true
+        val text = outputBridge.safeGetTextBeforeCursor(PAIR_LOOKBACK)
+        val composing = state.displayBuffer
+        val committed = text.trimEnd()
+        val before = when {
+            composing.isNotEmpty() && text.endsWith(composing, true) -> text.dropLast(composing.length)
+            composing.isEmpty() && committed.endsWith(word, true) -> committed.dropLast(word.length)
+            else -> text
+        }
+        if (host.shouldAutoCapitalize(before)) return false
+        spellCheckManager.recordSpelling(word, lang, (PairBoundary.of(before) as? PairBoundary.Boundary.After)?.key)
+        return true
     }
 
     /** The proper-cased surface of [word] in [lang], pronoun rule first, then the dictionary overlay. */
@@ -254,6 +346,8 @@ class SuggestionPipeline(
     fun properCasingFor(word: String): String? {
         val lang = host.currentLayoutLanguage().split("-").first()
         if (lang in CASELESS_LANGUAGES) return null
+        // One of two spellings is what it is; no list may turn it into the other.
+        if (spellCheckManager.hasSpellings(word, lang)) return word.takeIf { it.any(Char::isUpperCase) }
         return properSurface(word, lang)
     }
 
@@ -281,7 +375,8 @@ class SuggestionPipeline(
         // sentence-start auto-capital all apply here, exactly as recaseForCommit applies them on selection.
         // Both paths share effectiveKeyboardState() + isCurrentWordAtSentenceStart so display == commit.
         val sentenceStart = isSentenceStart || state.isCurrentWordAtSentenceStart
-        return caseTransformer.applyCasingToSuggestions(suggestions, effectiveKeyboardState(), sentenceStart)
+        // Two spellings of one word can read the same here ("Polish" / "polish" at the start of a sentence).
+        return caseTransformer.applyCasingToSuggestions(suggestions, effectiveKeyboardState(), sentenceStart).distinct()
     }
 
     /**
@@ -328,7 +423,9 @@ class SuggestionPipeline(
         if (lang in CASELESS_LANGUAGES) return displayed
         // Re-derive from the raw suggestion (preserving its preserveCase flag) so a learned/proper-noun
         // candidate is cased on commit exactly as it was shown in the bar.
-        val raw = state.currentRawSuggestions.firstOrNull { it.word.equals(displayed, ignoreCase = true) }
+        // The exact spelling first: "Polish" and "polish" may both be in the bar.
+        val raw = state.currentRawSuggestions.firstOrNull { it.word == displayed }
+            ?: state.currentRawSuggestions.firstOrNull { it.word.equals(displayed, ignoreCase = true) }
         val suggestion = raw ?: SpellingSuggestion(displayed, 0.0, 0)
         return caseTransformer.applyCasing(suggestion, effectiveKeyboardState(), state.isCurrentWordAtSentenceStart)
     }
@@ -419,6 +516,7 @@ class SuggestionPipeline(
                 }
 
                 if (predictions.isNotEmpty() && state.displayBuffer.isEmpty()) {
+                    loadUserCasing()
                     val suggestionObjects =
                         predictions.mapIndexed { index, word ->
                             SpellingSuggestion(
@@ -548,7 +646,8 @@ class SuggestionPipeline(
             val currentLanguage = languageManager.currentLayoutLanguage.value
             wordFrequencyRepository.incrementFrequency(word, currentLanguage)
             // Promote a matching user-dictionary entry so words/shortcuts/readings you reuse climb to #1.
-            spellCheckManager.recordUserDictionaryUse(currentLanguage, word)
+            // A word of two spellings is counted under the one written, and not at the beginning of a sentence.
+            if (noteSpelling(word, currentLanguage)) spellCheckManager.recordUserDictionaryUse(currentLanguage, word)
             // Your history is what the bar ranks by, so every cached suggestion list is now stale. This is
             // the ONLY invalidation an in-dictionary word gets — [learnWordAndInvalidateCache] returns at its
             // in-dictionary check, before its own — and it is what lets a word typed once lead the row the
@@ -658,6 +757,8 @@ class SuggestionPipeline(
                 if (corrections?.isTapped(suggestion) != true) {
                     val first = state.pendingSuggestions.firstOrNull()
                     recordWordUsage(suggestion, chosen = first != null && first != suggestion)
+                } else if (suggestion != state.displayBuffer) {
+                    noteSpelling(suggestion, language)
                 }
                 // Standalone English pronoun: a cluster candidate of "i" (or "i'm"/"i'll"/…) must commit as
                 // "I". The non-cluster Space path applies this via its AutocorrectDecision branches, but a
@@ -1147,6 +1248,8 @@ class SuggestionPipeline(
 
         /** Characters read before the cursor to find where a word pair begins; see [pairKeyFor]. */
         private const val PAIR_LOOKBACK = 120
+        /** A suggestion whose casing [withSpellings] has settled. */
+        private const val SPELLING_SOURCE = "spelling"
         private val CASELESS_LANGUAGES = setOf("ar", "fa", "ja")
     }
 }

@@ -55,6 +55,11 @@ constructor(
     private val cache = ConcurrentHashMap<String, List<Entry>>()
     private val loadMutex = Mutex()
 
+    /** [casedValues]' answer, with the very list it was built from: a reloaded list makes it stale. */
+    private class CasedValues(val source: List<Entry>, val byLowercase: Map<String, List<Entry>>)
+
+    private val casedCache = ConcurrentHashMap<String, CasedValues>()
+
     private var writeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
@@ -71,6 +76,27 @@ constructor(
 
     /** Synchronous best-effort snapshot (no DB hit). Empty if the language hasn't been loaded yet. */
     fun cachedMatchesFor(languageTag: String): List<Entry> = cache[languageTag] ?: emptyList()
+
+    /**
+     * The entries of [languageTag] that give a word its spelling, by that word in lower case: "jiyūsagyōban" →
+     * "Jiyūsagyōban", "polish" → "Polish" and "polish" — whether it stands there as a word or as what a shortcut
+     * or a correction writes, the most used first. Only words with a capital in at least one entry. No DB hit;
+     * the same map as long as the dictionary has not changed.
+     */
+    fun casedValues(languageTag: String): Map<String, List<Entry>> {
+        val entries = cache[languageTag] ?: return emptyMap()
+        val cased = casedCache[languageTag]?.takeIf { it.source === entries }
+            ?: CasedValues(entries, casedValuesOf(entries)).also { casedCache[languageTag] = it }
+        return cased.byLowercase
+    }
+
+    private fun casedValuesOf(entries: List<Entry>): Map<String, List<Entry>> =
+        entries
+            .filter { it.kind != UserDictionaryKind.JAPANESE }
+            .sortedByDescending { it.frequency }
+            .distinctBy { it.value }
+            .groupBy { it.value.lowercase() }
+            .filter { (lower, same) -> same.any { it.value != lower } }
 
     private suspend fun loadLanguage(languageTag: String): List<Entry> =
         try {

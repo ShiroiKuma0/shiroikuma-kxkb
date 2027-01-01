@@ -2136,7 +2136,7 @@ open class UrikInputMethodService :
                                 inputState.currentRawSuggestions,
                                 effectiveState,
                                 inputState.isCurrentWordAtSentenceStart
-                            )
+                            ).distinct()
                         inputState.pendingSuggestions = recased
                         // Route through updateSuggestionDisplay so the custom-row suffix (if any) stays
                         // appended after the recased predictions instead of being dropped on a shift change.
@@ -3478,9 +3478,10 @@ open class UrikInputMethodService :
             try {
                 // An entry of the user dictionary (a learned correction, a shortcut, an own word) simply goes;
                 // only a word that is not 白い熊's own is struck from prediction.
-                val own = spellCheckManager.forgetUserDictionaryValue(
-                    languageManager.currentLayoutLanguage.value, suggestion
-                )
+                // Of "Mate" and "mate" the plain spelling alone stops being offered; the word stays known.
+                val language = languageManager.currentLayoutLanguage.value
+                val own = spellCheckManager.dropPlainSpelling(suggestion, language) ||
+                    spellCheckManager.forgetUserDictionaryValue(language, suggestion)
                 if (own) textInputProcessor.clearCaches() else textInputProcessor.removeSuggestion(suggestion)
 
                 withContext(Dispatchers.Main) {

@@ -126,7 +126,11 @@ class CorrectionCoordinator(
                 compareByDescending<String> { CorrectionJournal.keyOf(it) in corrected }
                     .thenByDescending { pairs[it] ?: 0 }
             )
-            .map { spellCheckManager.properCasing(it, language) ?: it }
+            .map {
+                spellCheckManager.spellingsAfter(it, language, entry.learnedKey).firstOrNull()?.surface
+                    ?: spellCheckManager.properCasing(it, language)
+                    ?: it
+            }
     }
 
     // ---- the alarm ------------------------------------------------------------------------------------

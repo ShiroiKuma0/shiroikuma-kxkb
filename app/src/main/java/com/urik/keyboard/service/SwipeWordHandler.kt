@@ -206,6 +206,10 @@ class SwipeWordHandler(
                     val learnedOriginalCase =
                         wordLearningEngine.getLearnedWordOriginalCase(validatedWord, currentLanguage)
 
+                    suggestionPipeline.loadUserCasing()
+                    val spellings = suggestionPipeline.spellingsOfSwiped(validatedWord)
+                    val candidates = spellings.drop(1) +
+                        alternates.flatMap { alt -> suggestionPipeline.spellingsOfSwiped(alt).ifEmpty { listOf(alt) } }
                     val displayWord =
                         computeSwipeDisplayWord(
                             validatedWord = validatedWord,
@@ -234,7 +238,7 @@ class SwipeWordHandler(
                                     // The bar shows the swipe's OWN ranked candidates — composed word
                                     // first, cluster-style (coordinateStateTransition would have shown
                                     // spell-check neighbours and even filters the composed word out).
-                                    publishSwipeCandidates(displayWord, alternates, isSentenceStart)
+                                    publishSwipeCandidates(displayWord, candidates, isSentenceStart)
                                 } finally {
                                     outputBridge.endBatchEdit()
                                 }
@@ -266,7 +270,7 @@ class SwipeWordHandler(
                                             scriptCode = swipeScriptCode
                                         )
                                     announceExpectedSelection(displayWord)
-                                    publishSwipeCandidates(displayWord, alternates, isSentenceStart)
+                                    publishSwipeCandidates(displayWord, candidates, isSentenceStart)
                                 } finally {
                                     outputBridge.endBatchEdit()
                                 }
@@ -347,7 +351,13 @@ class SwipeWordHandler(
 
         // Your own learned casing first; else the dictionary's proper-casing overlay ("czech" -> "Czech"),
         // so a swiped proper noun is shown and committed cased exactly like a typed one.
-        val casedSurface = learnedOriginalCase ?: suggestionPipeline.properCasingFor(validatedWord)
+        // A word of two spellings takes the one that belongs after the word before it.
+        val spelling = suggestionPipeline.spellingsOfSwiped(validatedWord).firstOrNull()
+        val casedSurface = if (spelling != null) {
+            spelling.takeIf { it.any(Char::isUpperCase) }
+        } else {
+            learnedOriginalCase ?: suggestionPipeline.properCasingFor(validatedWord)
+        }
         val wordToUse = casedSurface ?: validatedWord
         val preserveCase = casedSurface != null
 

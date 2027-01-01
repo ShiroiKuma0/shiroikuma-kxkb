@@ -454,13 +454,16 @@ class InputStateManager(
     /** Removes [suggestion] from pending, raw, and word-state suggestion lists. Returns the updated pending list. */
     fun removeSuggestionFromState(suggestion: String): List<String> {
         val updatedPending = pendingSuggestions.filter { it != suggestion }
+        // Of a word offered in two spellings only the removed one goes.
+        val twoSpellings = currentRawSuggestions.any { it.word == suggestion } &&
+            currentRawSuggestions.any { it.word != suggestion && it.word.equals(suggestion, ignoreCase = true) }
         pendingSuggestions = updatedPending
         currentRawSuggestions = currentRawSuggestions.filter {
-            !it.word.equals(suggestion, ignoreCase = true)
+            !it.word.equals(suggestion, ignoreCase = !twoSpellings)
         }
         wordState = wordState.copy(
             suggestions = wordState.suggestions.filter {
-                !it.word.equals(suggestion, ignoreCase = true)
+                !it.word.equals(suggestion, ignoreCase = !twoSpellings)
             }
         )
         return updatedPending

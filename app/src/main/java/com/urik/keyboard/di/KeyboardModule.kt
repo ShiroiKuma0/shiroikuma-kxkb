@@ -146,7 +146,8 @@ object KeyboardModule {
         blacklistRepository: BlacklistRepository,
         wordNormalizer: WordNormalizer,
         fatFingerExpander: FatFingerExpander,
-        userDictionaryRepository: com.urik.keyboard.data.UserDictionaryRepository
+        userDictionaryRepository: com.urik.keyboard.data.UserDictionaryRepository,
+        wordCasingRepository: com.urik.keyboard.data.WordCasingRepository
     ): SpellCheckManager = SpellCheckManager(
         context,
         languageManager,
@@ -156,7 +157,8 @@ object KeyboardModule {
         cacheMemoryManager,
         blacklistRepository,
         fatFingerExpander = fatFingerExpander,
-        userDictionaryRepository = userDictionaryRepository
+        userDictionaryRepository = userDictionaryRepository,
+        wordCasingRepository = wordCasingRepository
     )
 
     @Provides

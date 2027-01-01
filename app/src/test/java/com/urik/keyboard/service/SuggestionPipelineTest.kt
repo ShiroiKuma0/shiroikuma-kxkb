@@ -22,6 +22,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -132,7 +133,7 @@ class SuggestionPipelineTest {
         override fun showSuggestions(): Boolean = true
         override fun effectiveSuggestionCount(): Int = 3
         override fun getKeyboardState(): KeyboardState = KeyboardState()
-        override fun shouldAutoCapitalize(text: String): Boolean = false
+        override fun shouldAutoCapitalize(text: String): Boolean = text == "Yes. "
         override fun currentLanguage(): String = "en"
         override fun currentLayoutLanguage(): String = "en"
     }
@@ -1054,6 +1055,98 @@ class SuggestionPipelineTest {
         )
 
         assertEquals(listOf("czech"), bar)
+    }
+
+    @Test
+    fun `an own dictionary entry with a capital dresses the history and a lower-case learned word`() {
+        stubCasingPassThrough()
+        inputState.displayBuffer = "ji"
+        whenever(mockSpellCheckManager.properCasing(eq("jiyūsagyōban"), eq("en"))).thenReturn("Jiyūsagyōban")
+        whenever(mockSpellCheckManager.userCasing(eq("jisho"), eq("en"))).thenReturn("Jisho")
+
+        val bar = pipeline.storeAndCapitalizeSuggestions(
+            listOf(
+                SpellingSuggestion("jiyūsagyōban", 1.0, 0, "history"),
+                SpellingSuggestion("jisho", 0.9, 1, "learned", preserveCase = true)
+            )
+        )
+
+        assertEquals(listOf("Jiyūsagyōban", "Jisho"), bar)
+    }
+
+    private fun polish(vararg here: Pair<String, Int>) {
+        whenever(mockSpellCheckManager.hasSpellings(eq("polish"), eq("en"))).thenReturn(true)
+        whenever(mockSpellCheckManager.spellingsAfter(eq("polish"), eq("en"), anyOrNull()))
+            .thenReturn(here.map { (surface, count) -> SpellCheckManager.Spelling(surface, count) })
+    }
+
+    private fun row(source: String, vararg words: String) = pipeline.storeAndCapitalizeSuggestions(
+        words.mapIndexed { i, w -> SpellingSuggestion(w, 1.0 - i * 0.1, i, source) }
+    )
+
+    @Test
+    fun `both spellings stand side by side in the place of the word`() {
+        stubCasingPassThrough()
+        inputState.displayBuffer = "po"
+        polish("Polish" to 0, "polish" to 0)
+
+        assertEquals(listOf("police", "Polish", "polish", "pole"), row("history", "police", "polish", "pole"))
+        val raw = inputState.currentRawSuggestions
+        assertEquals(listOf(false, true, false, false), raw.map { it.preserveCase })
+    }
+
+    @Test
+    fun `the next-word row offers the spelling written here, both when both were`() {
+        stubCasingPassThrough()
+        inputState.displayBuffer = ""
+
+        polish("Polish" to 2, "polish" to 0)
+        assertEquals(listOf("Polish"), row("bigram", "polish"))
+        polish("Polish" to 2, "polish" to 1)
+        assertEquals(listOf("Polish", "polish"), row("bigram", "polish"))
+        polish("Polish" to 0, "polish" to 0)
+        assertEquals(listOf("Polish", "polish"), row("bigram", "polish"))
+    }
+
+    @Test
+    fun `a typed word keeps the lead until this place has shown the other spelling`() {
+        stubCasingPassThrough()
+        inputState.displayBuffer = "polish"
+
+        polish("Polish" to 0, "polish" to 0)
+        assertEquals(listOf("polish", "Polish"), row("typed", "polish"))
+        polish("Polish" to 1, "polish" to 0)
+        assertEquals(listOf("Polish", "polish"), row("typed", "polish"))
+    }
+
+    @Test
+    fun `two spellings that read the same are shown once`() {
+        whenever(mockCaseTransformer.applyCasingToSuggestions(any(), any(), any(), any()))
+            .thenAnswer { inv ->
+                @Suppress("UNCHECKED_CAST")
+                (inv.arguments[0] as List<SpellingSuggestion>).map { it.word.replaceFirstChar(Char::uppercaseChar) }
+            }
+        inputState.displayBuffer = "po"
+        polish("polish" to 1, "Polish" to 0)
+
+        assertEquals(listOf("Polish"), row("history", "polish"))
+        assertEquals(2, inputState.currentRawSuggestions.size)
+    }
+
+    @Test
+    fun `a spelling is counted after its word, but not at the beginning of a sentence`() {
+        polish("Polish" to 0, "polish" to 0)
+        whenever(mockSpellCheckManager.hasSpellings(eq("Polish"), eq("en"))).thenReturn(true)
+        inputState.displayBuffer = "polish"
+        whenever(mockIc.getTextBeforeCursor(any(), any())).thenReturn("We speak polish")
+        pipeline.recordWordUsage("Polish")
+        verify(mockSpellCheckManager).recordSpelling("Polish", "en", "speak")
+        verify(mockSpellCheckManager).recordUserDictionaryUse(any(), eq("Polish"))
+
+        whenever(mockIc.getTextBeforeCursor(any(), any())).thenReturn("Yes. polish")
+        pipeline.recordWordUsage("Polish")
+        verify(mockSpellCheckManager, times(1)).recordSpelling(any(), any(), anyOrNull())
+        verify(mockSpellCheckManager, times(1)).recordUserDictionaryUse(any(), any())
     }
 
     @Test

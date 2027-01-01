@@ -308,4 +308,9 @@ object DatabaseModule {
     fun provideWordCorrectionDao(
         database: KeyboardDatabase
     ): com.urik.keyboard.data.database.WordCorrectionDao = database.wordCorrectionDao()
+
+    @Provides
+    fun provideWordCasingDao(
+        database: KeyboardDatabase
+    ): com.urik.keyboard.data.database.WordCasingDao = database.wordCasingDao()
 }

@@ -121,6 +121,15 @@ constructor(
     @JvmField
     var wordCorrectionDao: com.urik.keyboard.data.database.WordCorrectionDao? = null
 
+    /** So do the spellings written after each word; the repository re-reads them after an import. */
+    @Inject
+    @JvmField
+    var wordCasingDao: com.urik.keyboard.data.database.WordCasingDao? = null
+
+    @Inject
+    @JvmField
+    var wordCasingRepository: com.urik.keyboard.data.WordCasingRepository? = null
+
     private val corpusAvailable: Boolean get() = ::voiceCorpusBackup.isInitialized
 
     /**
@@ -404,7 +413,19 @@ constructor(
                         .put("lastUsed", c.lastUsed)
                 )
             }
-            JSONObject().put("bigrams", arr).put("corrections", corrections) to arr.length()
+            val casings = JSONArray()
+            wordCasingDao?.getAll()?.forEach { c ->
+                casings.put(
+                    JSONObject()
+                        .put("languageTag", c.languageTag)
+                        .put("word", c.word)
+                        .put("context", c.contextWord)
+                        .put("surface", c.surface)
+                        .put("count", c.count)
+                        .put("lastUsed", c.lastUsed)
+                )
+            }
+            JSONObject().put("bigrams", arr).put("corrections", corrections).put("casings", casings) to arr.length()
         }
 
         BackupPart.BLACKLIST -> {
@@ -581,6 +602,19 @@ constructor(
                     lastUsed = o.optLong("lastUsed", System.currentTimeMillis())
                 )
             }
+            val casings = json.optJSONArray("casings") ?: JSONArray()
+            for (i in 0 until casings.length()) {
+                val o = casings.getJSONObject(i)
+                wordCasingDao?.put(
+                    languageTag = o.getString("languageTag"),
+                    word = o.getString("word"),
+                    contextWord = o.getString("context"),
+                    surface = o.getString("surface"),
+                    count = o.optInt("count", 1),
+                    lastUsed = o.optLong("lastUsed", System.currentTimeMillis())
+                )
+            }
+            wordCasingRepository?.forgetLoaded()
             arr.length()
         }
 

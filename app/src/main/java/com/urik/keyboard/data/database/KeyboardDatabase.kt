@@ -20,9 +20,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         UserDictionaryEntry::class,
         VoiceUtterance::class,
         VoiceWordEvent::class,
-        WordCorrection::class
+        WordCorrection::class,
+        WordCasing::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 2, to = 3)
@@ -46,6 +47,8 @@ abstract class KeyboardDatabase : RoomDatabase() {
     abstract fun voiceCorpusDao(): VoiceCorpusDao
 
     abstract fun wordCorrectionDao(): WordCorrectionDao
+
+    abstract fun wordCasingDao(): WordCasingDao
 
     companion object {
         const val DATABASE_NAME = "keyboard_database"
@@ -343,6 +346,30 @@ abstract class KeyboardDatabase : RoomDatabase() {
                 override fun migrate(db: SupportSQLiteDatabase) = WordPairCleanup.dropCorrectionPairs(db)
             }
 
+        /** Adds `word_casing` — which spelling of a word was written after which word. A new table only. */
+        private val MIGRATION_13_14 =
+            object : Migration(13, 14) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        """
+                        CREATE TABLE IF NOT EXISTS word_casing (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                            language_tag TEXT NOT NULL,
+                            word TEXT NOT NULL,
+                            context_word TEXT NOT NULL,
+                            surface TEXT NOT NULL,
+                            count INTEGER NOT NULL,
+                            last_used INTEGER NOT NULL
+                        )
+                        """.trimIndent()
+                    )
+                    db.execSQL(
+                        "CREATE UNIQUE INDEX IF NOT EXISTS idx_casing_lookup ON word_casing" +
+                            "(language_tag, word, context_word, surface)"
+                    )
+                }
+            }
+
         /**
          * @param passphrase SQLCipher key from Android Keystore, or null for unencrypted
          * @throws IllegalStateException if encryption mode changes between calls
@@ -376,7 +403,8 @@ abstract class KeyboardDatabase : RoomDatabase() {
                             MIGRATION_9_10,
                             MIGRATION_10_11,
                             MIGRATION_11_12,
-                            MIGRATION_12_13
+                            MIGRATION_12_13,
+                            MIGRATION_13_14
                         )
                         .addCallback(
                             object : Callback() {
@@ -419,7 +447,8 @@ abstract class KeyboardDatabase : RoomDatabase() {
                     MIGRATION_9_10,
                     MIGRATION_10_11,
                     MIGRATION_11_12,
-                    MIGRATION_12_13
+                    MIGRATION_12_13,
+                    MIGRATION_13_14
                 )
                 .openHelperFactory(
                     if (passphrase != null) {
