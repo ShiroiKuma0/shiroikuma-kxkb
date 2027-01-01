@@ -39,10 +39,10 @@ object CustomSuggestionRow {
         if (tail.isEmpty()) return predictions
         val merged = predictions + tail
         if (merged.size <= MAX_MERGED) return merged
-        // The pinned pairs must reach the bar whatever the cap cuts — they stand at the end of its line.
-        val kept = merged.take(MAX_MERGED)
-        val lost = pinned(custom).filter { it !in kept }
-        return if (lost.isEmpty()) kept else kept.dropLast(lost.size).filter { it !in lost } + lost
+        // The pinned entries must reach the bar whatever the cap cuts: their places are set aside first,
+        // the other entries fill the rest in order, and the pinned ones stand at the end of the line.
+        val pins = pinned(custom)
+        return merged.filter { it !in pins }.take(MAX_MERGED - pins.size) + pins
     }
 
     private const val CURSOR = '…'
